@@ -59,6 +59,7 @@ More things a plugin can do:
 - **A plain switch.** Implement `controlCenterButtonTapped()` and a click on the button calls it instead of opening options. ([Tidy](tidy), [Scrolly](scrolly))
 - **A popup under the closed notch.** Keep the function from `setPopupHandler(_:)` and call it with `["title": "...", "subtitle": "...", "icon": "bolt.fill", "color": "#30D158", "seconds": 3]`. ([Picker](picker), [Reader](reader))
 - **An icon beside the notch.** `notchSideIcon` and `notchSideIconColor`, read about once a second. ([Watcher](watcher))
+- **A view of your own.** `makePanelView()` returns an `NSView` drawn above the options, 352 points wide and `panelHeight` tall (up to 200), for what the menu cannot describe. Stop your work when the view leaves its window. Needs `minAppVersion` 1.2.0. ([Mirror](mirror))
 - **No button at all.** `controlCenterHidden` returns `true`, for a plugin that only uses popups and icons.
 - **Clean up.** `pluginWillUnload()` is called when the plugin is removed: stop timers and release what you hold.
 

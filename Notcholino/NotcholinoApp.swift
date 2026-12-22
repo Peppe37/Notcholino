@@ -180,6 +180,8 @@ final class PluginManager: ObservableObject {
 
     @Published var loadedPlugins: [NotcholinoPlugin] = []
     @Published var loadErrors: [String] = []
+    /// Height of the panel of the plugin open in the notch, when it draws one of its own (0 otherwise)
+    @Published var openPanelHeight: CGFloat = 0
     @Published private(set) var hiddenButtons = Set(UserDefaults.standard.stringArray(forKey: "hiddenPluginButtons") ?? [])
 
     let pluginsDirectory: URL

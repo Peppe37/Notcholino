@@ -27,13 +27,14 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.1.0"
-        CURRENT_PROJECT_VERSION: "60"
+        MARKETING_VERSION: "1.2.0"
+        CURRENT_PROJECT_VERSION: "61"
     info:
       path: Notcholino/Info.plist
       properties:
         LSUIElement: true
-        NSAppleEventsUsageDescription: "Notcholino needs Apple Events access to control music players."
+        NSAppleEventsUsageDescription: "Notcholino needs Apple Events access to control music players, and to save a note to Apple Notes when you ask."
+        NSCameraUsageDescription: "Plugins you install and switch on, such as Mirror and Nudge, use the camera. The picture is handled on your Mac: it is never saved or sent."
         NSAppleScriptEnabled: true
         NSMicrophoneUsageDescription: "Notchy listens only while you hold its shortcut, to turn your voice into text."
         NSSpeechRecognitionUsageDescription: "Notchy can use the Mac's own speech recognition to turn your voice into text."
@@ -100,6 +101,24 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: VikunjaExtension
         MARKETING_VERSION: "0.1.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Jotter:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: extensions/jotter
+        excludes: [media/**, plugin.json, CHANGELOG.md]
+      - ExtensionAPI
+    settings:
+      base:
+        PRODUCT_NAME: Jotter
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.jotter
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: JotterExtension
+        MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -357,6 +376,42 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: TidyPlugin
         MARKETING_VERSION: "0.1.1-alpha"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Mirror:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: plugins/mirror
+        excludes: [media/**, plugin.json, CHANGELOG.md]
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Mirror
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.mirror
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: MirrorPlugin
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Nudge:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: plugins/nudge
+        excludes: [media/**, plugin.json, CHANGELOG.md]
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Nudge
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.nudge
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: NudgePlugin
+        MARKETING_VERSION: "0.1.0-beta"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

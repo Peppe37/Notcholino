@@ -1,0 +1,35 @@
+{
+  "id": "nudge",
+  "target": "Nudge",
+  "name": "Nudge",
+  "description": "Tells you when you bite your nails, touch your face or hair, or slouch. The camera picture never leaves your Mac.",
+  "author": "Giuseppe",
+  "icon": "hand.raised.fill",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.2.0",
+  "details": "Most of these habits happen without noticing. Start Nudge from the Control Center and it keeps an eye on you while you work: if your fingers stay at your mouth, on your face or in your hair, or if you sink into the chair, a small popup comes out of the notch with a soft sound. Choose what it should tell you about, how, and after how many seconds. It looks at about three small pictures a second with the Mac's own Vision, on your Mac: none is kept or sent. It cannot tell a hand on your face from one held in front of it, so eating or a phone call can set it off.",
+  "features": [
+    "Nails, face, hair and posture, each on or off",
+    "A popup, a sound, or both, after the seconds you choose",
+    "Learns your good posture in a few seconds",
+    "Counts how many times it happened today",
+    "The camera goes off when the screen locks or sleeps"
+  ],
+  "permissions": "Camera, asked when you press Start. The green camera light stays on while it is watching.",
+  "category": "Productivity",
+  "tags": [
+    "posture",
+    "nail biting",
+    "face touching",
+    "hair pulling",
+    "habit",
+    "health",
+    "camera",
+    "postura",
+    "unghie"
+  ],
+  "capabilities": [
+    "camera"
+  ]
+}

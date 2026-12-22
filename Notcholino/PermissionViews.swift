@@ -78,6 +78,9 @@ struct PermissionsSection: View {
                           state: permissions.accessibility ? .granted : .notDetermined) {
                 permissions.requestAccessibility()
             }
+            PermissionRow(title: "Camera", detail: "Only for plugins that use it, such as Mirror and Nudge", state: permissions.camera) {
+                permissions.requestCamera()
+            }
             HStack(spacing: 10) {
                 Image(systemName: spotify.isConnected ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .foregroundStyle(spotify.isConnected ? Color.green : Color.orange)
