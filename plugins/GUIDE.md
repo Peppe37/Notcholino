@@ -4,6 +4,8 @@ A Notcholino plugin is one Swift class in a small bundle. Notcholino loads it, d
 
 You need a Mac with macOS 14 or later, Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
+This guide works inside this repository. To keep your plugin in a project of your own, start from the [SDK](../sdk/README.md) and come back here from step 4.
+
 ## 1. Get the code and create the plugin
 
 ```sh

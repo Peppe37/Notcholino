@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- **Prompter**, a new extension: a teleprompter in the notch. Your text rolls right under the camera at the words a minute you choose. Click to pause, scroll to move it by hand.
+- **Keyboard shortcuts for extensions**, in **Settings → Extensions**: open an extension's page, or run one of the actions it offers, from any app.
+- **An SDK** to make a plugin or an extension in a project of your own: a Swift package and the `notcholino` command, which creates the project, tries it without the app, installs it and prepares it for the store. See `sdk/README.md`.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

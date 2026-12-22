@@ -556,6 +556,12 @@ private struct ExtensionDetail: View {
                 }
             }
             .padding(.horizontal, 20).padding(.bottom, 12)
+            if manager.isEnabled(id) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ShortcutControls(id: id, actions: ExtensionShortcutAction.actions(for: ext).map { ($0.id, $0.title) })
+                }
+                .padding(.horizontal, 20).padding(.bottom, 12)
+            }
             Divider()
             if ext.responds(to: Selector(("makeSettingsView"))) {
                 // minHeight 0: the settings page of an extension may want to be taller than the window; it must scroll inside it, not

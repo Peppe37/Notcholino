@@ -106,12 +106,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         FocusMonitor.shared.start()
         ExtensionServices.shared.register()
         _ = ExtensionManager.shared
-        PluginShortcuts.shared.start(manager: .shared) { [weak self] id in
-            guard let controllers = self?.notchControllers else { return }
-            let pointer = NSEvent.mouseLocation
-            let target = controllers.first { $0.targetScreen.frame.contains(pointer) } ?? controllers.first
-            target?.openPlugin(id)
-        }
+        PluginShortcuts.shared.start(manager: .shared, extensions: .shared,
+                                     open: { [weak self] in self?.notchUnderPointer?.openPlugin($0) },
+                                     openPage: { [weak self] in self?.notchUnderPointer?.openPage($0) })
         watchWindowsForDock()
         DeviceMonitor.shared.start()
 
@@ -123,6 +120,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if keyPath == "displayScreens" {
             setupNotches()
         }
+    }
+
+    private var notchUnderPointer: NotchWindowController? {
+        let pointer = NSEvent.mouseLocation
+        return notchControllers.first { $0.targetScreen.frame.contains(pointer) } ?? notchControllers.first
     }
 
     /// Whatever way the app ends (⌘Q, logout, an update, `kill`), every plugin gets to put the Mac back as it found it

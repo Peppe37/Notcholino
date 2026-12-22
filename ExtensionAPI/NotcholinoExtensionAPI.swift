@@ -72,6 +72,14 @@ public protocol NotcholinoExtension: NSObjectProtocol {
 
     /// Something happened in the app: `"plugin"` when a plugin showed a popup (`info["title"]`).
     @objc optional func hostEvent(_ name: String, info: [String: Any])
+
+    // MARK: Optional: keyboard shortcuts (added in Notcholino 1.3.0; older apps ignore these)
+
+    /// What a global keyboard shortcut can do besides opening the page: one dictionary with `"id"` and `"title"` per action. The
+    /// user picks one, and the keys, in Settings → Extensions. Use ids that never change.
+    @objc optional func shortcutActions() -> [[String: String]]
+    /// The user pressed the shortcut they gave to this action
+    @objc optional func performShortcut(_ id: String)
 }
 
 /// What the app offers an extension, handed over in `setHost(_:)`

@@ -58,6 +58,22 @@ struct PluginShortcutAction: Identifiable {
     }
 }
 
+/// What a shortcut of an extension can do: open its page, or one of the actions it offers
+struct ExtensionShortcutAction: Identifiable {
+    let id: String
+    let title: String
+
+    static func actions(for ext: NotcholinoExtension) -> [Self] {
+        var result = [Self(id: "open", title: "Open in the notch")]
+        for entry in ext.shortcutActions?() ?? [] {
+            guard let id = entry["id"], !id.isEmpty, let title = entry["title"], !title.isEmpty,
+                  !result.contains(where: { $0.id == id }) else { continue }
+            result.append(Self(id: id, title: title))
+        }
+        return result
+    }
+}
+
 enum PluginPreferences {
     static func guide(for plugin: NotcholinoPlugin) -> String {
         if let guide = plugin.pluginUsage, !guide.isEmpty { return guide }

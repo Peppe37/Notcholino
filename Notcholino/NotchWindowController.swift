@@ -85,6 +85,7 @@ extension Notification.Name {
     static let notchDropped = Notification.Name("notchDropped")
     static let notchTyping = Notification.Name("notchTyping")
     static let notchOpenPlugin = Notification.Name("notchOpenPlugin")
+    static let notchOpenPage = Notification.Name("notchOpenPage")
     static let notchClickedOutside = Notification.Name("notchClickedOutside")
 }
 
@@ -220,6 +221,11 @@ class NotchWindowController: NSWindowController {
 
     func openPlugin(_ id: String) {
         NotificationCenter.default.post(name: .notchOpenPlugin, object: notchID, userInfo: ["id": id])
+    }
+
+    /// Open the notch on an extension's page (its keyboard shortcut)
+    func openPage(_ id: String) {
+        NotificationCenter.default.post(name: .notchOpenPage, object: notchID, userInfo: ["id": id])
     }
 
     private var keyObservers: [NSObjectProtocol] = []
@@ -389,6 +395,8 @@ struct NotchContentView: View {
     @State private var activeTab: NotchTab = .music
     @State private var savedTab: NotchTab?
     @State private var pluginRequest: NotchPluginRequest?
+    /// A shortcut opened the notch on a page: the pointer is elsewhere, so a click outside is what closes it
+    @State private var openedByShortcut = false
     /// The extension whose page is still on screen while the notch closes after it opened it (so the page does not change under the animation)
     @State private var lingerForcedID: String?
     /// After an extension closes the notch (Snap, once the window is placed) the pointer is still over it: for a moment it must not
@@ -566,8 +574,17 @@ struct NotchContentView: View {
                 setHovering(true, fromShortcut: true)
                 publishLayout()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .notchOpenPage)) { note in
+                guard (note.object as? UUID) == notchID, let id = note.userInfo?["id"] as? String,
+                      !forcedOpen, !shelf.dragActive, enabledTabs.contains(.page(id)) else { return }
+                goingForward = true
+                activeTab = .page(id)
+                openedByShortcut = true
+                setHovering(true, fromShortcut: true)
+                publishLayout()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .notchClickedOutside)) { note in
-                if (note.object as? UUID) == notchID, pluginRequest != nil { setHovering(false) }
+                if (note.object as? UUID) == notchID, pluginRequest != nil || openedByShortcut { setHovering(false) }
             }
     }
 
@@ -675,7 +692,7 @@ struct NotchContentView: View {
             .animation(.spring(response: 0.3,  dampingFraction: 0.8),  value: isPlayingCompact)
             .onAppear { publishLayout() }
             .onChange(of: isHovering) { _, hovering in
-                if !hovering { pluginRequest = nil }
+                if !hovering { pluginRequest = nil; openedByShortcut = false }
                 publishLayout()
             }
             .onChange(of: sysEvt.currentMode) { _ in publishLayout() }
