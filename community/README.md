@@ -26,6 +26,8 @@ thing and what it can do, and why the user is asked before installing.
 
 ## Adding yours
 
+With the [SDK](../sdk/README.md), `swift run notcholino share <your fork>` does steps 2 and 3 for you. By hand:
+
 1. Fork the repository and create `community/plugins/<id>/` (or `community/extensions/<id>/`). `<id>` is 2 to 24 lowercase
    letters and digits.
 2. Put in it:

@@ -3,6 +3,16 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 
+/// Something a shortcut can be given to: an installed plugin, or an extension that is switched on. Their ids never clash (the store
+/// checks it), so both share one list of shortcuts.
+struct ShortcutTarget {
+    let id: String
+    let name: String
+    /// Runs the action with this id, or the first one ("open") if it is not there any more
+    let perform: (String) -> Void
+}
+
+/// The global keyboard shortcuts of plugins and extensions, one each
 final class PluginShortcuts: ObservableObject {
     static let shared = PluginShortcuts()
 
@@ -66,9 +76,10 @@ final class PluginShortcuts: ObservableObject {
     private var localMonitor: Any?
     private var blurObserver: NSObjectProtocol?
     private var appObserver: NSObjectProtocol?
-    private var plugins: [NotcholinoPlugin] = []
+    private var targets: [ShortcutTarget] = []
     private var pluginObserver: AnyCancellable?
     private var open: ((String) -> Void)?
+    private var openPage: ((String) -> Void)?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -76,9 +87,22 @@ final class PluginShortcuts: ObservableObject {
             .flatMap { try? JSONDecoder().decode([String: Binding].self, from: $0) } ?? [:]
     }
 
-    func start(manager: PluginManager, open: @escaping (String) -> Void) {
+    func start(manager: PluginManager, extensions: ExtensionManager, open: @escaping (String) -> Void, openPage: @escaping (String) -> Void) {
         self.open = open
-        pluginObserver = manager.$loadedPlugins.sink { [weak self] plugins in self?.sync(plugins) }
+        self.openPage = openPage
+        pluginObserver = manager.$loadedPlugins.combineLatest(extensions.$loaded, extensions.$enabledIDs).sink { [weak self] plugins, loaded, enabled in
+            self?.sync(plugins.map { plugin in
+                ShortcutTarget(id: plugin.pluginIdentifier, name: plugin.pluginName) { chosen in
+                    let actions = PluginShortcutAction.actions(for: plugin)
+                    (actions.first { $0.id == chosen } ?? actions[0]).perform(on: plugin, open: open)
+                }
+            } + loaded.filter { enabled.contains($0.extensionIdentifier) }.map { ext in
+                ShortcutTarget(id: ext.extensionIdentifier, name: ext.extensionName) { chosen in
+                    if ExtensionShortcutAction.actions(for: ext).dropFirst().contains(where: { $0.id == chosen }) { ext.performShortcut?(chosen) }
+                    else { openPage(ext.extensionIdentifier) }
+                }
+            })
+        }
         appObserver = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification,
                                                               object: NSApp, queue: .main) { [weak self] _ in
             self?.restoreHandlerPriority()
@@ -143,12 +167,12 @@ final class PluginShortcuts: ObservableObject {
         if let blurObserver { NotificationCenter.default.removeObserver(blurObserver); self.blurObserver = nil }
         guard recordingID != nil else { return }
         recordingID = nil
-        sync(plugins)
+        sync(targets)
     }
 
     private func capture(_ key: Key, for id: String) {
-        if let conflict = plugins.first(where: { $0.pluginIdentifier != id && bindings[$0.pluginIdentifier]?.key?.matches(key) == true }) {
-            errors[id] = "Already assigned to \(conflict.pluginName). Choose another shortcut."
+        if let conflict = targets.first(where: { $0.id != id && bindings[$0.id]?.key?.matches(key) == true }) {
+            errors[id] = "Already assigned to \(conflict.name). Choose another shortcut."
             return
         }
         guard register(key, for: id) else {
@@ -166,9 +190,9 @@ final class PluginShortcuts: ObservableObject {
         if let data = try? JSONEncoder().encode(bindings) { defaults.set(data, forKey: Self.defaultsKey) }
     }
 
-    private func sync(_ plugins: [NotcholinoPlugin]) {
-        self.plugins = plugins
-        let ids = Set(plugins.map(\.pluginIdentifier))
+    private func sync(_ targets: [ShortcutTarget]) {
+        self.targets = targets
+        let ids = Set(targets.map(\.id))
         for id in Array(registrations.keys) where !ids.contains(id) { unregister(id) }
         guard recordingID == nil else { return }
         for id in ids.sorted() where registrations[id] == nil {
@@ -224,9 +248,8 @@ final class PluginShortcuts: ObservableObject {
     private func handle(_ number: UInt32, pressed: Bool) {
         guard pressed else { held.remove(number); return }
         guard recordingID == nil, let id = registrations.first(where: { $0.value.number == number })?.key,
-              held.insert(number).inserted, let plugin = plugins.first(where: { $0.pluginIdentifier == id }), let open else { return }
-        let actions = PluginShortcutAction.actions(for: plugin)
-        (actions.first(where: { $0.id == action(for: id) }) ?? actions[0]).perform(on: plugin, open: open)
+              held.insert(number).inserted, let target = targets.first(where: { $0.id == id }) else { return }
+        target.perform(action(for: id))
     }
 
     private func unregister(_ plugin: String) {
@@ -238,10 +261,11 @@ final class PluginShortcuts: ObservableObject {
     func stop() {
         pluginObserver = nil
         if let appObserver { NotificationCenter.default.removeObserver(appObserver); self.appObserver = nil }
-        plugins = []
+        targets = []
         stopRecording()
         for id in Array(registrations.keys) { unregister(id) }
         if let handler { RemoveEventHandler(handler); self.handler = nil }
         open = nil
+        openPage = nil
     }
 }

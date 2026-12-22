@@ -1,0 +1,36 @@
+{
+  "id": "prompter",
+  "target": "Prompter",
+  "kind": "extension",
+  "principalClass": "PrompterExtension",
+  "name": "Prompter",
+  "description": "A teleprompter in the notch: your text scrolls right under the camera, at the speed you speak.",
+  "author": "Giuseppe",
+  "icon": "text.alignleft",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.3.0",
+  "category": "Productivity",
+  "tags": [
+    "teleprompter",
+    "prompter",
+    "script",
+    "speech",
+    "presentation",
+    "video",
+    "recording",
+    "meeting"
+  ],
+  "details": "Paste what you want to say and press Start. The text rolls up right under the camera, so you read it and still look at the people you are talking to. The speed is in words a minute, so the time left is always right. Click the text to pause, scroll to move it by hand, or do it all with a keyboard shortcut while you are in another app. If you share your whole screen, people can see the prompter: share a window instead.",
+  "features": [
+    "Speed in words a minute, with the time left",
+    "Pause and go on from the same word, even after changing the text",
+    "A keyboard shortcut to start and pause from any app",
+    "Text size and countdown of your choice",
+    "Your script stays on your Mac"
+  ],
+  "permissions": "No permission needed.",
+  "capabilities": [
+    "files"
+  ]
+}

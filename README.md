@@ -71,6 +71,8 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
 - **Notchy** (an extension you install from the Plugin Store, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons in Control Center, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
 - **Jotter** (an extension): sticky notes in the notch. Write without leaving the app you are in, and save a note to Apple Notes only if it is worth keeping.
+- **Prompter** (an extension): a teleprompter. Your text rolls right under the camera, at the words a minute you choose, and a keyboard shortcut starts and pauses it from any app.
+- **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
 - **Control Center and plugins**: a panel in the notch holds plugin buttons, installed from a built-in store. See [Plugins](#plugins).
 - **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
 - **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Gestures → Invert swipe direction** if you prefer it the other way.

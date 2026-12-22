@@ -5,7 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: [Notcholino/**, Shared/**, ExtensionAPI/**, plugins/**, extensions/**, scripts/**, project.yml, .github/workflows/tests.yml]
+    paths: [Notcholino/**, Shared/**, ExtensionAPI/**, plugins/**, extensions/**, scripts/**, sdk/**, Package.swift, project.yml, .github/workflows/tests.yml]
 
 permissions:
   contents: read
@@ -20,11 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: scripts/test.sh
+      - name: Make, build and load a plugin and an extension with the SDK
+        env:
+          NOTCHOLINO_SDK: ${{ github.workspace }}
+        run: |
+          swift run notcholino new plugin counter Counter "$RUNNER_TEMP"
+          swift run notcholino new extension tally Tally "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/Counter" && swift run notcholino check add)
+          (cd "$RUNNER_TEMP/Tally" && swift run notcholino check)
       - run: brew install xcodegen
       - run: xcodegen generate
       - name: Build the app and the add-ons with their own code paths
         run: |
-          for scheme in Notcholino Mirror Nudge Jotter Notchy Snap Vikunja; do
+          for scheme in Notcholino Mirror Nudge Jotter Prompter Notchy Snap Vikunja; do
             echo "::group::$scheme"
             xcodebuild -project Notcholino.xcodeproj -scheme "$scheme" -configuration Release \
               -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build -quiet

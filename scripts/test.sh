@@ -7,11 +7,19 @@ cd "$(dirname "$0")/.."
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
-( swiftc -parse-as-library -o "$out/nudge" scripts/tests/nudge.swift plugins/nudge/NudgeDetector.swift && "$out/nudge" ) > "$out/nudge.log" 2>&1 & nudge=$!
-( swiftc -parse-as-library -o "$out/jotter" scripts/tests/jotter.swift extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift && "$out/jotter" ) > "$out/jotter.log" 2>&1 & jotter=$!
+names=(); jobs=()
+t() { # <test name> <source files it tests...>
+  local name="$1"; shift
+  ( swiftc -parse-as-library -o "$out/$name" "scripts/tests/$name.swift" "$@" && "$out/$name" ) > "$out/$name.log" 2>&1 &
+  names+=("$name"); jobs+=($!)
+}
+t nudge plugins/nudge/NudgeDetector.swift
+t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
+t prompter extensions/prompter/PrompterStore.swift
 
 status=0
-wait $nudge || status=1
-wait $jotter || status=1
-cat "$out/nudge.log" "$out/jotter.log"
+for i in "${!names[@]}"; do
+  wait "${jobs[$i]}" || { status=1; echo "FAILED: ${names[$i]}"; }
+  cat "$out/${names[$i]}.log"
+done
 exit $status

@@ -27,8 +27,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.2.0"
-        CURRENT_PROJECT_VERSION: "61"
+        MARKETING_VERSION: "1.3.0"
+        CURRENT_PROJECT_VERSION: "62"
     info:
       path: Notcholino/Info.plist
       properties:
@@ -118,6 +118,24 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.jotter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: JotterExtension
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Prompter:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: extensions/prompter
+        excludes: [media/**, plugin.json, CHANGELOG.md]
+      - ExtensionAPI
+    settings:
+      base:
+        PRODUCT_NAME: Prompter
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.prompter
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: PrompterExtension
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"

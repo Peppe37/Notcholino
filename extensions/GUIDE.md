@@ -28,6 +28,7 @@ You provide an identifier, a name, version, author, description and an SF Symbol
 - optional `extensionWillUnload()`: release things. `extensionDidEnable()` is called when the user switches it on.
 - optional `setHost(_:)`: the app hands over a `NotcholinoHost` to show popups, show your `makeWingView()` beside the closed notch, read the day's agenda (from the calendars the user ticked), know if music plays or which plugins are busy.
 - optional `receiveText(_:)` / `receiveFiles(_:)` and `isAssistant`: what the user sends from the right-click menu goes to the assistant extension (Notchy).
+- optional `shortcutActions()` and `performShortcut(_:)`: what a global keyboard shortcut can do. The user picks the action and the keys in Settings → Extensions; opening the page is always there (Notcholino 1.3.0). See [Prompter](prompter).
 - optional `askAI(...)`: an assistant answers other extensions' AI requests, so they never see a key.
 
 ## Tests
@@ -35,6 +36,10 @@ You provide an identifier, a name, version, author, description and an SF Symbol
 `scripts/test.sh` runs the tests of the plugins and extensions that have some. Keep decisions apart from the camera, the network or other apps, as [Nudge](../plugins/nudge) does, and they can be tested in a second.
 
 ## Build one
+
+In a project of your own, with the [SDK](../sdk/README.md): it makes the project, shows the page in a window and installs it.
+
+Or inside this repository:
 
 ```bash
 cp -R extensions/hello extensions/mine      # start from the example

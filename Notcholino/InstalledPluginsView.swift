@@ -105,7 +105,7 @@ private struct InstalledPluginDetail: View {
                 Button("Open in the notch") { shortcuts.openPlugin(id) }
             }
             Section("Keyboard shortcut") {
-                shortcutControls
+                ShortcutControls(id: id, actions: PluginShortcutAction.actions(for: plugin).map { ($0.id, $0.title) })
             }
             Section("Plugin settings") {
                 if plugin.controlCenterHidden != true {
@@ -143,45 +143,6 @@ private struct InstalledPluginDetail: View {
         } message: {
             Text("This also clears its keyboard shortcut.")
         }
-        .onDisappear {
-            if shortcuts.recordingID == id { shortcuts.stopRecording() }
-        }
-    }
-
-    @ViewBuilder private var shortcutControls: some View {
-        let actions = PluginShortcutAction.actions(for: plugin)
-        let selected = shortcuts.action(for: id)
-        let recording = shortcuts.recordingID == id
-        if actions.count > 1 {
-            Picker("Action", selection: Binding(
-                get: { actions.contains { $0.id == selected } ? selected : "open" },
-                set: { shortcuts.setAction($0, for: id) }
-            )) {
-                ForEach(actions) { action in Text(action.title).tag(action.id) }
-            }
-        }
-        LabeledContent("Shortcut") {
-            HStack(spacing: 6) {
-                Text(shortcuts.key(for: id)?.label ?? "None").font(.callout.monospaced())
-                    .foregroundStyle(.secondary)
-                if recording {
-                    Button("Cancel") { shortcuts.stopRecording() }
-                } else {
-                    Button(shortcuts.key(for: id) == nil ? "Record…" : "Change…") { shortcuts.record(id) }
-                    if shortcuts.key(for: id) != nil {
-                        Button { shortcuts.clear(id) } label: { Image(systemName: "xmark.circle") }
-                            .help("Clear shortcut").accessibilityLabel("Clear shortcut")
-                    }
-                }
-            }
-        }
-        if recording {
-            Text("Press a key with Control, Option or Command. Esc cancels.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        if let error = shortcuts.errors[id] {
-            Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange)
-        }
     }
 
     @ViewBuilder private func setting(_ raw: [String: Any]) -> some View {
@@ -207,5 +168,52 @@ private struct InstalledPluginDetail: View {
     private func perform(_ key: String) {
         plugin.performMenuAction(key)
         revision += 1
+    }
+}
+
+/// The shortcut of a plugin or an extension: what it does, and the keys
+struct ShortcutControls: View {
+    let id: String
+    let actions: [(id: String, title: String)]
+    @ObservedObject private var shortcuts = PluginShortcuts.shared
+
+    var body: some View {
+        Group { controls }
+            .onDisappear { if shortcuts.recordingID == id { shortcuts.stopRecording() } }
+    }
+
+    @ViewBuilder private var controls: some View {
+        let selected = shortcuts.action(for: id)
+        let recording = shortcuts.recordingID == id
+        if actions.count > 1 {
+            Picker("Action", selection: Binding(
+                get: { actions.contains { $0.id == selected } ? selected : "open" },
+                set: { shortcuts.setAction($0, for: id) }
+            )) {
+                ForEach(actions, id: \.id) { action in Text(action.title).tag(action.id) }
+            }
+        }
+        LabeledContent("Shortcut") {
+            HStack(spacing: 6) {
+                Text(shortcuts.key(for: id)?.label ?? "None").font(.callout.monospaced())
+                    .foregroundStyle(.secondary)
+                if recording {
+                    Button("Cancel") { shortcuts.stopRecording() }
+                } else {
+                    Button(shortcuts.key(for: id) == nil ? "Record…" : "Change…") { shortcuts.record(id) }
+                    if shortcuts.key(for: id) != nil {
+                        Button { shortcuts.clear(id) } label: { Image(systemName: "xmark.circle") }
+                            .help("Clear shortcut").accessibilityLabel("Clear shortcut")
+                    }
+                }
+            }
+        }
+        if recording {
+            Text("Press a key with Control, Option or Command. Esc cancels.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        if let error = shortcuts.errors[id] {
+            Label(error, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange)
+        }
     }
 }
