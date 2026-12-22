@@ -83,11 +83,28 @@ extension Notification.Name {
     static let notchMouseMoved = Notification.Name("notchMouseMoved")
     static let notchDropTargeted = Notification.Name("notchDropTargeted")
     static let notchDropped = Notification.Name("notchDropped")
+    static let notchTyping = Notification.Name("notchTyping")
     static let notchOpenPlugin = Notification.Name("notchOpenPlugin")
     static let notchClickedOutside = Notification.Name("notchClickedOutside")
 }
 
 // MARK: - Window Controller
+
+/// A borderless panel refuses the keyboard unless told otherwise, and extensions have text to type in
+final class NotchPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+
+    /// Esc while typing in the notch: the keyboard goes back to the app that had it
+    override func cancelOperation(_ sender: Any?) { giveKeyboardBack() }
+
+    /// Notcholino is not the active app, so once its panel leaves the screen macOS returns the keyboard to the window that had it
+    func giveKeyboardBack() {
+        guard isKeyWindow else { return }
+        makeFirstResponder(nil)
+        orderOut(nil)
+        orderFrontRegardless()
+    }
+}
 
 class NotchWindowController: NSWindowController {
 
@@ -106,7 +123,7 @@ class NotchWindowController: NSWindowController {
         let W: CGFloat = 520
         let H: CGFloat = 340
 
-        let panel = NSPanel(
+        let panel = NotchPanel(
             contentRect: NSRect(
                 x: screen.frame.midX - W / 2,
                 y: screen.frame.maxY - H,
@@ -120,6 +137,8 @@ class NotchWindowController: NSWindowController {
         panel.level              = .screenSaver
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
         panel.isMovable          = false
+        // Only a click in a text field (an extension's note) takes the keyboard; every other click leaves it where it was
+        panel.becomesKeyOnlyIfNeeded = true
 
         super.init(window: panel)
 
@@ -155,6 +174,15 @@ class NotchWindowController: NSWindowController {
             self?.updateMouseTransparency()
         }
 
+        // While something is being typed the notch stays open, wherever the pointer goes (see updateMouseTransparency)
+        for (name, typing) in [(NSWindow.didBecomeKeyNotification, true), (NSWindow.didResignKeyNotification, false)] {
+            keyObservers.append(NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                NotificationCenter.default.post(name: .notchTyping, object: self.notchID, userInfo: ["on": typing])
+                if !typing { self.updateMouseTransparency() }
+            })
+        }
+
         // The window stays at full size (resizing it made the expansion glitch), so
         // instead let clicks fall through to other apps whenever the cursor is
         // outside the visible notch.
@@ -174,6 +202,7 @@ class NotchWindowController: NSWindowController {
             }
             if self.isOpen, let window = self.window,
                !self.hoverRect(in: window.frame).contains(NSEvent.mouseLocation) {
+                (window as? NotchPanel)?.giveKeyboardBack()
                 NotificationCenter.default.post(name: .notchClickedOutside, object: self.notchID)
             }
         }
@@ -193,7 +222,12 @@ class NotchWindowController: NSWindowController {
         NotificationCenter.default.post(name: .notchOpenPlugin, object: notchID, userInfo: ["id": id])
     }
 
-    deinit { monitors.forEach { NSEvent.removeMonitor($0) } }
+    private var keyObservers: [NSObjectProtocol] = []
+
+    deinit {
+        monitors.forEach { NSEvent.removeMonitor($0) }
+        keyObservers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
 
     /// Where the pointer counts as being on the notch.
     /// Once the notch is open, anywhere on it keeps it open. To *open* it, the default is a thin strip along the top
@@ -288,6 +322,8 @@ class NotchWindowController: NSWindowController {
                 name: .notchMouseMoved, object: notchID,
                 userInfo: ["x": mouse.x - f.midX, "y": f.maxY - mouse.y])
         }
+        // Someone is typing in the notch: it does not fold because the pointer wandered off. A click elsewhere or Esc ends it.
+        if !inside && window.isKeyWindow { return }
         guard window.ignoresMouseEvents == inside else { return }
         window.ignoresMouseEvents = !inside
         // A window that ignores events never gets mouseExited, so tell the view
@@ -328,8 +364,13 @@ struct NotchShape: Shape {
 // MARK: - Main Notch Content View
 
 /// The panels the notch can show, in display order.
-enum NotchTab: Int, CaseIterable {
-    case controlCenter = -2, shelf = -1, music = 0, calendar = 1, extensions = 3
+/// A page of the notch. The app's own are fixed; every extension has one to itself.
+enum NotchTab: Hashable {
+    case controlCenter, shelf, music, calendar
+    case page(String)
+
+    static let builtIn: [NotchTab] = [.controlCenter, .shelf, .music, .calendar]
+    var isExtension: Bool { if case .page = self { return true } else { return false } }
 }
 
 struct NotchPluginRequest: Equatable {
@@ -353,6 +394,8 @@ struct NotchContentView: View {
     /// After an extension closes the notch (Snap, once the window is placed) the pointer is still over it: for a moment it must not
     /// open again on its own just because of that
     @State private var hoverBlockedUntil = Date.distantPast
+    /// The keyboard is in the notch (a note is being written): the page must not slide away under it
+    @State private var typing = false
     @State private var goingForward = true
     @State private var hoveredDot: NotchTab?
     @State private var scrollAcc: CGFloat = 0
@@ -393,16 +436,20 @@ struct NotchContentView: View {
     private let flare: CGFloat = 12
 
     private var enabledTabs: [NotchTab] {
-        NotchTab.allCases.filter {
+        let own = NotchTab.builtIn.filter {
             switch $0 {
             case .controlCenter: return controlCenterEnabled || pluginRequest != nil
             // The shelf has a page only while it holds something (or something is being dragged to it)
             case .shelf:         return shelfEnabled && (!shelf.items.isEmpty || shelf.pending > 0 || shelf.dragActive)
             case .music:         return nowPlayingEnabled
             case .calendar:      return calendarEnabled
-            case .extensions:    return !extensionManager.pages.isEmpty || forcedOpen || lingerForcedID != nil
+            case .page:          return false
             }
         }
+        var pages = extensionManager.pages.map(\.extensionIdentifier)
+        // An extension that opened the notch for itself is shown even if it keeps its page off the list (Snap)
+        if let id = forcedID, !pages.contains(id) { pages.append(id) }
+        return own + pages.map(NotchTab.page)
     }
 
     /// The tab actually on screen: the selected one, or the first enabled if it was switched off
@@ -414,6 +461,9 @@ struct NotchContentView: View {
 
     /// An extension asked for the notch to be open (Snap, while a window is dragged) on this display
     private var forcedOpen: Bool { extensionManager.forcedOpen.map { $0.screen == screenNumber || screenNumber == 0 } ?? false }
+
+    /// The extension that opened the notch, or that did a moment ago while the notch is still folding
+    private var forcedID: String? { forcedOpen ? extensionManager.forcedOpen?.id : lingerForcedID }
 
     private var hoverExpands: Bool { (isHovering || (shelfEnabled && shelf.dragActive) || forcedOpen) && !enabledTabs.isEmpty }
 
@@ -467,6 +517,10 @@ struct NotchContentView: View {
         let monthExtra: CGFloat = (shownTab == .calendar && calDisplayMode == 0) ? 22 : 0
         // More than one row of plugin buttons (four fit on a row) needs a taller panel
         let pluginRowsExtra: CGFloat = (shownTab == .controlCenter && pluginManager.buttonPlugins.count > 4) ? 36 : 0
+        // A plugin that draws its own panel (Mirror) says how tall it is; 62 is the plugin's title row and the margins around it
+        if hoverExpands, shownTab == .controlCenter, pluginManager.openPanelHeight > 0 {
+            return min(topPad + dotsRowH + 62 + pluginManager.openPanelHeight, 330)
+        }
         let baseH: CGFloat = ((shownTab == .music) ? (180 + 24) : (200 + 24)) + (topPad - 24) + (dotsRowH - 9) + monthExtra + pluginRowsExtra
         if hoverExpands {
             return isSystemHudActive ? baseH + 46 : baseH
@@ -628,6 +682,10 @@ struct NotchContentView: View {
             .onChange(of: music.isPlaying) { playing in extensionManager.musicPlaying = playing; publishLayout() }
             .onChange(of: shownTab) { _ in publishLayout() }
             .onChange(of: notchExtension) { _ in publishLayout() }
+            .onChange(of: pluginManager.openPanelHeight) { _ in publishLayout() }
+            .onReceive(NotificationCenter.default.publisher(for: .notchTyping)) { notif in
+                if (notif.object as? UUID) == notchID { typing = notif.userInfo?["on"] as? Bool ?? false }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .notchDropTargeted)) { notif in
                 if (notif.object as? UUID) == notchID { dropTargeted = notif.userInfo?["on"] as? Bool ?? false }
             }
@@ -639,17 +697,18 @@ struct NotchContentView: View {
             .onChange(of: forcedOpen) { open in
                 // Open on the extension's page, and go back to the page that was showing when it closes
                 if open {
-                    savedTab = activeTab; goingForward = false; activeTab = .extensions
-                    lingerForcedID = extensionManager.forcedOpen?.id
+                    guard let id = extensionManager.forcedOpen?.id else { return }
+                    savedTab = activeTab; goingForward = false; activeTab = .page(id)
+                    lingerForcedID = id
                 } else {
                     // Closing: the page stays as it is while the notch folds away, then the notch goes back to the page it was on
                     // (never to another extension's page, which would show for a moment)
-                    let back: NotchTab = (savedTab == .extensions ? .music : savedTab) ?? .music
+                    let back = savedTab.flatMap { $0.isExtension ? nil : $0 } ?? .music
                     Task { @MainActor in
                         try? await Task.sleep(nanoseconds: 700_000_000)
                         if !forcedOpen {
                             lingerForcedID = nil
-                            if activeTab == .extensions { activeTab = back }
+                            if activeTab.isExtension { activeTab = back }
                         }
                     }
                     // Done: close, and stay closed even though the pointer is still on the notch. The extension's page goes first (one
@@ -719,11 +778,11 @@ struct NotchContentView: View {
     @ViewBuilder
     private func tabContent(_ tab: NotchTab) -> some View {
         switch tab {
-        case .controlCenter: ControlCenterNotchView(shortcut: pluginRequest)
+        case .controlCenter: ControlCenterNotchView(shortcut: pluginRequest, closing: closing)
         case .shelf:         ShelfNotchView(dropTargeted: dropTargeted)
         case .music:         NowPlayingNotchView(music: music)
         case .calendar:      CalendarNotchView()
-        case .extensions:    ExtensionNotchView(forcedID: forcedOpen ? extensionManager.forcedOpen?.id : lingerForcedID, closing: closing)
+        case .page(let id):  ExtensionNotchView(id: id, closing: closing)
         }
     }
 
@@ -731,9 +790,7 @@ struct NotchContentView: View {
         HStack(spacing: dotPitch - 14) {
             ForEach(enabledTabs, id: \.self) { tab in
                 let hovered = hoveredDot == tab
-                Circle()
-                    .fill(shownTab == tab ? Color.white : Color.white.opacity(hovered ? 0.65 : 0.3))
-                    .frame(width: 5, height: 5)
+                dot(tab).opacity(shownTab == tab ? 1 : (hovered ? 0.65 : 0.3))
                     .scaleEffect(hovered ? 1.8 : 1)
                     .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
                     .frame(width: 14, height: dotsRowH)
@@ -742,6 +799,19 @@ struct NotchContentView: View {
             }
         }
         .frame(height: dotsRowH)
+    }
+
+    /// The app's pages are dots; an extension's page is its own small symbol, so it is clear which is which
+    @ViewBuilder
+    private func dot(_ tab: NotchTab) -> some View {
+        if case .page(let id) = tab, let ext = extensionManager.loaded.first(where: { $0.extensionIdentifier == id }) {
+            Image(systemName: ext.extensionSymbol)
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(.white)
+                .accessibilityLabel(ext.extensionName)
+        } else {
+            Circle().fill(.white).frame(width: 5, height: 5)
+        }
     }
 
     private func select(_ tab: NotchTab) {
@@ -755,7 +825,7 @@ struct NotchContentView: View {
     /// Move one panel forward (+1) or back (-1) among the enabled ones
     /// An extension has opened the notch for itself (Snap, while a window is being dragged): swiping or scrolling sideways must not
     /// change the page under it. Only while that page is showing.
-    private var pageIsLocked: Bool { forcedOpen || lingerForcedID != nil }
+    private var pageIsLocked: Bool { forcedOpen || lingerForcedID != nil || typing }
 
     private func step(_ delta: Int) {
         guard !pageIsLocked else { return }
@@ -819,9 +889,8 @@ struct NotchContentView: View {
             closing = false
             // An extension just said something under the notch: moving to it opens that extension's page, where the whole note is
             if !fromShortcut, let id = popups.current?.opensExtension, extensionManager.pages.contains(where: { $0.extensionIdentifier == id }), !isExpanded {
-                extensionManager.selectedID = id
                 goingForward = false
-                activeTab = .extensions
+                activeTab = .page(id)
                 popups.dismiss()
             }
             withAnimation { isHovering = true }
@@ -1747,6 +1816,8 @@ struct CalendarNotchView: View {
 /// Plugin buttons. Tapping one opens its options (the plugin's declarative menu) right inside the notch.
 struct ControlCenterNotchView: View {
     var shortcut: NotchPluginRequest? = nil
+    /// The notch is about to fold away
+    var closing = false
     @ObservedObject private var pluginManager = PluginManager.shared
     @State private var selectedID: String?
     /// Bumped after every tap so the plugin's new state shows at once, not at the next one-second refresh
@@ -1914,7 +1985,9 @@ struct ControlCenterNotchView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 8) {
                     let menu = plugin.menuItems()
-                    if menu.isEmpty {
+                    if plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)) {
+                        PluginPanel(plugin: plugin, closing: closing)
+                    } else if menu.isEmpty {
                         Text(PluginPreferences.guide(for: plugin))
                             .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
                         if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
@@ -2030,6 +2103,33 @@ struct ControlCenterNotchView: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The view a plugin draws itself (`makePanelView`). Like an extension's page it is a real AppKit view, which SwiftUI's clipping and
+/// fades do not reach: it comes in once the notch has grown and goes before the notch folds.
+private struct PluginPanel: View {
+    let plugin: NotcholinoPlugin
+    let closing: Bool
+    @State private var shown = false
+
+    private var height: CGFloat { min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200) }
+
+    var body: some View {
+        Group {
+            if shown && !closing {
+                ExtensionViewHost { plugin.makePanelView?() ?? NSView() }
+            } else {
+                Color.clear
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .onAppear {
+            PluginManager.shared.openPanelHeight = height
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { shown = true }
+        }
+        .onDisappear { PluginManager.shared.openPanelHeight = 0 }
     }
 }
 

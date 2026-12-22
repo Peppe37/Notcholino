@@ -1,0 +1,36 @@
+{
+  "id": "jotter",
+  "target": "Jotter",
+  "kind": "extension",
+  "principalClass": "JotterExtension",
+  "name": "Jotter",
+  "description": "Sticky notes in the notch. Jot something down, and save it to Apple Notes only if it is worth keeping.",
+  "author": "Giuseppe",
+  "icon": "note.text",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.2.0",
+  "category": "Productivity",
+  "tags": [
+    "notes",
+    "sticky notes",
+    "post-it",
+    "apple notes",
+    "memo",
+    "quick note",
+    "note"
+  ],
+  "details": "A pad of sticky notes that lives in the notch. Click New note and write: the notch stays open while you type and gives the keyboard back when you press Esc or click elsewhere. Notes stay on your Mac, in the notch, until you throw them away. If one turns out to be worth keeping, Save to Notes makes a proper note of it in Apple Notes, with its first line as the title.",
+  "features": [
+    "Write without leaving the app you are in",
+    "Four paper colors",
+    "Save a note to Apple Notes, only when you want",
+    "Never changes what is already in Apple Notes",
+    "Undo after deleting"
+  ],
+  "permissions": "Automation of Notes, asked the first time you save a note to Apple Notes. Writing notes in the notch needs nothing.",
+  "capabilities": [
+    "files",
+    "shell"
+  ]
+}

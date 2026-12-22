@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import Foundation
+import AppKit
 
 /// Version of the plugin API implemented by this build of Notcholino.
 /// A plugin whose `apiVersion` differs from this is not loaded.
@@ -7,8 +7,8 @@ public let notcholinoPluginAPIVersion = 1
 
 /// Protocol that compiled plugins (.bundle) must implement and export as their principal class.
 ///
-/// This file is compiled into both the app and every plugin, so it must stay Foundation-only
-/// and Objective-C compatible: values cross the bundle boundary as plain Foundation types.
+/// This file is compiled into both the app and every plugin, so it must stay Objective-C compatible:
+/// values cross the bundle boundary as plain Foundation types (and, for a plugin's own panel, an NSView).
 ///
 /// Menu items returned by `menuItems()` are dictionaries with these keys:
 /// - `"id"`          (String)  identifier passed back to `performMenuAction(_:)`
@@ -87,4 +87,13 @@ public protocol NotcholinoPlugin: NSObjectProtocol {
     /// Stable menu actions to offer for a user-assigned shortcut: one dictionary with "id" and "title" per action.
     /// The ID must also be present in menuItems() when the action can run. Do not advertise entries tied to live data.
     @objc optional func shortcutActions() -> [[String: String]]
+
+    // MARK: Optional: a view of the plugin's own (added in Notcholino 1.2.0)
+
+    /// A view drawn above the options when the plugin is open in the notch, for what the menu cannot describe (a camera
+    /// picture, say). Called each time the plugin is opened; the view leaves its window when the plugin or the notch closes,
+    /// which is when it must stop whatever it was doing.
+    @objc optional func makePanelView() -> NSView
+    /// Height of that view in points, up to 200 (the default is 130). It is 352 points wide. The notch grows to hold it.
+    @objc optional var panelHeight: Double { get }
 }

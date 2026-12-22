@@ -21,13 +21,15 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Notcholino needs Apple Events access to control music players.</string>
+	<string>Notcholino needs Apple Events access to control music players, and to save a note to Apple Notes when you ask.</string>
 	<key>NSAppleScriptEnabled</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Notcholino shows a small popup when a Bluetooth device, such as your AirPods, connects.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Notcholino needs access to display your upcoming events.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Plugins you install and switch on, such as Mirror and Nudge, use the camera. The picture is handled on your Mac: it is never saved or sent.</string>
 	<key>NSFocusStatusUsageDescription</key>
 	<string>Notcholino shows a moon beside the notch while a Focus, such as Do Not Disturb, is on.</string>
 	<key>NSMicrophoneUsageDescription</key>

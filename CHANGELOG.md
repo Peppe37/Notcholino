@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- **Mirror**, a new plugin: see yourself in the notch before a call. The camera is on only while the mirror is open.
+- **Nudge**, a new plugin: a popup and a soft sound when you bite your nails, touch your face or hair, or slouch. Each one can be switched on or off, and so can the popup and the sound. The camera picture never leaves your Mac.
+- **Jotter**, a new extension: sticky notes in the notch, which you can save to Apple Notes one at a time.
+- You can type in the notch: it stays open while you write, and Esc or a click elsewhere gives the keyboard back to the app you were in.
+- Plugins can draw a panel of their own in the Control Center (`makePanelView`), and the notch grows to hold it.
+- The camera is in the list of permissions in **Settings → General**.
+
+### Changed
+- **Plugins and extensions are clearly apart.** Plugins are buttons in the Control Center. Every extension now has its own page in the notch, with its symbol beside the dots, instead of sharing one page with the others. The Plugin Store shows them on two separate shelves.
+
 ## [1.1.0] - 2026-11-18
 
 - Installed plugins now have individual pages with usage instructions, settings, and an optional global keyboard shortcut. A shortcut can open the plugin in the notch or run one of its available commands.

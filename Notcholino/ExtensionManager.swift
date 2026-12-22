@@ -21,7 +21,6 @@ final class ExtensionManager: ObservableObject {
     @Published private(set) var errors: [String] = []
     @Published private(set) var enabledIDs: Set<String>
     @Published private(set) var aiAllowedIDs: Set<String>
-    @Published var selectedID: String?
     /// Which extension the Extensions page in Settings shows
     @Published var settingsID: String?
     /// The extensions that want their wing view beside the closed notch right now, and the views
@@ -42,14 +41,6 @@ final class ExtensionManager: ObservableObject {
         } else if forcedOpen?.id == id {
             forcedOpen = nil
         }
-    }
-
-    /// The pages to show: the ones switched on, plus the one an extension asked for even if it keeps itself off the list
-    var pagesShown: [NotcholinoExtension] {
-        var list = pages
-        if let id = forcedOpen?.id, !list.contains(where: { $0.extensionIdentifier == id }),
-           let ext = loaded.first(where: { $0.extensionIdentifier == id }) { list.append(ext) }
-        return list
     }
 
     let directory: URL
@@ -234,7 +225,6 @@ final class ExtensionManager: ObservableObject {
             }
         }
         loaded.append(ext)
-        if selectedID == nil { selectedID = id }
         if enabledIDs.contains(id) { ext.extensionDidEnable?() }
         return true
     }
@@ -348,11 +338,9 @@ struct ExtensionViewHost: NSViewRepresentable {
     }
 }
 
-/// The notch page of an extension. While an extension has opened the notch for itself (Snap, with a window in hand) only its page is
-/// shown, with nothing to pick from; otherwise it is the page the user chose, with a small row of names when there are several.
+/// The notch page of an extension, one per extension
 struct ExtensionNotchView: View {
-    /// The extension that opened the notch, if one did
-    var forcedID: String?
+    let id: String
     /// The notch is about to fold away
     var closing = false
     @ObservedObject private var manager = ExtensionManager.shared
@@ -362,15 +350,12 @@ struct ExtensionNotchView: View {
 
     var body: some View {
         Group {
-            if closing {
-                Color.clear
-            } else if let id = forcedID, let ext = manager.loaded.first(where: { $0.extensionIdentifier == id }) {
+            if !closing, let ext = manager.loaded.first(where: { $0.extensionIdentifier == id }) {
                 ExtensionViewHost { ext.makePageView() }
-                    .id(id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.top, 6)
             } else {
-                chooser
+                Color.clear
             }
         }
         .opacity(appeared ? 1 : 0)
@@ -378,33 +363,6 @@ struct ExtensionNotchView: View {
             appeared = false
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(.easeOut(duration: 0.14)) { appeared = true } }
         }
-    }
-
-    private var chooser: some View {
-        let pages = manager.pages
-        let current = pages.first { $0.extensionIdentifier == manager.selectedID } ?? pages.first
-        return VStack(spacing: 6) {
-            if pages.count > 1 {
-                HStack(spacing: 6) {
-                    ForEach(pages, id: \.extensionIdentifier) { ext in
-                        Button { manager.selectedID = ext.extensionIdentifier } label: {
-                            Label(ext.extensionName, systemImage: ext.extensionSymbol).font(.system(size: 10, weight: .semibold))
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Capsule().fill(.white.opacity(ext.extensionIdentifier == current?.extensionIdentifier ? 0.22 : 0.08)))
-                                .foregroundStyle(.white)
-                        }.buttonStyle(.plain)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 28)
-            }
-            if let current {
-                ExtensionViewHost { current.makePageView() }
-                    .id(current.extensionIdentifier)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .padding(.top, 6)
     }
 }
 

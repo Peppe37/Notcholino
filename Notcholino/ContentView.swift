@@ -871,7 +871,7 @@ struct PluginStoreView: View {
     @State private var category = "All"
     @State private var type: StoreType = .all
     @State private var source: StoreSource = .all
-    @State private var detail: RemotePlugin?
+    @State fileprivate var detail: RemotePlugin?
     @State private var showDeveloper = false
 
     /// Everything, official first and then by name, so the order is the same however many things the store holds
@@ -939,19 +939,14 @@ struct PluginStoreView: View {
                     }
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 260), spacing: 14)], spacing: 14) {
-                        ForEach(shown) { item in
-                            switch item {
-                            case .remote(let plugin): PluginCard(plugin: plugin) { detail = plugin }
-                            }
-                        }
-                    }
+                    shelf("Plugins", "Buttons in the notch's Control Center", shown.filter { !$0.isExtension })
+                    shelf("Extensions", "Pages of their own in the notch, next to Now Playing and Calendar", shown.filter(\.isExtension))
                 }
 
                 if let message = store.message {
                     Text(message).font(.caption).foregroundStyle(.orange)
                 }
-                Text("Plugins are simple buttons in Control Center; extensions have their own page in the notch and their own settings. Everything here is built by the Notcholino project from source that was reviewed on GitHub, downloaded from its releases and checked against a published checksum. Things made by the community say who made them.")
+                Text("Everything here is built by the Notcholino project from source that was reviewed on GitHub, downloaded from its releases and checked against a published checksum. Things made by the community say who made them.")
                     .font(.caption).foregroundStyle(.secondary)
 
                 DisclosureGroup("For developers", isExpanded: $showDeveloper) {
@@ -969,6 +964,29 @@ struct PluginStoreView: View {
         }
         .sheet(item: $detail) { plugin in
             PluginDetailView(plugin: plugin) { detail = nil }
+        }
+    }
+}
+
+private extension PluginStoreView {
+    /// Plugins and extensions are different things, so they are never mixed in one grid
+    @ViewBuilder
+    func shelf(_ title: String, _ explanation: String, _ items: [StoreItem]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.title3.weight(.semibold))
+                    Text(explanation).font(.callout).foregroundStyle(.secondary)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 260), spacing: 14)], spacing: 14) {
+                    ForEach(items) { item in
+                        switch item {
+                        case .remote(let plugin): PluginCard(plugin: plugin) { detail = plugin }
+                        }
+                    }
+                }
+            }
+            .padding(.bottom, 8)
         }
     }
 }

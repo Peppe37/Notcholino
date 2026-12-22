@@ -1,6 +1,6 @@
 # Notcholino plugins
 
-Plugins are small compiled bundles (`.bundle`) that add buttons to the **Control Center** panel of the notch. They live in this folder, one subfolder per plugin, and are released from this same repository.
+Plugins are small compiled bundles (`.bundle`) that add buttons to the **Control Center** panel of the notch. (Something that needs a whole page of the notch is an [extension](../extensions/GUIDE.md) instead.) They live in this folder, one subfolder per plugin, and are released from this same repository.
 
 | Plugin | What it does |
 | --- | --- |
@@ -19,6 +19,8 @@ Plugins are small compiled bundles (`.bundle`) that add buttons to the **Control
 | [Devices](devices) | The battery of your AirPods, mouse, keyboard and other Bluetooth devices. |
 | [Quicky](quicky) | Lock the screen, turn the display off or start the screen saver. |
 | [Tidy](tidy) | Hide the icons on your Desktop with one click. |
+| [Mirror](mirror) | See yourself in the notch before a call. |
+| [Nudge](nudge) | Tells you when you bite your nails, touch your face or hair, or slouch. |
 
 New to this? Follow [the guide](GUIDE.md): you can have a plugin on your notch in ten minutes. Looking for an idea? See [IDEAS.md](IDEAS.md).
 

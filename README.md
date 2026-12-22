@@ -45,7 +45,8 @@
 
 ## Why Notcholino
 
-- **Plugins, with a store.** The Control Center page holds buttons made by plugins: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (15 today). Install them in one click from **Settings → Control Center**, and [write your own in ten minutes](plugins/GUIDE.md).
+- **Plugins, with a store.** The Control Center page holds buttons made by plugins: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (17 today). Install them in one click from **Settings → Control Center**, and [write your own in ten minutes](plugins/GUIDE.md).
+- **Pages of its own for bigger things.** An [extension](extensions/GUIDE.md) is a whole page in the notch, with its own settings: sticky notes, window snapping, a Kanban board, an assistant.
 - **Light.** About 46 MB of memory and 0.06 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
 - **Made for the notch, not on top of it.** Hover to open, swipe between pages, drag a file in to keep it on the Shelf, and see device connections and Do Not Disturb without opening anything.
 - **Permissions that stay.** Every release is signed with the same certificate, so macOS doesn't ask for Calendar, Accessibility and the rest again after an update.
@@ -69,7 +70,8 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Permission buttons**: wherever something needs a permission (Calendar, Reminders, controlling Spotify or Music, Accessibility, Bluetooth, Focus status, your Spotify account), the notch shows an **Authorize** button, and **Settings → General → Permissions** lists them all.
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
 - **Notchy** (an extension you install from the Plugin Store, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons in Control Center, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
-- **Control Center and plugins**: a third panel in the notch holds plugin buttons, installed from a built-in store. See [Plugins](#plugins).
+- **Jotter** (an extension): sticky notes in the notch. Write without leaving the app you are in, and save a note to Apple Notes only if it is worth keeping.
+- **Control Center and plugins**: a panel in the notch holds plugin buttons, installed from a built-in store. See [Plugins](#plugins).
 - **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
 - **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Gestures → Invert swipe direction** if you prefer it the other way.
 
@@ -126,7 +128,8 @@ Notcholino asks for what it needs, when it needs it:
 
 | Permission | Why |
 | --- | --- |
-| **Automation** (Apple Events) | To read and control Spotify and Apple Music, asked when the app is open. Other apps need no permission. |
+| **Automation** (Apple Events) | To read and control Spotify and Apple Music, asked when the app is open. Other apps need no permission. With the Jotter extension, also to save a note to Apple Notes, asked the first time you do it. |
+| **Camera** | Only for the Mirror and Nudge plugins, if you install them: asked when you open Mirror or start Nudge. The picture is handled on your Mac, never saved or sent. |
 | **Calendars** | To show your upcoming events. |
 | **Reminders** | To show the reminders due today. Optional. |
 | **Bluetooth** | To show a popup when a Bluetooth device connects. Optional, asked from **Settings → Devices**. |
@@ -145,6 +148,11 @@ Spotify Like uses your Spotify account through the official Web API, and only if
 - Use the **menu bar icon → Preferences…** (or <kbd>⌘</kbd><kbd>,</kbd>) to open the settings and quit the app.
 
 ## Plugins
+
+There are two kinds of add-on, and the store keeps them apart:
+
+- A **plugin** is a button in the notch's **Control Center**. It opens inside the Control Center.
+- An **extension** is a **page of its own** in the notch, next to Now Playing and Calendar. You reach it like any other page; its small symbol sits beside the dots.
 
 The Control Center panel holds plugin buttons. Tap one to open its options right inside the notch. Install, update and remove plugins from **Settings → Control Center → Plugin Store**: they are downloaded from this repository's releases, always at their latest version, after you confirm and a SHA-256 check.
 
@@ -172,6 +180,13 @@ Eight more plugins came with version 0.11.0:
 | [**Devices**](plugins/devices) | The battery of your AirPods (each earbud and the case), mouse, keyboard and other Bluetooth devices. |
 | [**Quicky**](plugins/quicky) | Lock the screen, turn the display off or start the screen saver in one click. |
 | [**Tidy**](plugins/tidy) | Hide the icons on your Desktop with one click and show them again with another. Finder restarts to apply it. |
+
+Two more came with version 1.2.0, and they use the camera only while you ask them to:
+
+| Plugin | What it does |
+| --- | --- |
+| [**Mirror**](plugins/mirror) | See yourself in the notch before a call. The camera is on only while the mirror is open. |
+| [**Nudge**](plugins/nudge) | A popup and a soft sound when you bite your nails, touch your face or hair, or slouch. Choose what it tells you about, how, and after how long. Everything is looked at on your Mac. |
 
 Plugins can also show a popup under the closed notch, an icon beside it, and take a whole row for longer options: see [plugins/README.md](plugins/README.md).
 
@@ -205,6 +220,7 @@ Quit it from the menu bar icon, then drag **Notcholino** from Applications to th
 
 ## Privacy
 
+- The camera is used only by the Mirror and Nudge plugins, if you install them. Mirror uses it while it is open, Nudge from Start to Stop (with an icon beside the notch all along). Pictures are looked at in memory on your Mac: none is saved or sent.
 - No analytics, no telemetry, no accounts. Notcholino never sends your music, calendar or reminders anywhere.
 - It talks to the network only to: Spotify (when you click **Connect**, and to load the cover art of the song playing), and GitHub (the plugin list, plugin downloads, the website's latest-release box, and, once a day, one small request for the list of releases to tell you when a newer version exists: switch it off in **Settings → About**).
 - Your Spotify token stays in your macOS Keychain, and you can revoke it from **Settings → Now Playing → Disconnect** or on spotify.com.
@@ -251,7 +267,7 @@ scripts/benchmark.sh /path/to/Notcholino.app 30 --playing
 No dates, just direction. Vote with 👍 or suggest more in [Discussions](https://github.com/Peppe37/Notcholino/discussions) and [issues](https://github.com/Peppe37/Notcholino/issues).
 
 - **Live activities for** battery, connectivity (AirPods and others), Focus and the lock screen: not built yet. Their settings pages were removed until they work.
-- **Quick actions** from the notch: create a note or reminder, open an app or a Safari window, start a call or a message.
+- **Quick actions** from the notch: create a reminder, open an app or a Safari window, start a call or a message.
 - **Calendar inside the notch**: open a day without leaving the notch, and create events, notes and reminders from it.
 - **More plugins** and an easier way to write them, and **Raycast** integration.
 - **Signed and notarized builds**, so the first launch needs no extra steps. This depends on the project getting funded, see below.

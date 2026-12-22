@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AppKit
 import ApplicationServices
+import AVFoundation
 import EventKit
 
 /// Where a permission stands
@@ -25,6 +26,7 @@ final class PermissionsManager: ObservableObject {
     @Published private(set) var spotify: PermissionState = .unavailable
     @Published private(set) var music: PermissionState = .unavailable
     @Published private(set) var accessibility = AXIsProcessTrusted()
+    @Published private(set) var camera: PermissionState = .notDetermined
 
     static let spotifyID = "com.spotify.client"
     static let musicID = "com.apple.Music"
@@ -48,7 +50,9 @@ final class PermissionsManager: ObservableObject {
         let ax = AXIsProcessTrusted()
         // Keep the calendar manager in step with what was just granted or revoked
         CalendarManager.shared.refreshAccess()
+        let cam = Self.cameraState(AVCaptureDevice.authorizationStatus(for: .video))
         if calendar != c { calendar = c }
+        if camera != cam { camera = cam }
         if reminders != r { reminders = r }
         if accessibility != ax { accessibility = ax }
 
@@ -83,6 +87,11 @@ final class PermissionsManager: ObservableObject {
     func requestReminders() {
         guard reminders == .notDetermined else { return openSettings(.reminders) }
         CalendarManager.shared.requestRemindersAccess { self.refresh() }
+    }
+
+    func requestCamera() {
+        guard camera == .notDetermined else { return openSettings(.camera) }
+        AVCaptureDevice.requestAccess(for: .video) { _ in self.refresh() }
     }
 
     func requestAutomation(bundleID: String) {
@@ -120,6 +129,7 @@ final class PermissionsManager: ObservableObject {
         case reminders = "Privacy_Reminders"
         case automation = "Privacy_Automation"
         case accessibility = "Privacy_Accessibility"
+        case camera = "Privacy_Camera"
     }
 
     func openSettings(_ pane: Pane) {
@@ -135,6 +145,14 @@ final class PermissionsManager: ObservableObject {
         case .fullAccess, .authorized: return .granted
         case .notDetermined: return .notDetermined
         default: return .denied   // denied, restricted, or write-only (not enough to read)
+        }
+    }
+
+    private static func cameraState(_ status: AVAuthorizationStatus) -> PermissionState {
+        switch status {
+        case .authorized: return .granted
+        case .notDetermined: return .notDetermined
+        default: return .denied
         }
     }
 

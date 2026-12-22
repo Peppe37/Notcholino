@@ -1,0 +1,32 @@
+name: Tests
+
+# The tests of the plugins and extensions, and a build of the app with the add-ons, in one job: Mac runners are scarce, and eight jobs waited in the queue longer than they ran
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: [Notcholino/**, Shared/**, ExtensionAPI/**, plugins/**, extensions/**, scripts/**, project.yml, .github/workflows/tests.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/test.sh
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build the app and the add-ons with their own code paths
+        run: |
+          for scheme in Notcholino Mirror Nudge Jotter Notchy Snap Vikunja; do
+            echo "::group::$scheme"
+            xcodebuild -project Notcholino.xcodeproj -scheme "$scheme" -configuration Release \
+              -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build -quiet
+            echo "::endgroup::"
+          done
