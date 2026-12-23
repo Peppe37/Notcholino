@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the tests of the plugins and extensions that have some, side by side. Needs the Swift compiler; no camera, no Notes.
+# Runs the tests of the app, plugins and extensions that have some, side by side. Needs the Swift compiler; no camera, no Notes.
 #
 #   scripts/test.sh
 set -uo pipefail
@@ -13,6 +13,7 @@ t() { # <test name> <source files it tests...>
   ( swiftc -parse-as-library -o "$out/$name" "scripts/tests/$name.swift" "$@" && "$out/$name" ) > "$out/$name.log" 2>&1 &
   names+=("$name"); jobs+=($!)
 }
+t hiding Notcholino/NotchHiding.swift
 t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
 t prompter extensions/prompter/PrompterStore.swift
