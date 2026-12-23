@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-23
+
+### Changed
+- Settings is always light, in black on white instead of the system's colors.
+- Clicking and dragging no longer turns the page: swipe with two fingers, or click the icons beside the camera.
+
+### Fixed
+- Dragging along a song to move its position turned the page of the notch.
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

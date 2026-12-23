@@ -807,19 +807,7 @@ struct NotchContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .notchMouseLeft)) { notif in
                 if (notif.object as? UUID) == notchID { setHovering(false) }
             }
-            // Click-and-drag horizontally: left goes to the next panel
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20, coordinateSpace: .local)
-                    .onEnded { val in
-                        guard isExpanded, tabsNavigable, !pageIsLocked else { return }
-                        if val.translation.width < -30 {
-                            step(1)
-                        } else if val.translation.width > 30 {
-                            step(-1)
-                        }
-                    }
-            )
-            // Two-finger horizontal swipe on the trackpad: same direction as the drag
+            // Two-finger horizontal swipe on the trackpad. Not click-and-drag: that belongs to what is under the pointer, such as the song's position
             .onReceive(NotificationCenter.default.publisher(for: .notchScrollWheel)) { notif in
                 guard (notif.object as? UUID) == notchID, isExpanded, tabsNavigable, !pageIsLocked,
                       let info = notif.userInfo,

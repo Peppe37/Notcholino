@@ -9,16 +9,31 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(SettingsRouter.Page.allCases, selection: Binding(get: { router.page }, set: { router.page = $0; router.path = [] })) { page in
-                Label(page.rawValue, systemImage: page.icon).tag(page)
+            List(SettingsRouter.Page.allCases) { page in
+                let selected = (router.page ?? .notch) == page
+                Button { router.page = page; router.path = [] } label: {
+                    Label(page.rawValue, systemImage: page.icon)
+                        .foregroundStyle(selected ? Color.primary : Color.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .padding(.horizontal, 8)
+                        .background(Color.black.opacity(selected ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+                .listRowSeparator(.hidden)
             }
             .navigationSplitViewColumnWidth(min: 210, ideal: 220, max: 250)
         } detail: {
             NavigationStack(path: $router.path) {
-                detail.navigationDestination(for: String.self) { FunctionSettingsView(id: $0) }
+                detail.settingsPage()
+                    .navigationDestination(for: String.self) { FunctionSettingsView(id: $0).settingsPage() }
             }
         }
         .frame(minWidth: 820, minHeight: 600)
+        .tint(Color.settingsInk)
+        .preferredColorScheme(.light)   // Settings is always light, whatever the system uses
     }
 
     @ViewBuilder private var detail: some View {
@@ -31,6 +46,16 @@ struct ContentView: View {
         case .general:    GeneralSettingsView()
         }
     }
+}
+
+extension Color {
+    /// What Settings uses where the system would put its blue: the main buttons, the switches, the choice that is on
+    static let settingsInk = Color(white: 0.1)
+}
+
+private extension View {
+    /// White paper behind every page of Settings, instead of the window's own tint
+    func settingsPage() -> some View { scrollContentBackground(.hidden).background(Color.white) }
 }
 
 // MARK: - General Settings
@@ -558,7 +583,7 @@ struct LabeledSlider: View {
                     .monospacedDigit()
             }
             Slider(value: $value, in: range)
-                .tint(.accentColor)
+                .tint(Color.settingsInk)
         }
         .padding(.vertical, 2)
     }
@@ -646,12 +671,12 @@ struct PluginDetailView: View {
                 Image(systemName: plugin.icon)
                     .font(.system(size: 28))
                     .frame(width: 64, height: 64)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.accentColor.opacity(0.16)))
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.settingsInk.opacity(0.16)))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(plugin.name).font(.title.bold())
                     HStack(spacing: 5) {
                         if plugin.isOfficial {
-                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.accentColor)
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk)
                             Text("Notcholino")
                         } else {
                             Text("by \(plugin.publisherName)")
@@ -823,14 +848,14 @@ struct PluginStoreView: View {
                 if !store.updates.isEmpty {
                     HStack {
                         Label("\(store.updates.count) update\(store.updates.count == 1 ? "" : "s") available", systemImage: "arrow.down.circle.fill")
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.settingsInk)
                         Spacer()
                         Button("Update all") { Task { await store.updateAll() } }
                             .buttonStyle(.borderedProminent).controlSize(.small)
                             .disabled(store.busyID != nil)
                     }
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.opacity(0.1)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.settingsInk.opacity(0.1)))
                 }
 
                 // What kind of thing, and who made it: the same two questions however many there are
@@ -849,7 +874,7 @@ struct PluginStoreView: View {
                                 .buttonStyle(.plain)
                                 .font(.callout.weight(.medium))
                                 .padding(.horizontal, 12).padding(.vertical, 5)
-                                .background(Capsule().fill(category == c ? Color.accentColor : Color.secondary.opacity(0.15)))
+                                .background(Capsule().fill(category == c ? Color.settingsInk : Color.secondary.opacity(0.15)))
                                 .foregroundStyle(category == c ? Color.white : Color.primary)
                         }
                     }
@@ -941,7 +966,7 @@ private struct StoreCardLayout<Trailing: View>: View {
                 Text(name).font(.headline)
                 HStack(spacing: 4) {
                     if isOfficial {
-                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.accentColor)
+                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk)
                         Text("Notcholino")
                     } else {
                         Text("by \(publisher)")
