@@ -1,11 +1,12 @@
 name: Tests
 
 # The tests of the plugins and extensions, and a build of the app with the add-ons, in one job: Mac runners are scarce, and eight jobs waited in the queue longer than they ran
+# Only on pull requests, and by hand: main gets what a pull request already tested, and testing it again took a Mac away from the releases.
+# A run that finds no free Mac for 15 minutes is ended by GitHub and reported as failed.
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths: [Notcholino/**, Shared/**, ExtensionAPI/**, plugins/**, extensions/**, scripts/**, sdk/**, Package.swift, project.yml, .github/workflows/tests.yml]
+    paths: [Notcholino/**, Shared/**, ExtensionAPI/**, plugins/**, extensions/**, community/**, scripts/**, sdk/**, Package.swift, project.yml, .github/workflows/tests.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read
