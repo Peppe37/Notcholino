@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2-alpha] - 2026-12-23
+
+- The description matches the new notch.
+
 ## [0.1.1-alpha] - 2026-10-14
 
 ### Fixed

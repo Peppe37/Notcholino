@@ -76,7 +76,7 @@ struct VikunjaPage: View {
                     .foregroundStyle(.yellow).lineLimit(2)
             }
             if model.connection == nil {
-                message(model.busy ? "Opening connection…" : "Connect in Settings → Extensions → Vikunja.")
+                message(model.busy ? "Opening connection…" : "Connect in Settings → Your notch → Vikunja.")
             } else if model.selected == nil {
                 message(model.busy ? "Loading boards…" : "No Kanban boards found. Add a Kanban view in Vikunja.")
             } else if model.buckets.isEmpty {

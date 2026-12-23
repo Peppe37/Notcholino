@@ -5,10 +5,10 @@
   "description": "Look at yourself in the notch before a call. The camera is on only while you look.",
   "author": "Giuseppe",
   "icon": "person.crop.square",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 1,
   "minAppVersion": "1.2.0",
-  "details": "A quick look at yourself before a call, right under the camera. Click Mirror in the Control Center and the notch grows to show you; move the pointer away and both the mirror and the camera go off. Nothing is recorded, saved or sent.",
+  "details": "A quick look at yourself before a call, right under the camera. Click Mirror in the notch and the notch grows to show you; move the pointer away and both the mirror and the camera go off. Nothing is recorded, saved or sent.",
   "features": [
     "Opens inside the notch, right under the camera",
     "The camera is on only while the mirror is open",

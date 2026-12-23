@@ -1,6 +1,6 @@
 # Vikunja for Notcholino
 
-Install **Vikunja** from Notcholino's Plugin Store. Open **Settings → Extensions → Vikunja**, enable it, then enter your instance's
+Install **Vikunja** from Settings → Add functions. Open **Settings → Your notch → Vikunja**, enable it, then enter your instance's
 HTTPS URL (for example `https://app.vikunja.cloud` or your self-hosted address) and choose **Test and save**.
 The instance may be hosted under a subpath. HTTP is supported only on loopback for local testing.
 For a private CA, macOS must trust the certificate for the domain. For Cloudflare Access, enable **Connect through Cloudflare Access** and enter the Client ID and Client Secret

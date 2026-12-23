@@ -18,7 +18,7 @@ final class MirrorPlugin: NSObject, NotcholinoPlugin {
     var pluginAuthor: String { "Giuseppe" }
     var pluginDescription: String { "Look at yourself in the notch before a call. The camera is on only while you look." }
     var pluginUsage: String {
-        "Click Mirror in the Control Center to see yourself, and move the pointer away to close it. The camera is on only while the mirror is open. Choose another camera below."
+        "Click Mirror in the notch to see yourself, and move the pointer away to close it. The camera is on only while the mirror is open. Choose another camera below."
     }
 
     // MARK: Control Center

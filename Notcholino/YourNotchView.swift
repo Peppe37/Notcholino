@@ -101,11 +101,8 @@ struct YourNotchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your notch").font(.system(size: 26, weight: .semibold))
-                    Text("What you add here appears in the notch at once. Drag the buttons to change their order.")
-                        .foregroundStyle(.secondary)
-                }
+                Text("What you add here appears in the notch at once. Drag the buttons to change their order.")
+                    .foregroundStyle(.secondary)
                 NotchPreview(music: music, calendar: calendar, tiles: tiles)
                 if !store.updates.isEmpty {
                     HStack {
