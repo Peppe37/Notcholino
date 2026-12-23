@@ -32,7 +32,7 @@ jobs:
       - run: xcodegen generate
       - name: Build the app and the add-ons with their own code paths
         run: |
-          for scheme in Notcholino Mirror Nudge Jotter Prompter Notchy Snap Vikunja; do
+          for scheme in Notcholino Mirror Nudge Jotter Prompter Crew Notchy Snap Vikunja; do
             echo "::group::$scheme"
             xcodebuild -project Notcholino.xcodeproj -scheme "$scheme" -configuration Release \
               -destination 'generic/platform=macOS' -derivedDataPath build ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build -quiet

@@ -1,0 +1,27 @@
+{
+  "id": "crew",
+  "target": "Crew",
+  "kind": "extension",
+  "principalClass": "CrewExtension",
+  "name": "Crew",
+  "description": "What your AI agents are doing, all in one place: see them work, know when they finish, answer them from the notch.",
+  "author": "Giuseppe",
+  "icon": "person.3.fill",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.3.0",
+  "category": "AI",
+  "tags": ["ai", "agents", "claude code", "codex", "opencode", "cursor", "gemini", "copilot", "antigravity", "terminal"],
+  "details": "Each agent is a light beside the notch: white while it works, amber when it needs you, green when it has finished. Open the page to see what each one is doing, how far it is in its plan, how many helpers it has and how long it has been at it. When one asks for permission you read the whole command and answer there, or click to go to its window. You choose which agents to connect. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work and say when they need you if the agent reports it. Your own scripts can join with one line.",
+  "features": [
+    "Every agent and every project in one list",
+    "Allow, deny or answer questions without looking for the window",
+    "A light for each agent beside the closed notch",
+    "Says when an agent finishes, but not for its helpers",
+    "How much of your Codex plan is used",
+    "Can keep the Mac awake while they work",
+    "Your own scripts and builds too"
+  ],
+  "permissions": "Adds a small command to the settings of the agents you connect, and takes it away when you disconnect them. Nothing leaves your Mac and nothing the agents say is saved. Going to the exact tab in Terminal or iTerm is optional and asks for Automation permission.",
+  "capabilities": ["files", "shell"]
+}
