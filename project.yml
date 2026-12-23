@@ -140,6 +140,24 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
+  Crew:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: extensions/crew
+        excludes: [media/**, plugin.json, CHANGELOG.md]
+      - ExtensionAPI
+    settings:
+      base:
+        PRODUCT_NAME: Crew
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.crew
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: CrewExtension
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
   # --- Plugins (compiled as .bundle and loaded by the app at runtime) ---
   Espresso:
     type: bundle

@@ -17,6 +17,7 @@ t hiding Notcholino/NotchHiding.swift
 t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
 t prompter extensions/prompter/PrompterStore.swift
+t crew extensions/crew/CrewJSON.swift extensions/crew/CrewAgents.swift extensions/crew/CrewReader.swift extensions/crew/CrewServer.swift extensions/crew/CrewProcess.swift extensions/crew/CrewStore.swift
 
 status=0
 for i in "${!names[@]}"; do
