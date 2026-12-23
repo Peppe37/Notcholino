@@ -101,8 +101,9 @@ final class NudgeCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
         try? handler.perform([hands])
         for hand in hands.results ?? [] {
             guard let joints = try? hand.recognizedPoints(.all) else { continue }
-            for tip in [VNHumanHandPoseObservation.JointName.thumbTip, .indexTip, .middleTip, .ringTip, .littleTip] {
-                if let p = joints[tip], p.confidence > 0.35 { seen.fingertips.append(CGPoint(x: p.location.x * aspect, y: p.location.y)) }
+            for tip in [VNHumanHandPoseObservation.JointName.thumbTip, .indexTip, .middleTip, .ringTip, .littleTip,
+                        .thumbIP, .indexDIP, .middleDIP, .ringDIP, .littleDIP] {
+                if let p = joints[tip], p.confidence > 0.3 { seen.fingertips.append(CGPoint(x: p.location.x * aspect, y: p.location.y)) }
             }
         }
         return seen

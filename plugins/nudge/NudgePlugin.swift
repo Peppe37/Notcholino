@@ -18,7 +18,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     var pluginAuthor: String { "Giuseppe" }
     var pluginDescription: String { "Tells you when you bite your nails, touch your face or hair, or slouch. The camera picture never leaves your Mac." }
     var pluginUsage: String {
-        "Open Nudge in the Control Center and choose Start, sitting the way you want to sit: it learns your posture in the first few seconds. A hand icon stays beside the notch while it is watching. Moved your chair or the screen? Choose Relearn."
+        "Open Nudge in the Control Center and choose Start, sitting the way you want to sit: it learns your posture in the first few seconds, and remembers it. A hand icon stays beside the notch while it is watching. Moved your chair or the screen? Choose Relearn."
     }
 
     // MARK: Settings
@@ -26,6 +26,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     private enum Key {
         static let on = "nudgeOn", resume = "nudgeResume", off = "nudgeNotWatching", popup = "nudgePopup", sound = "nudgeSound"
         static let soundName = "nudgeSoundName", hands = "nudgeHandSeconds", posture = "nudgePostureSeconds"
+        static let good = "nudgeGoodPosture", sensitivity = "nudgeSensitivity"
         static let pause = "nudgePauseSeconds", camera = "nudgeCamera", day = "nudgeDay", counts = "nudgeCounts"
     }
     private static let sounds = ["Pop", "Tink", "Glass", "Ping"]
@@ -45,8 +46,21 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     private var soundName: String { defaults.string(forKey: Key.soundName) ?? Self.sounds[0] }
     private var cameraID: String? { defaults.string(forKey: Key.camera) }
     private var handSeconds: Int { number(Key.hands, 2, 1...10) }
-    private var postureSeconds: Int { number(Key.posture, 15, 5...120) }
+    private var postureSeconds: Int { number(Key.posture, 10, 5...120) }
     private var pauseSeconds: Int { number(Key.pause, 30, 5...600) }
+    private var sensitivity: NudgeDetector.Sensitivity { .init(rawValue: number(Key.sensitivity, 1, 0...2)) ?? .normal }
+
+    /// The posture learnt with this camera: a restart must not learn again from however you happen to sit
+    private var goodKey: String { cameraID ?? "automatic" }
+    private var goodPosture: GoodPosture? {
+        guard let v = (defaults.dictionary(forKey: Key.good)?[goodKey]) as? [Double], v.count == 3, v[1] > 0 else { return nil }
+        return GoodPosture(y: v[0], height: v[1], roll: v[2])
+    }
+    private func remember(_ p: GoodPosture?) {
+        var all = defaults.dictionary(forKey: Key.good) ?? [:]
+        all[goodKey] = p.map { [Double($0.y), Double($0.height), $0.roll] }
+        defaults.set(all, forKey: Key.good)
+    }
 
     // MARK: State (main thread)
 
@@ -68,14 +82,20 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         camera.wantsHands = { [weak self] t in self?.detector.hasFace(at: t) ?? false }
         camera.onSighting = { [weak self] sighting, t in
             guard let self else { return }
-            let say = self.detector.see(sighting, at: t)
-            let ongoing = self.detector.ongoing
+            let wasLearning = self.detector.isLearningPosture
+            let result = self.detector.see(sighting, at: t)
+            let ongoing = self.detector.ongoing, good = self.detector.good
             let learning = self.detector.isLearningPosture && self.detector.watching.contains(.posture)
             DispatchQueue.main.async {
                 guard self.running else { return }
                 self.ongoing = ongoing
                 self.learning = learning
-                if let habit = say.first { self.tell(habit) }
+                if wasLearning, let good {
+                    self.remember(good)
+                    self.show("Posture learnt", "checkmark.circle.fill", "#5BD97A")
+                }
+                if let habit = result.began { self.count(habit) }
+                if let habit = result.say { self.tell(habit) }
             }
         }
         camera.onFailure = { [weak self] reason in
@@ -101,7 +121,9 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         guard running else { return problem ?? "" }
         if let problem { return problem }
         if away { return "Paused" }
-        return learning ? "Learning your posture" : "Watching"
+        if learning { return "Sit up straight" }
+        if ongoing.contains(.posture) { return "Slouching" }
+        return ongoing.isEmpty ? "Watching" : "Hand up"
     }
 
     /// While the camera is on there is always an icon beside the notch, orange while your hand is where it should not be
@@ -160,6 +182,10 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             ["stepper": "Bad posture for", "id": "posture", "value": postureSeconds, "unit": "s", "min": 5, "max": 120, "step": 5],
             ["stepper": "Wait before telling again", "id": "pause", "value": pauseSeconds, "unit": "s", "min": 5, "max": 600, "step": 5],
             ["id": "resume", "title": "Keep watching after Notcholino restarts", "checked": resumes],
+            ["header": "Posture"],
+            ["id": "sensitivity:2", "title": "Tell me about small slouches too", "checked": sensitivity == .high],
+            ["id": "sensitivity:1", "title": "Normal", "checked": sensitivity == .normal],
+            ["id": "sensitivity:0", "title": "Only when I really sink", "checked": sensitivity == .low],
             ["header": "Camera"],
             ["id": "camera:", "title": "Automatic (the Mac's own)", "checked": cameraID == nil]
         ]
@@ -180,13 +206,15 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         } else if id.hasPrefix("sound:") {
             defaults.set(String(id.dropFirst("sound:".count)), forKey: Key.soundName)
             playSound()
+        } else if id.hasPrefix("sensitivity:") {
+            defaults.set(Int(id.dropFirst("sensitivity:".count)) ?? 1, forKey: Key.sensitivity)
         } else if id.hasPrefix("camera:") {
             let chosen = String(id.dropFirst("camera:".count))
             if chosen.isEmpty { defaults.removeObject(forKey: Key.camera) } else { defaults.set(chosen, forKey: Key.camera) }
             if running {
                 problem = nil
                 camera.stop()
-                learnPosture()
+                usePosture()
                 if !away { camera.start(cameraID: cameraID) }
             }
         } else {
@@ -230,7 +258,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         problem = nil
         defaults.set(true, forKey: Key.on)
         applySettings()
-        learnPosture()
+        usePosture()
         camera.start(cameraID: cameraID)
 
         let workspace = NSWorkspace.shared.notificationCenter, distributed = DistributedNotificationCenter.default()
@@ -269,25 +297,38 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         if gone { camera.stop() } else { problem = nil; camera.start(cameraID: cameraID) }
     }
 
+    /// Learns again from the next few seconds
     private func learnPosture() {
-        learning = watching.contains(.posture)
-        camera.queue.async { [weak self] in self?.detector.learnPosture() }
+        remember(nil)
+        usePosture()
+    }
+
+    /// The posture it knows, or a few seconds to learn it
+    private func usePosture() {
+        let good = goodPosture
+        learning = watching.contains(.posture) && good == nil
+        if learning { show("Sit up straight, learning your posture", "figure.seated.side", "#FFFFFF") }
+        camera.queue.async { [weak self] in self?.detector.good = good }
     }
 
     private func applySettings() {
-        let (watching, hands, posture, pause) = (watching, Double(handSeconds), Double(postureSeconds), Double(pauseSeconds))
+        let (watching, hands, posture, pause, sensitivity) = (watching, Double(handSeconds), Double(postureSeconds), Double(pauseSeconds), sensitivity)
         camera.queue.async { [weak self] in
             self?.detector.watching = watching
             self?.detector.handSeconds = hands
             self?.detector.postureSeconds = posture
             self?.detector.pauseSeconds = pause
+            self?.detector.sensitivity = sensitivity
         }
     }
 
     // MARK: Telling
 
+    private func show(_ title: String, _ icon: String, _ color: String) {
+        if popupOn { popup?(["title": title, "icon": icon, "color": color, "seconds": 3.0]) }
+    }
+
     private func tell(_ habit: Habit) {
-        count(habit)
         if popupOn {
             let text: (String, String)
             switch habit {

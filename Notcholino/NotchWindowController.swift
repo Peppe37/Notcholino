@@ -509,8 +509,9 @@ struct NotchContentView: View {
 
     /// Space reserved above the tab dots so they clear the hardware notch
     private var topPad: CGFloat { topInset > 0 ? topInset + 2 : 24 }
-    private let dotsRowH: CGFloat = 14
-    private let dotPitch: CGFloat = 16
+    private let dotsRowH: CGFloat = 18
+    /// The icons get closer when there are many, so they always fit
+    private var dotPitch: CGFloat { min(28, 340 / CGFloat(max(enabledTabs.count, 1))) }
 
     private var isPlayingCompact: Bool {
         nowPlayingEnabled && music.isPlaying && !isHovering && !isSystemHudActive && !isHidden
@@ -837,31 +838,41 @@ struct NotchContentView: View {
     }
 
     private var tabDots: some View {
-        HStack(spacing: dotPitch - 14) {
+        HStack(spacing: 0) {
             ForEach(enabledTabs, id: \.self) { tab in
                 let hovered = hoveredDot == tab
-                dot(tab).opacity(shownTab == tab ? 1 : (hovered ? 0.65 : 0.3))
-                    .scaleEffect(hovered ? 1.8 : 1)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
-                    .frame(width: 14, height: dotsRowH)
+                let page = pageLabel(tab)
+                Image(systemName: page.icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .opacity(shownTab == tab ? 1 : (hovered ? 0.8 : 0.4))
+                    .animation(.easeOut(duration: 0.15), value: hovered)
+                    .frame(width: dotPitch, height: dotsRowH)
                     .contentShape(Rectangle())
                     .onTapGesture { select(tab) }
+                    .help(page.name)
+                    .accessibilityLabel(page.name)
+                    .accessibilityAddTraits(shownTab == tab ? [.isButton, .isSelected] : .isButton)
             }
         }
         .frame(height: dotsRowH)
     }
 
-    /// The app's pages are dots; an extension's page is its own small symbol, so it is clear which is which
-    @ViewBuilder
-    private func dot(_ tab: NotchTab) -> some View {
-        if case .page(let id) = tab, let ext = extensionManager.loaded.first(where: { $0.extensionIdentifier == id }) {
-            Image(systemName: ext.extensionSymbol)
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(.white)
-                .accessibilityLabel(ext.extensionName)
-        } else {
-            Circle().fill(.white).frame(width: 5, height: 5)
+    /// Every page has its own icon: the app's use the ones in Settings, an extension brings its own
+    private func pageLabel(_ tab: NotchTab) -> (icon: String, name: String) {
+        let own: SidebarItem
+        switch tab {
+        case .controlCenter: own = .controlCenter
+        case .shelf:         own = .shelf
+        case .music:         own = .nowPlaying
+        case .calendar:      own = .calendar
+        case .page(let id):
+            let ext = extensionManager.loaded.first { $0.extensionIdentifier == id }
+            // A name that is not a symbol would leave a hole
+            let icon = ext?.extensionSymbol ?? ""
+            return (NSImage(systemSymbolName: icon, accessibilityDescription: nil) == nil ? "puzzlepiece.extension.fill" : icon, ext?.extensionName ?? id)
         }
+        return (own.icon, own.rawValue)
     }
 
     private func select(_ tab: NotchTab) {
