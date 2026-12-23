@@ -20,7 +20,7 @@ struct InstalledPluginDetail: View {
                     Image(systemName: plugin.controlCenterIcon.isEmpty ? "puzzlepiece.extension" : plugin.controlCenterIcon)
                         .font(.title2)
                         .frame(width: 42, height: 42)
-                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plugin.pluginName).font(.title2.weight(.semibold))
                         Text("\(plugin.pluginVersion) · \(plugin.pluginAuthor)").font(.caption).foregroundStyle(.secondary)
