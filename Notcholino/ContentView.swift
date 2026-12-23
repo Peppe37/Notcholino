@@ -177,6 +177,8 @@ struct GeneralSettingsView: View {
                 Text("Reverses the two-finger swipe (and the mouse wheel) that moves between Control Center, Now Playing and Calendar. Click and drag is not affected.")
             }
 
+            HidingSection()
+
             Section("Monitors") {
                 Picker("Show notch on", selection: $displayScreens) {
                     Text("Main screen only").tag(0)
@@ -203,6 +205,75 @@ struct GeneralSettingsView: View {
 }
 
 
+
+// MARK: - Hiding the notch
+
+/// When the notch keeps out of the way (see NotchHiding.swift)
+struct HidingSection: View {
+    @ObservedObject private var hider = NotchHider.shared
+
+    private struct ChosenApp: Identifiable { let id: String; let name: String; let icon: NSImage }
+
+    private func app(_ id: String) -> ChosenApp {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+            return ChosenApp(id: id, name: id, icon: NSWorkspace.shared.icon(for: .application))
+        }
+        return ChosenApp(id: id, name: FileManager.default.displayName(atPath: url.path), icon: NSWorkspace.shared.icon(forFile: url.path))
+    }
+
+    private var openApps: [ChosenApp] {
+        let ids = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0 != .current }.compactMap(\.bundleIdentifier)
+        return Set(ids).subtracting(hider.rules.apps).map(app).sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    private func add(_ id: String?) {
+        guard let id, id != Bundle.main.bundleIdentifier, !hider.rules.apps.contains(id) else { return }
+        hider.rules.apps.append(id)
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "Add"
+        guard panel.runModal() == .OK else { return }
+        panel.urls.forEach { add(Bundle(url: $0)?.bundleIdentifier) }
+    }
+
+    var body: some View {
+        Section {
+            Toggle("Hide in full screen", isOn: $hider.rules.inFullScreen)
+            HStack {
+                Text("Hide while an app is in front")
+                Spacer()
+                Menu("Add app") {
+                    ForEach(openApps) { open in
+                        Button { add(open.id) } label: { Text(open.name) }
+                    }
+                    Divider()
+                    Button("Choose from Applications…", action: choose)
+                }
+                .fixedSize()
+            }
+            ForEach(hider.rules.apps.map(app)) { chosen in
+                HStack(spacing: 8) {
+                    Image(nsImage: chosen.icon).resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                    Text(chosen.name).lineLimit(1)
+                    Spacer()
+                    Button { hider.rules.apps.removeAll { $0 == chosen.id } } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .help("Stop hiding the notch in \(chosen.name)")
+                        .accessibilityLabel("Stop hiding the notch in \(chosen.name)")
+                }
+            }
+        } header: {
+            Text("Hiding")
+        } footer: {
+            Text("While hidden, the notch does not open when you point at it, and messages, music and icons stay out of sight. The volume and brightness bars, your keyboard shortcuts and extensions you started still show.")
+        }
+    }
+}
 
 // MARK: - System HUD access
 

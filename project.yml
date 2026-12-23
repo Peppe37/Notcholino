@@ -27,8 +27,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.3.0"
-        CURRENT_PROJECT_VERSION: "62"
+        MARKETING_VERSION: "1.4.0"
+        CURRENT_PROJECT_VERSION: "63"
     info:
       path: Notcholino/Info.plist
       properties:

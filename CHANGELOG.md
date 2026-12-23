@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
+### Added
+- **The notch can hide**, in **Settings → General → Hiding**: in full screen, while an app you choose is in front, or both. While hidden it does not open for the pointer and shows nothing on its own. The volume and brightness bars, your keyboard shortcuts and extensions you started still show. Off until you turn it on.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

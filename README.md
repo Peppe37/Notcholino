@@ -75,6 +75,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
 - **Control Center and plugins**: a panel in the notch holds plugin buttons, installed from a built-in store. See [Plugins](#plugins).
 - **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
+- **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → General → Hiding**). The volume and brightness bars and your keyboard shortcuts still show.
 - **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Gestures → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots

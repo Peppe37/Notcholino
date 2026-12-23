@@ -111,6 +111,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                      openPage: { [weak self] in self?.notchUnderPointer?.openPage($0) })
         watchWindowsForDock()
         DeviceMonitor.shared.start()
+        NotchHider.shared.watch()
 
         NotificationCenter.default.addObserver(self, selector: #selector(setupNotches), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         UserDefaults.standard.addObserver(self, forKeyPath: "displayScreens", options: .new, context: nil)
@@ -148,6 +149,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func setupNotches() {
+        defer { NotchHider.shared.changed() }
         // Close existing notches
         for controller in notchControllers {
             controller.close()

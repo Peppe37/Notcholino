@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AppKit
+import Combine
 import EventKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -117,6 +118,11 @@ class NotchWindowController: NSWindowController {
     let notchID = UUID()
 
     let targetScreen: NSScreen
+    private var hidingWatch: AnyCancellable?
+    /// A rule (Settings → General) keeps this notch out of the way. It is still there for what you ask for: the volume and brightness
+    /// keys, a keyboard shortcut, an extension that holds it open. It does not open for the pointer, and shows nothing on its own.
+    private var isHidden = false
+    private var fade: DispatchWorkItem?
 
     init(screen: NSScreen) {
         self.targetScreen = screen
@@ -148,7 +154,8 @@ class NotchWindowController: NSWindowController {
             notchWidth = screen.frame.width - left.width - right.width
         }
         let number = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
-        let root = AnyView(NotchContentView(notchID: notchID, screenNumber: number, topInset: screen.safeAreaInsets.top, hardwareWidth: notchWidth))
+        let displayID = NotchHider.identifier(of: screen)
+        let root = AnyView(NotchContentView(notchID: notchID, displayID: displayID, screenNumber: number, topInset: screen.safeAreaInsets.top, hardwareWidth: notchWidth))
         let hosting = NotchHostingView(rootView: root)
         hosting.notchID = notchID
         hosting.layer?.backgroundColor = NSColor.clear.cgColor
@@ -172,6 +179,13 @@ class NotchWindowController: NSWindowController {
                   let h = notif.userInfo?["h"] as? CGFloat else { return }
             self?.notchSize = NSSize(width: w, height: h)
             self?.isOpen = notif.userInfo?["open"] as? Bool ?? false
+            self?.applyHiding()
+            self?.updateMouseTransparency()
+        }
+
+        hidingWatch = NotchHider.shared.$hidden.map { $0.contains(displayID) }.removeDuplicates().sink { [weak self] hidden in
+            self?.isHidden = hidden
+            self?.applyHiding()
             self?.updateMouseTransparency()
         }
 
@@ -226,6 +240,21 @@ class NotchWindowController: NSWindowController {
     /// Open the notch on an extension's page (its keyboard shortcut)
     func openPage(_ id: String) {
         NotificationCenter.default.post(name: .notchOpenPage, object: notchID, userInfo: ["id": id])
+    }
+
+    /// Hidden is transparent, not off screen: the view inside has to keep hearing the volume keys and the shortcuts
+    private func applyHiding() {
+        guard let window else { return }
+        fade?.cancel()
+        fade = nil
+        let alpha: CGFloat = isHidden && !isOpen ? 0 : 1
+        guard window.alphaValue != alpha else { return }
+        let change = { NSAnimationContext.runAnimationGroup { $0.duration = 0.18; window.animator().alphaValue = alpha } }
+        if alpha == 1 { return change() }
+        // Let an open notch fold first
+        let work = DispatchWorkItem(block: change)
+        fade = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
     }
 
     private var keyObservers: [NSObjectProtocol] = []
@@ -294,7 +323,7 @@ class NotchWindowController: NSWindowController {
     }
 
     private func handleDrag() {
-        guard let window, ShelfManager.shared.isEnabled else { return }
+        guard let window, ShelfManager.shared.isEnabled, !isHidden || isOpen else { return }
         let board = NSPasteboard(name: .drag)
         // Only a drag that put files or an image on the drag pasteboard (moving a window, selecting text, etc. don't)
         guard board.changeCount != pasteboardCountAtMouseDown,
@@ -320,7 +349,7 @@ class NotchWindowController: NSWindowController {
         if ShelfManager.shared.dragActive { return }
         let f = window.frame
         let mouse = NSEvent.mouseLocation
-        let inside = hoverRect(in: f).contains(mouse)
+        let inside = (!isHidden || isOpen) && hoverRect(in: f).contains(mouse)
         // Only tell the view about the mouse while it is over the notch (position relative to the
         // top-center of the window, so the view can hit-test its own controls)
         if inside {
@@ -386,6 +415,7 @@ struct NotchPluginRequest: Equatable {
 
 struct NotchContentView: View {
     let notchID: UUID
+    var displayID = ""
     /// The display this notch is on, so an extension that asks the notch to open (Snap) opens the one the pointer is on
     var screenNumber: UInt32 = 0
     /// Height of the hardware notch on this screen (0 on Macs without one)
@@ -417,6 +447,8 @@ struct NotchContentView: View {
     @AppStorage("shelfEnabled")         private var shelfEnabled = true
     @ObservedObject private var shelf = ShelfManager.shared
     @ObservedObject private var popups = PopupCenter.shared
+    @ObservedObject private var hider = NotchHider.shared
+    private var isHidden: Bool { hider.hidden.contains(displayID) }
     @State private var dropTargeted = false
     /// Reverses the direction of the two-finger swipe (and of the mouse wheel)
     @AppStorage("invertScroll")         private var invertScroll = false
@@ -481,7 +513,7 @@ struct NotchContentView: View {
     private let dotPitch: CGFloat = 16
 
     private var isPlayingCompact: Bool {
-        nowPlayingEnabled && music.isPlaying && !isHovering && !isSystemHudActive
+        nowPlayingEnabled && music.isPlaying && !isHovering && !isSystemHudActive && !isHidden
     }
 
     private var isSystemHudActive: Bool {
@@ -493,9 +525,9 @@ struct NotchContentView: View {
 
     /// Icons that live inside the black, beside the hardware notch: the moon on the left, plugins' icons on the right
     /// Extensions that show a small view beside the closed notch (Notchy peeking out)
-    private var wings: [String] { isExpanded ? [] : extensionManager.wingVisible.filter { extensionManager.isEnabled($0) } }
-    private var leftIconCount: Int { isExpanded ? 0 : (focusOn ? 1 : 0) + wings.count }
-    private var rightIconCount: Int { isExpanded ? 0 : pluginManager.sideIcons.count }
+    private var wings: [String] { isExpanded || isHidden ? [] : extensionManager.wingVisible.filter { extensionManager.isEnabled($0) } }
+    private var leftIconCount: Int { isExpanded || isHidden ? 0 : (focusOn ? 1 : 0) + wings.count }
+    private var rightIconCount: Int { isExpanded || isHidden ? 0 : pluginManager.sideIcons.count }
     private let iconSlot: CGFloat = 22
 
     /// Room the icons need on each side of the hardware notch (the same on both, so the notch stays centered)
@@ -546,7 +578,7 @@ struct NotchContentView: View {
 
     /// What grows under the closed notch (a popup, or a plugin's countdown), as part of the notch itself
     private var notchExtension: NotchExtension? {
-        guard !isExpanded else { return nil }
+        guard !isExpanded, !isHidden else { return nil }
         if let popup = popups.current { return .popup(popup) }
         if let ext = pluginManager.extensionText { return .text(ext.text, Color(hex: ext.colorHex) ?? .white) }
         return nil
@@ -656,7 +688,7 @@ struct NotchContentView: View {
             .overlay(alignment: .top) {
                 let edge = (baseW + CGFloat(tuningW)) / 2 + 4
                 ZStack {
-                    if focusOn && !isExpanded {
+                    if focusOn && !isExpanded && !isHidden {
                         SideIcon(symbol: "moon.fill", color: Color(red: 0.62, green: 0.55, blue: 1))
                             .offset(x: -(edge + 4 + iconSlot / 2))
                     }
@@ -669,7 +701,7 @@ struct NotchContentView: View {
                         }
                     }
                     ForEach(Array(pluginManager.sideIcons.enumerated()), id: \.offset) { i, icon in
-                        if !isExpanded {
+                        if !isExpanded && !isHidden {
                             SideIcon(symbol: icon.symbol, color: Color(hex: icon.colorHex) ?? .white)
                                 .offset(x: edge + 4 + iconSlot / 2 + CGFloat(i) * iconSlot)
                         }
@@ -699,6 +731,7 @@ struct NotchContentView: View {
             .onChange(of: music.isPlaying) { playing in extensionManager.musicPlaying = playing; publishLayout() }
             .onChange(of: shownTab) { _ in publishLayout() }
             .onChange(of: notchExtension) { _ in publishLayout() }
+            .onChange(of: isHidden) { _ in publishLayout() }
             .onChange(of: pluginManager.openPanelHeight) { _ in publishLayout() }
             .onReceive(NotificationCenter.default.publisher(for: .notchTyping)) { notif in
                 if (notif.object as? UUID) == notchID { typing = notif.userInfo?["on"] as? Bool ?? false }
