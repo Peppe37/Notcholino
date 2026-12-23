@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-23
+
 ### Added
 - **Crew**, a new extension: what your AI agents are doing, all in one place. See them work, know when they finish, and answer Claude Code, Codex and OpenCode from the notch. In the store, for Notcholino 1.3.0 and later.
+
+### Changed
+- Every page of the notch has its own icon: Control Center, shelf, music and calendar too, not only extensions. Rest the pointer on one for its name.
 
 ## [1.4.0] - 2026-12-23
 

@@ -1,5 +1,13 @@
 # Nudge
 
+## [0.2.0-beta] - 2026-12-23
+
+- Posture is noticed much sooner: a little lower, a little closer and a little tilted now add up. Choose how strict it is in the settings.
+- Your good posture is remembered after a restart, instead of being learnt again from however you happen to sit. A popup says when it is learning and when it is done.
+- It counts times, not messages: a long time is one, and several close together are all counted, with a single message.
+- A finger missed for a moment, or a hand that hides your face, no longer starts the count again.
+- If something goes on, each reminder waits longer than the one before.
+
 ## [0.1.0-beta] - 2026-12-22
 
 - First version: a popup and a soft sound when you bite your nails, touch your face or hair, or slouch. Everything is looked at on your Mac.
