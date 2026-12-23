@@ -3,7 +3,7 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
-    paths: [docs/**, plugins/**/plugin.json, plugins/**/media/**, plugins/**/CHANGELOG.md, scripts/gen_plugins_manifest.py, scripts/gen_reviews.py, scripts/store_items.py, .github/ISSUE_TEMPLATE/review.yml, .github/workflows/pages.yml]
+    paths: [docs/**, plugins/**/plugin.json, plugins/**/media/**, plugins/**/CHANGELOG.md, extensions/**/plugin.json, extensions/**/media/**, extensions/**/CHANGELOG.md, scripts/gen_plugins_manifest.py, scripts/gen_reviews.py, scripts/store_items.py, .github/ISSUE_TEMPLATE/review.yml, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -16,11 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - name: Generate plugin manifest
@@ -31,9 +28,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/gen_reviews.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
-      - id: deployment
-        uses: actions/deploy-pages@v4
+
+  # GitHub sometimes needs a moment before it finds what was just uploaded, so this tries three times
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://peppe37.github.io/Notcholino/
+    steps:
+      - id: first
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.second.outcome == 'failure'
+        run: sleep 90
+      - if: steps.second.outcome == 'failure'
+        uses: actions/deploy-pages@v5
