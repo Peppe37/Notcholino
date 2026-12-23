@@ -21,8 +21,6 @@ final class ExtensionManager: ObservableObject {
     @Published private(set) var errors: [String] = []
     @Published private(set) var enabledIDs: Set<String>
     @Published private(set) var aiAllowedIDs: Set<String>
-    /// Which extension the Extensions page in Settings shows
-    @Published var settingsID: String?
     /// The extensions that want their wing view beside the closed notch right now, and the views
     @Published private(set) var wingVisible: [String] = []
     private var wingViews: [String: NSView] = [:]
@@ -135,6 +133,12 @@ final class ExtensionManager: ObservableObject {
         loaded.filter { enabledIDs.contains($0.extensionIdentifier) && (storeIDs.contains($0.extensionIdentifier) || developerMode) && ($0.pageVisible ?? true) }
     }
 
+    /// An extension brings its own icon; a name that is not a symbol would leave a hole
+    static func symbol(of ext: NotcholinoExtension?) -> String {
+        let name = ext?.extensionSymbol ?? ""
+        return NSImage(systemSymbolName: name, accessibilityDescription: nil) == nil ? "puzzlepiece.extension" : name
+    }
+
     func isEnabled(_ id: String) -> Bool { enabledIDs.contains(id) }
     func setEnabled(_ on: Bool, _ id: String) {
         if on { enabledIDs.insert(id) } else { enabledIDs.remove(id) }
@@ -171,7 +175,7 @@ final class ExtensionManager: ObservableObject {
     }
 
     private func notInstalledNotice() {
-        PopupCenter.shared.show(icon: "face.smiling", title: "Notchy is not installed", subtitle: "Get it from Settings → Plugin Store", seconds: 5)
+        PopupCenter.shared.show(icon: "face.smiling", title: "Notchy is not installed", subtitle: "Get it from Settings → Add functions", seconds: 5)
     }
 
     /// Tells every extension something happened in the app
@@ -219,7 +223,7 @@ final class ExtensionManager: ObservableObject {
                 }
                 // The assistant (Notchy) holds the keys and does the request; the asking extension never sees them
                 guard let helper = self?.assistant, helper.responds(to: Selector(("askAI:system:completion:"))) else {
-                    completion(nil, "No AI is set up: install Notchy from the Plugin Store."); return
+                    completion(nil, "No AI is set up: install Notchy from Settings → Add functions."); return
                 }
                 helper.askAI?(prompt, system: system, completion: completion)
             }
@@ -297,7 +301,7 @@ final class ExtensionHost: NSObject, NotcholinoHost {
     }
 
     func openSettings() {
-        DispatchQueue.main.async { NotificationCenter.default.post(name: .openExtensionSettings, object: nil) }
+        DispatchQueue.main.async { SettingsRouter.shared.open(.function("x:" + self.id)) }
     }
 }
 
@@ -452,7 +456,7 @@ struct ExtensionManageView: View {
                 }
                 HStack {
                     if ext.responds(to: Selector(("makeSettingsView"))) {
-                        Button("Settings") { manager.settingsID = id; close(); NotificationCenter.default.post(name: .openExtensionSettings, object: nil) }
+                        Button("Settings") { close(); SettingsRouter.shared.open(.function("x:" + id)) }
                     }
                     Button("Remove", role: .destructive) { PluginStore.shared.remove(identifier: id); close() }
                 }
@@ -464,64 +468,8 @@ struct ExtensionManageView: View {
     }
 }
 
-/// Settings → Extensions: the installed extensions in a list, each with its own switch; pick one and its page opens beside the list,
-/// with what it is, whether it is on, and its own settings.
-struct ExtensionsSettingsView: View {
-    @ObservedObject private var manager = ExtensionManager.shared
-
-    private var installed: [NotcholinoExtension] {
-        manager.loaded.filter { manager.storeIDs.contains($0.extensionIdentifier) || manager.developerMode }
-            .sorted { $0.extensionName.localizedCaseInsensitiveCompare($1.extensionName) == .orderedAscending }
-    }
-
-    var body: some View {
-        let list = installed
-        let current = list.first { $0.extensionIdentifier == manager.settingsID } ?? list.first
-        Group {
-            if list.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "puzzlepiece.extension").font(.system(size: 40)).foregroundStyle(.secondary)
-                    Text("No extensions installed").font(.headline)
-                    Text("Extensions have their own page in the notch and their own settings here.").foregroundStyle(.secondary)
-                    Button("Open the Plugin Store") { NotificationCenter.default.post(name: .openPluginStore, object: nil) }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                HStack(spacing: 0) {
-                    // A plain column of rows, not a List with the sidebar style: that style makes the window treat it as a second
-                    // sidebar and rearranges the whole Settings window around it
-                    ScrollView {
-                        VStack(spacing: 4) {
-                            ForEach(list, id: \.extensionIdentifier) { ext in
-                                let selected = ext.extensionIdentifier == current?.extensionIdentifier
-                                HStack(spacing: 10) {
-                                    Image(systemName: ext.extensionSymbol).frame(width: 22)
-                                    Text(ext.extensionName).lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    Toggle("", isOn: Binding(get: { manager.isEnabled(ext.extensionIdentifier) },
-                                                             set: { manager.setEnabled($0, ext.extensionIdentifier) }))
-                                        .labelsHidden().toggleStyle(.switch).controlSize(.small)
-                                }
-                                .padding(.horizontal, 10).padding(.vertical, 7)
-                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? Color.accentColor.opacity(0.22) : .clear))
-                                .contentShape(Rectangle())
-                                .onTapGesture { manager.settingsID = ext.extensionIdentifier }
-                            }
-                        }
-                        .padding(10)
-                    }
-                    .frame(width: 220)
-                    Divider()
-                    if let current { ExtensionDetail(ext: current).id(current.extensionIdentifier).frame(minWidth: 380) }
-                }
-            }
-        }
-        .navigationTitle("Extensions")
-    }
-}
-
-/// One extension on the Extensions page: who and what it is, on or off, its permissions, removal, and its settings
-private struct ExtensionDetail: View {
+/// The settings of one extension: who and what it is, on or off, its permissions, removal, and its settings
+struct ExtensionDetail: View {
     let ext: NotcholinoExtension
     @ObservedObject private var manager = ExtensionManager.shared
 

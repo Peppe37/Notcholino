@@ -81,7 +81,6 @@ extension Notification.Name {
     static let notchLayoutChanged = Notification.Name("notchLayoutChanged")
     static let notchMouseLeft = Notification.Name("notchMouseLeft")
     static let notchMouseEntered = Notification.Name("notchMouseEntered")
-    static let notchMouseMoved = Notification.Name("notchMouseMoved")
     static let notchDropTargeted = Notification.Name("notchDropTargeted")
     static let notchDropped = Notification.Name("notchDropped")
     static let notchTyping = Notification.Name("notchTyping")
@@ -119,7 +118,7 @@ class NotchWindowController: NSWindowController {
 
     let targetScreen: NSScreen
     private var hidingWatch: AnyCancellable?
-    /// A rule (Settings → General) keeps this notch out of the way. It is still there for what you ask for: the volume and brightness
+    /// A rule (Settings → Displays and hiding) keeps this notch out of the way. It is still there for what you ask for: the volume and brightness
     /// keys, a keyboard shortcut, an extension that holds it open. It does not open for the pointer, and shows nothing on its own.
     private var isHidden = false
     private var fade: DispatchWorkItem?
@@ -127,8 +126,8 @@ class NotchWindowController: NSWindowController {
     init(screen: NSScreen) {
         self.targetScreen = screen
 
-        let W: CGFloat = 520
-        let H: CGFloat = 340
+        let W: CGFloat = 800
+        let H: CGFloat = 460
 
         let panel = NotchPanel(
             contentRect: NSRect(
@@ -177,8 +176,7 @@ class NotchWindowController: NSWindowController {
             guard (notif.object as? UUID) == self?.notchID else { return }
             guard let w = notif.userInfo?["w"] as? CGFloat,
                   let h = notif.userInfo?["h"] as? CGFloat else { return }
-            self?.notchSize = NSSize(width: w, height: h)
-            self?.isOpen = notif.userInfo?["open"] as? Bool ?? false
+            self?.resize(to: NSSize(width: w, height: h), open: notif.userInfo?["open"] as? Bool ?? false)
             self?.applyHiding()
             self?.updateMouseTransparency()
         }
@@ -264,13 +262,31 @@ class NotchWindowController: NSWindowController {
         keyObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
+    /// The open notch just became smaller (a page is narrower than the first one) with the pointer on the part that went away: until
+    /// the pointer comes back on the notch, the old size still counts, or clicking an icon could close the notch
+    private var heldSize: NSSize?
+
+    private func resize(to size: NSSize, open: Bool) {
+        let before = window.map { hoverRect(in: $0.frame) } ?? .zero
+        let wasOpen = isOpen, old = heldSize ?? notchSize
+        notchSize = size
+        isOpen = open
+        heldSize = nil
+        guard wasOpen, open, let window else { return }
+        let mouse = NSEvent.mouseLocation
+        if before.contains(mouse), !hoverRect(in: window.frame).contains(mouse) {
+            heldSize = NSSize(width: max(old.width, size.width), height: max(old.height, size.height))
+        }
+    }
+
     /// Where the pointer counts as being on the notch.
     /// Once the notch is open, anywhere on it keeps it open. To *open* it, the default is a thin strip along the top
     /// edge, a bit narrower than the hardware notch, so that moving to a browser's tab bar or address bar doesn't
-    /// trigger it by accident. "Normal" (Settings → General) is the whole closed notch.
+    /// trigger it by accident. "Anywhere on the notch" (Settings → General) is the whole closed notch.
     private func hoverRect(in f: NSRect) -> NSRect {
-        let whole = NSRect(x: f.midX - notchSize.width / 2, y: f.maxY - notchSize.height,
-                           width: notchSize.width, height: notchSize.height).insetBy(dx: -4, dy: -4)
+        let size = heldSize ?? notchSize
+        let whole = NSRect(x: f.midX - size.width / 2, y: f.maxY - size.height,
+                           width: size.width, height: size.height).insetBy(dx: -4, dy: -4)
         if isOpen || UserDefaults.standard.integer(forKey: "hoverArea") == 1 { return whole }
 
         // Width of the hardware notch (the gap between the two sides of the menu bar), or a typical one
@@ -350,13 +366,8 @@ class NotchWindowController: NSWindowController {
         let f = window.frame
         let mouse = NSEvent.mouseLocation
         let inside = (!isHidden || isOpen) && hoverRect(in: f).contains(mouse)
-        // Only tell the view about the mouse while it is over the notch (position relative to the
-        // top-center of the window, so the view can hit-test its own controls)
-        if inside {
-            NotificationCenter.default.post(
-                name: .notchMouseMoved, object: notchID,
-                userInfo: ["x": mouse.x - f.midX, "y": f.maxY - mouse.y])
-        }
+        if heldSize != nil, NSRect(x: f.midX - notchSize.width / 2, y: f.maxY - notchSize.height,
+                                   width: notchSize.width, height: notchSize.height).contains(mouse) { heldSize = nil }
         // Someone is typing in the notch: it does not fold because the pointer wandered off. A click elsewhere or Esc ends it.
         if !inside && window.isKeyWindow { return }
         guard window.ignoresMouseEvents == inside else { return }
@@ -401,10 +412,12 @@ struct NotchShape: Shape {
 /// The panels the notch can show, in display order.
 /// A page of the notch. The app's own are fixed; every extension has one to itself.
 enum NotchTab: Hashable {
-    case controlCenter, shelf, music, calendar
+    /// Everything on one page, and the options of one plugin
+    case home, plugin
+    case shelf, music, calendar
     case page(String)
 
-    static let builtIn: [NotchTab] = [.controlCenter, .shelf, .music, .calendar]
+    static let builtIn: [NotchTab] = [.home, .plugin, .shelf, .music, .calendar]
     var isExtension: Bool { if case .page = self { return true } else { return false } }
 }
 
@@ -422,7 +435,7 @@ struct NotchContentView: View {
     let topInset: CGFloat
     @State private var isHovering   = false
     @State private var closing      = false
-    @State private var activeTab: NotchTab = .music
+    @State private var activeTab: NotchTab = .home
     @State private var savedTab: NotchTab?
     @State private var pluginRequest: NotchPluginRequest?
     /// A shortcut opened the notch on a page: the pointer is elsewhere, so a click outside is what closes it
@@ -435,7 +448,6 @@ struct NotchContentView: View {
     /// The keyboard is in the notch (a note is being written): the page must not slide away under it
     @State private var typing = false
     @State private var goingForward = true
-    @State private var hoveredDot: NotchTab?
     @State private var scrollAcc: CGFloat = 0
     @State private var scrollHandled = false
     @State private var lastScrollSwitch = Date.distantPast
@@ -478,7 +490,8 @@ struct NotchContentView: View {
     private var enabledTabs: [NotchTab] {
         let own = NotchTab.builtIn.filter {
             switch $0 {
-            case .controlCenter: return controlCenterEnabled || pluginRequest != nil
+            case .home:          return true
+            case .plugin:        return pluginRequest != nil
             // The shelf has a page only while it holds something (or something is being dragged to it)
             case .shelf:         return shelfEnabled && (!shelf.items.isEmpty || shelf.pending > 0 || shelf.dragActive)
             case .music:         return nowPlayingEnabled
@@ -496,7 +509,7 @@ struct NotchContentView: View {
     private var shownTab: NotchTab? {
         let tabs = enabledTabs
         if tabs.contains(activeTab) { return activeTab }
-        return tabs.contains(.music) ? .music : tabs.first
+        return tabs.first
     }
 
     /// An extension asked for the notch to be open (Snap, while a window is dragged) on this display
@@ -507,11 +520,10 @@ struct NotchContentView: View {
 
     private var hoverExpands: Bool { (isHovering || (shelfEnabled && shelf.dragActive) || forcedOpen) && !enabledTabs.isEmpty }
 
-    /// Space reserved above the tab dots so they clear the hardware notch
-    private var topPad: CGFloat { topInset > 0 ? topInset + 2 : 24 }
-    private let dotsRowH: CGFloat = 18
-    /// The icons get closer when there are many, so they always fit
-    private var dotPitch: CGFloat { min(28, 340 / CGFloat(max(enabledTabs.count, 1))) }
+    /// The row of page icons, as tall as the hardware notch they sit beside
+    private var barH: CGFloat { max(topInset + 2, 36) }
+    /// Without a hardware notch there is nothing to go around
+    private var barMiddle: CGFloat { topInset > 0 ? hardwareWidth : 0 }
 
     private var isPlayingCompact: Bool {
         nowPlayingEnabled && music.isPlaying && !isHovering && !isSystemHudActive && !isHidden
@@ -549,28 +561,31 @@ struct NotchContentView: View {
 
     // Expanded size based on mode
     private var expandW: CGFloat {
-        if hoverExpands { return 400 }
-        return isSystemHudActive ? 340 : 400
+        guard hoverExpands else { return isSystemHudActive ? 340 : 400 }
+        // The first page holds everything. The others are about one thing, and as wide as the icons above them need
+        if shownTab == .home { return Self.homeWidth }
+        return min(Self.homeWidth, max(420, NotchBar.width(left: barLeft.count, right: barRight.count, middle: barMiddle)))
+    }
+
+    private static let homeWidth: CGFloat = 700
+
+    private var pageH: CGFloat {
+        switch shownTab {
+        case .home:
+            return HomeNotchView.height(cards: nowPlayingEnabled || calendarEnabled,
+                                        tiles: controlCenterEnabled ? pluginManager.buttonPlugins.count : nil)
+        case .music:    return 176
+        // The month grid can have six weeks: give it room so it doesn't touch the bottom edge
+        case .calendar: return calDisplayMode == 0 ? 218 : 196
+        // A plugin that draws its own panel (Mirror) says how tall it is; 62 is the plugin's title row and the margins around it
+        case .plugin where pluginManager.openPanelHeight > 0: return min(62 + pluginManager.openPanelHeight, 270)
+        default:        return 200
+        }
     }
 
     private var expandH: CGFloat {
-        // The month grid can have six weeks: give it room so it doesn't touch the bottom edge
-        let monthExtra: CGFloat = (shownTab == .calendar && calDisplayMode == 0) ? 22 : 0
-        // More than one row of plugin buttons (four fit on a row) needs a taller panel
-        let pluginRowsExtra: CGFloat = (shownTab == .controlCenter && pluginManager.buttonPlugins.count > 4) ? 36 : 0
-        // A plugin that draws its own panel (Mirror) says how tall it is; 62 is the plugin's title row and the margins around it
-        if hoverExpands, shownTab == .controlCenter, pluginManager.openPanelHeight > 0 {
-            return min(topPad + dotsRowH + 62 + pluginManager.openPanelHeight, 330)
-        }
-        let baseH: CGFloat = ((shownTab == .music) ? (180 + 24) : (200 + 24)) + (topPad - 24) + (dotsRowH - 9) + monthExtra + pluginRowsExtra
-        if hoverExpands {
-            return isSystemHudActive ? baseH + 46 : baseH
-        } else {
-            switch sysEvt.currentMode {
-            case .volume, .brightness: return 54 // scaled down from 60 to fit perfectly when closed
-            default: return baseH
-            }
-        }
+        guard hoverExpands else { return 54 }
+        return barH + pageH + (isSystemHudActive ? 46 : 0)
     }
 
     private var isExpanded: Bool {
@@ -596,14 +611,12 @@ struct NotchContentView: View {
     var body: some View {
         notchBody
             .onChange(of: activeTab) { _, tab in
-                if tab != .controlCenter { pluginRequest = nil }
+                if tab != .plugin { pluginRequest = nil }
             }
             .onReceive(NotificationCenter.default.publisher(for: .notchOpenPlugin)) { note in
                 guard (note.object as? UUID) == notchID, let id = note.userInfo?["id"] as? String,
                       !forcedOpen, !shelf.dragActive else { return }
-                pluginRequest = NotchPluginRequest(pluginID: id)
-                goingForward = false
-                activeTab = .controlCenter
+                openOptions(id)
                 setHovering(true, fromShortcut: true)
                 publishLayout()
             }
@@ -635,12 +648,9 @@ struct NotchContentView: View {
                         VStack(spacing: 0) {
                             if hoverExpands || !isSystemHudActive {
                                 VStack(spacing: 0) {
-                                    Spacer().frame(height: topPad)
-                                    if tabsNavigable && enabledTabs.count > 1 {
-                                        tabDots
-                                    } else {
-                                        Spacer().frame(height: dotsRowH)
-                                    }
+                                    NotchBar(left: barLeft, right: barRight, shown: shownTab == .plugin ? .home : shownTab,
+                                             middle: barMiddle, height: barH, select: select)
+                                        .disabled(pageIsLocked && !typing)
                                     if let tab = shownTab {
                                         tabContent(tab)
                                             .id(tab)
@@ -725,7 +735,14 @@ struct NotchContentView: View {
             .animation(.spring(response: 0.3,  dampingFraction: 0.8),  value: isPlayingCompact)
             .onAppear { publishLayout() }
             .onChange(of: isHovering) { _, hovering in
-                if !hovering { pluginRequest = nil; openedByShortcut = false }
+                if !hovering {
+                    pluginRequest = nil; openedByShortcut = false
+                    // Folded: the next time it opens on the first page
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 500_000_000)
+                        if !isHovering, !forcedOpen, lingerForcedID == nil { activeTab = .home }
+                    }
+                }
                 publishLayout()
             }
             .onChange(of: sysEvt.currentMode) { _ in publishLayout() }
@@ -734,6 +751,8 @@ struct NotchContentView: View {
             .onChange(of: notchExtension) { _ in publishLayout() }
             .onChange(of: isHidden) { _ in publishLayout() }
             .onChange(of: pluginManager.openPanelHeight) { _ in publishLayout() }
+            .onChange(of: expandH) { _ in publishLayout() }
+            .onChange(of: expandW) { _ in publishLayout() }
             .onReceive(NotificationCenter.default.publisher(for: .notchTyping)) { notif in
                 if (notif.object as? UUID) == notchID { typing = notif.userInfo?["on"] as? Bool ?? false }
             }
@@ -754,7 +773,7 @@ struct NotchContentView: View {
                 } else {
                     // Closing: the page stays as it is while the notch folds away, then the notch goes back to the page it was on
                     // (never to another extension's page, which would show for a moment)
-                    let back = savedTab.flatMap { $0.isExtension ? nil : $0 } ?? .music
+                    let back = savedTab.flatMap { $0.isExtension ? nil : $0 } ?? .home
                     Task { @MainActor in
                         try? await Task.sleep(nanoseconds: 700_000_000)
                         if !forcedOpen {
@@ -786,13 +805,7 @@ struct NotchContentView: View {
                 if (notif.object as? UUID) == notchID { setHovering(true) }
             }
             .onReceive(NotificationCenter.default.publisher(for: .notchMouseLeft)) { notif in
-                if (notif.object as? UUID) == notchID { setHovering(false); hoveredDot = nil }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .notchMouseMoved)) { notif in
-                guard (notif.object as? UUID) == notchID,
-                      let x = notif.userInfo?["x"] as? CGFloat,
-                      let y = notif.userInfo?["y"] as? CGFloat else { return }
-                updateHoveredDot(x: x, y: y)
+                if (notif.object as? UUID) == notchID { setHovering(false) }
             }
             // Click-and-drag horizontally: left goes to the next panel
             .simultaneousGesture(
@@ -829,7 +842,10 @@ struct NotchContentView: View {
     @ViewBuilder
     private func tabContent(_ tab: NotchTab) -> some View {
         switch tab {
-        case .controlCenter: ControlCenterNotchView(shortcut: pluginRequest, closing: closing)
+        case .home:
+            HomeNotchView(music: music, showsMusic: nowPlayingEnabled, showsCalendar: calendarEnabled, showsTiles: controlCenterEnabled,
+                          openPage: select) { id in withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { openOptions(id) } }
+        case .plugin:        PluginOptionsView(request: pluginRequest, closing: closing) { select(.home) }
         case .shelf:         ShelfNotchView(dropTargeted: dropTargeted)
         case .music:         NowPlayingNotchView(music: music)
         case .calendar:      CalendarNotchView()
@@ -837,42 +853,31 @@ struct NotchContentView: View {
         }
     }
 
-    private var tabDots: some View {
-        HStack(spacing: 0) {
-            ForEach(enabledTabs, id: \.self) { tab in
-                let hovered = hoveredDot == tab
-                let page = pageLabel(tab)
-                Image(systemName: page.icon)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .opacity(shownTab == tab ? 1 : (hovered ? 0.8 : 0.4))
-                    .animation(.easeOut(duration: 0.15), value: hovered)
-                    .frame(width: dotPitch, height: dotsRowH)
-                    .contentShape(Rectangle())
-                    .onTapGesture { select(tab) }
-                    .help(page.name)
-                    .accessibilityLabel(page.name)
-                    .accessibilityAddTraits(shownTab == tab ? [.isButton, .isSelected] : .isButton)
-            }
-        }
-        .frame(height: dotsRowH)
+    private func openOptions(_ id: String) {
+        pluginRequest = NotchPluginRequest(pluginID: id)
+        goingForward = true
+        activeTab = .plugin
     }
 
-    /// Every page has its own icon: the app's use the ones in Settings, an extension brings its own
-    private func pageLabel(_ tab: NotchTab) -> (icon: String, name: String) {
-        let own: SidebarItem
-        switch tab {
-        case .controlCenter: own = .controlCenter
-        case .shelf:         own = .shelf
-        case .music:         own = .nowPlaying
-        case .calendar:      own = .calendar
-        case .page(let id):
-            let ext = extensionManager.loaded.first { $0.extensionIdentifier == id }
-            // A name that is not a symbol would leave a hole
-            let icon = ext?.extensionSymbol ?? ""
-            return (NSImage(systemSymbolName: icon, accessibilityDescription: nil) == nil ? "puzzlepiece.extension.fill" : icon, ext?.extensionName ?? id)
+    /// Every page has its own icon: the app's on the left of the hardware notch, one for each extension on the right
+    private var barLeft: [NotchBar.Entry] {
+        enabledTabs.compactMap { tab in
+            switch tab {
+            case .home:     return .init(id: tab, icon: "square.grid.2x2", name: "Everything")
+            case .shelf:    return .init(id: tab, icon: "tray.full", name: "Shelf", badge: shelf.items.count)
+            case .music:    return .init(id: tab, icon: "music.note", name: "Now Playing")
+            case .calendar: return .init(id: tab, icon: "calendar", name: "Calendar")
+            case .plugin, .page: return nil
+            }
         }
-        return (own.icon, own.rawValue)
+    }
+
+    private var barRight: [NotchBar.Entry] {
+        enabledTabs.compactMap { tab in
+            guard case .page(let id) = tab else { return nil }
+            let ext = extensionManager.loaded.first { $0.extensionIdentifier == id }
+            return .init(id: tab, icon: ExtensionManager.symbol(of: ext), name: ext?.extensionName ?? id)
+        }
     }
 
     private func select(_ tab: NotchTab) {
@@ -894,19 +899,6 @@ struct NotchContentView: View {
         guard tabs.count > 1, let shown = shownTab, let i = tabs.firstIndex(of: shown) else { return }
         let n = max(0, min(tabs.count - 1, i + delta))
         if n != i { select(tabs[n]) }
-    }
-
-    private func updateHoveredDot(x: CGFloat, y: CGFloat) {
-        let tabs = enabledTabs
-        var found: NotchTab?
-        if isExpanded, tabsNavigable, tabs.count > 1 {
-            let cy = topPad + dotsRowH / 2
-            for (i, tab) in tabs.enumerated() {
-                let cx = (CGFloat(i) - CGFloat(tabs.count - 1) / 2) * dotPitch
-                if abs(x - cx) <= dotPitch / 2, abs(y - cy) <= dotsRowH / 2 + 2 { found = tab }
-            }
-        }
-        if found != hoveredDot { hoveredDot = found }
     }
 
     private func handleScroll(dx: CGFloat, dy: CGFloat, phase: NSEvent.Phase, momentum: NSEvent.Phase, inverted: Bool) {
@@ -1872,147 +1864,41 @@ struct CalendarNotchView: View {
         }
     }
 }
-// MARK: - Control Center
+// MARK: - A plugin's options
 
-/// Plugin buttons. Tapping one opens its options (the plugin's declarative menu) right inside the notch.
-struct ControlCenterNotchView: View {
-    var shortcut: NotchPluginRequest? = nil
+/// The options of one plugin (its declarative menu, or the panel it draws) right inside the notch
+struct PluginOptionsView: View {
+    let request: NotchPluginRequest?
     /// The notch is about to fold away
     var closing = false
+    let back: () -> Void
     @ObservedObject private var pluginManager = PluginManager.shared
     @State private var selectedID: String?
     /// Bumped after every tap so the plugin's new state shows at once, not at the next one-second refresh
     @State private var refresh = 0
 
-    private let tileColumns = [GridItem(.adaptive(minimum: 64, maximum: 84), spacing: 14, alignment: .top)]
     private let optionColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
 
     var body: some View {
         // Re-read plugin state every second (countdowns, active state)
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Group {
-                let _ = refresh
-                if let id = selectedID,
-                   let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == id }) {
-                    detail(plugin)
-                } else {
-                    overview
-                }
-            }
+            let _ = refresh
+            if let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) { detail(plugin) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: shortcut, initial: true) { _, request in
+        .onChange(of: request, initial: true) { _, request in
             if let request { selectedID = request.pluginID }
         }
-    }
-
-    // MARK: Overview
-
-    private var overview: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Control Center")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(.horizontal, 24)
-                .padding(.top, 14)
-
-            if pluginManager.buttonPlugins.isEmpty {
-                VStack(spacing: 3) {
-                    Spacer()
-                    Text("No plugins installed")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.5))
-                    Text("Get plugins from Settings → Control Center")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.white.opacity(0.3))
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: tileColumns, alignment: .center, spacing: 14) {
-                        ForEach(pluginManager.buttonPlugins, id: \.pluginIdentifier) { plugin in
-                            tile(plugin)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                }
-            }
-        }
-    }
-
-    /// Every button is built the same: a 48 pt circle (symbol or a short text in the same font size for all)
-    /// and the plugin's name, one line, same font. Anything more (state, countdowns) goes in the options.
-    private static func activeColor(for id: String) -> Color {
-        switch id {
-        case "scrolly": return Color(hex: "#0A84FF") ?? .blue
-        case "tomato":  return Color(hex: "#FF453A") ?? .red
-        case "dusty":   return Color(hex: "#64D2FF") ?? .cyan
-        case "closeme": return Color(hex: "#BF5AF2") ?? .purple
-        default:        return Color(hex: "#FF9F0A") ?? .orange     // Espresso and anything else
-        }
-    }
-
-    private func tile(_ plugin: NotcholinoPlugin) -> some View {
-        let active = plugin.isActive
-        let label = plugin.controlCenterLabel ?? ""
-        // The plugin's own color when it gives one, else the color this plugin is known by
-        let tint = Color(hex: plugin.controlCenterTintColor ?? "")
-            ?? (active ? Self.activeColor(for: plugin.pluginIdentifier) : nil)
-        let showsText = !label.isEmpty
-        return Button {
-            if plugin.responds(to: Selector(("controlCenterButtonTapped"))) {
-                // A simple switch: no options to open
-                plugin.controlCenterButtonTapped?()
-                refreshSoon()
-            } else {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selectedID = plugin.pluginIdentifier }
-            }
-        } label: {
-            VStack(spacing: 6) {
-                ZStack {
-                    // A reading (a temperature, a percentage) is its color on a dark tint of it; a switch is filled
-                    Circle()
-                        .fill(tint.map { showsText ? $0.opacity(0.2) : $0 } ?? Color.white.opacity(0.12))
-                        .frame(width: 48, height: 48)
-                    if showsText {
-                        Text(label)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
-                            .minimumScaleFactor(0.7)
-                            .lineLimit(1)
-                            .foregroundStyle(tint ?? .white)
-                            .frame(width: 44)
-                    } else {
-                        Image(systemName: plugin.controlCenterIcon.isEmpty ? "puzzlepiece.extension.fill" : plugin.controlCenterIcon)
-                            .font(.system(size: 20))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 48, height: 48)
-                Text(plugin.pluginName)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .frame(height: 14)
-            }
-            .frame(maxWidth: .infinity, alignment: .top)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private func refreshSoon() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { refresh += 1 }
     }
 
-    // MARK: Plugin options
-
     private func detail(_ plugin: NotcholinoPlugin) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selectedID = nil }
-                } label: {
+                Button(action: back) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white.opacity(0.8))
@@ -2020,6 +1906,8 @@ struct ControlCenterNotchView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help("Back")
+                .accessibilityLabel("Back")
 
                 if let label = plugin.controlCenterLabel, !label.isEmpty {
                     Text(label)
@@ -2028,7 +1916,7 @@ struct ControlCenterNotchView: View {
                 } else {
                     Image(systemName: plugin.controlCenterIcon)
                         .font(.system(size: 16))
-                        .foregroundStyle(plugin.isActive ? .orange : .white)
+                        .foregroundStyle(plugin.isActive ? NotchStyle.accent : NotchStyle.ink)
                 }
                 Text(plugin.pluginName)
                     .font(.system(size: 14, weight: .bold))
@@ -2037,7 +1925,7 @@ struct ControlCenterNotchView: View {
                 if !plugin.statusText.isEmpty {
                     Text(plugin.statusText)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(hex: plugin.controlCenterTintColor ?? "") ?? .orange)
+                        .foregroundStyle(Color(hex: plugin.controlCenterTintColor ?? "") ?? NotchStyle.accent)
                 }
             }
             .padding(.horizontal, 20)

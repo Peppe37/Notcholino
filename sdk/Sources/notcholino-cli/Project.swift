@@ -65,7 +65,7 @@ struct Project {
         if Self.files.fileExists(atPath: place.path) { try Self.files.trashItem(at: place, resultingItemURL: nil) }
         try Self.files.copyItem(at: built.bundle, to: place)
         print("Installed \(place.path)")
-        if info.isExtension { print("Switch on Developer mode in Settings → Plugin Store → Extensions, if it is not on yet.") }
+        if info.isExtension { print("Switch on Developer mode in Settings → Add functions → For developers, if it is not on yet.") }
         print("Quit and reopen Notcholino to load it.")
     }
 

@@ -45,6 +45,23 @@ struct PluginShortcutAction: Identifiable {
         return result
     }
 
+    /// What one click on the function's tile does: switch it on or off, or its one action. Nil when it has to be opened (a history, a
+    /// reading, a choice of how long). A plugin of any maker gets it by offering a shortcut action whose id is "toggle".
+    static func quick(for plugin: NotcholinoPlugin) -> Self? {
+        let all = actions(for: plugin)
+        return all.first { $0.id == "primary" } ?? all.first { $0.id == "toggle" || $0.id == "menu:toggle" }
+            ?? (plugin.pluginIdentifier == "picker" ? all.first { $0.id == "menu:pick" } : nil)
+    }
+
+    /// The line under the name while the quick action is not running
+    var idle: String {
+        switch title {
+        case "Select text on screen": return "Copy text"
+        case "Pick a colour": return "Pick"
+        default: return "Off"
+        }
+    }
+
     func perform(on plugin: NotcholinoPlugin, open: (String) -> Void) {
         switch command {
         case .open: open(plugin.pluginIdentifier)
@@ -75,6 +92,13 @@ struct ExtensionShortcutAction: Identifiable {
 }
 
 enum PluginPreferences {
+    /// The line under a function's name: its reading, what it says of itself, or simply whether it is on
+    static func status(reading: String, text: String, active: Bool, idle: String?) -> String {
+        if !reading.isEmpty { return reading }
+        if !text.isEmpty { return text }
+        return active ? "On" : (idle ?? "Open")
+    }
+
     static func guide(for plugin: NotcholinoPlugin) -> String {
         if let guide = plugin.pluginUsage, !guide.isEmpty { return guide }
         switch plugin.pluginIdentifier {
@@ -96,7 +120,7 @@ enum PluginPreferences {
         default:
             return plugin.controlCenterHidden == true
                 ? "This plugin runs in the background. Check its description and options for how it works."
-                : "Open this plugin in the notch’s Control Center. Choose an option or use its primary button."
+                : "Open this plugin in the notch. Choose an option or use its primary button."
         }
     }
 

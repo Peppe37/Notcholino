@@ -2,134 +2,33 @@
 import SwiftUI
 import EventKit
 
-// MARK: - Sidebar Items
-enum SidebarItem: String, Hashable, CaseIterable {
-    case general     = "General"
-    case display     = "Display"
-    case sound       = "Sound"
-    case devices     = "Devices"
-    case shelf       = "Shelf"
-    case nowPlaying  = "Now Playing"
-    case calendar    = "Calendar"
-    case controlCenter = "Control Center"
-    case pluginStore = "Plugin Store"
-    case extensions  = "Extensions"
-    case license     = "License"
-    case about       = "About"
-
-    var icon: String {
-        switch self {
-        case .general:      return "gearshape.fill"
-        case .display:      return "sun.max.fill"
-        case .sound:        return "speaker.wave.3.fill"
-        case .devices:      return "airpodspro"
-        case .shelf:        return "tray.full.fill"
-        case .nowPlaying:   return "music.note"
-        case .calendar:     return "calendar"
-        case .controlCenter: return "square.grid.2x2.fill"
-        case .pluginStore:  return "bag.fill"
-        case .extensions:   return "puzzlepiece.extension.fill"
-        case .license:      return "checkmark.seal.fill"
-        case .about:        return "info.circle.fill"
-        }
-    }
-
-    var iconColor: Color {
-        switch self {
-        case .general:      return Color(NSColor.secondaryLabelColor)
-        case .display:      return .yellow
-        case .sound:        return .pink
-        case .devices:      return .green
-        case .shelf:        return .blue
-        case .nowPlaying:   return .red
-        case .calendar:     return .red
-        case .controlCenter: return .purple
-        case .pluginStore:  return .blue
-        case .extensions:   return .indigo
-        case .license:      return .teal
-        case .about:        return Color(NSColor.secondaryLabelColor)
-        }
-    }
-}
-
-// MARK: - Root Content View
+// MARK: - Settings window
 
 struct ContentView: View {
-    @State private var selection: SidebarItem? = .general
+    @ObservedObject private var router = SettingsRouter.shared
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selection) {
-                // Top-level item (no section header)
-                NavigationLink(value: SidebarItem.general) {
-                    SidebarLabel(item: .general)
-                }
-
-                Section("Notifications") {
-                    ForEach([SidebarItem.display, .sound, .devices], id: \.self) { item in
-                        NavigationLink(value: item) { SidebarLabel(item: item) }
-                    }
-                }
-
-                Section("Live Activities") {
-                    ForEach([SidebarItem.controlCenter, .pluginStore, .extensions, .shelf, .nowPlaying, .calendar], id: \.self) { item in
-                        NavigationLink(value: item) { SidebarLabel(item: item) }
-                    }
-                }
-
-                Section("Notcholino") {
-                    ForEach([SidebarItem.license, .about], id: \.self) { item in
-                        NavigationLink(value: item) { SidebarLabel(item: item) }
-                    }
-                }
+            List(SettingsRouter.Page.allCases, selection: Binding(get: { router.page }, set: { router.page = $0; router.path = [] })) { page in
+                Label(page.rawValue, systemImage: page.icon).tag(page)
             }
             .navigationSplitViewColumnWidth(min: 210, ideal: 220, max: 250)
         } detail: {
-            // Native macOS Settings look: no custom header, just Form
-            detailView(for: selection)
+            NavigationStack(path: $router.path) {
+                detail.navigationDestination(for: String.self) { FunctionSettingsView(id: $0) }
+            }
         }
-        .frame(minWidth: 680, minHeight: 560)
-        .onReceive(NotificationCenter.default.publisher(for: .openPluginStore)) { _ in selection = .pluginStore }
-        .onReceive(NotificationCenter.default.publisher(for: .openExtensionSettings)) { _ in selection = .extensions }
-        // Native window title
-        .navigationTitle("Notcholino")
+        .frame(minWidth: 820, minHeight: 600)
     }
 
-    @ViewBuilder
-    private func detailView(for item: SidebarItem?) -> some View {
-        switch item {
-        case .general:      GeneralSettingsView()
-        case .display:      DisplaySettingsView()
-        case .sound:        SoundSettingsView()
-        case .devices:      DevicesSettingsView()
-        case .shelf:        ShelfSettingsView()
-        case .nowPlaying:   NowPlayingSettingsView()
-        case .calendar:     CalendarSettingsView()
-        case .controlCenter: ControlCenterSettingsView()
-        case .pluginStore:  PluginStoreView()
-        case .extensions:   ExtensionsSettingsView()
-        case .license:      LicenseView()
-        case .about:        AboutView()
-        case nil:           EmptyView()
-        }
-    }
-}
-
-// MARK: - Sidebar Label (with colored icon like System Settings)
-
-struct SidebarLabel: View {
-    let item: SidebarItem
-
-    var body: some View {
-        Label {
-            Text(item.rawValue)
-        } icon: {
-            Image(systemName: item.icon)
-                .foregroundStyle(.white)
-                .frame(width: 16, height: 16)
-                .padding(5)
-                .background(item.iconColor)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+    @ViewBuilder private var detail: some View {
+        switch router.page {
+        case .notch, nil: YourNotchView()
+        case .add:        PluginStoreView()
+        case .levels:     LevelsSettingsView()
+        case .alerts:     DevicesSettingsView()
+        case .displays:   DisplaysSettingsView()
+        case .general:    GeneralSettingsView()
         }
     }
 }
@@ -138,12 +37,39 @@ struct SidebarLabel: View {
 
 struct GeneralSettingsView: View {
     @ObservedObject private var launchMgr = LaunchAtLoginManager.shared
-    @AppStorage("displayScreens")       private var displayScreens = 0
+    @AppStorage("invertScroll") private var invertScroll = false
+    @AppStorage("hoverArea")    private var hoverArea = 0
 
-    @AppStorage("invertScroll")         private var invertScroll = false
-    @AppStorage("hoverArea")            private var hoverArea = 0
-    @AppStorage("notchWidth")           private var notchWidth: Double = 0
-    @AppStorage("notchHeight")          private var notchHeight: Double = 0
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Launch at login", isOn: $launchMgr.isEnabled)
+            }
+            Section {
+                Picker("Open the notch", selection: $hoverArea) {
+                    Text("At the top edge").tag(0)
+                    Text("Anywhere on the notch").tag(1)
+                }
+                Toggle("Invert swipe direction", isOn: $invertScroll)
+            } header: {
+                Text("Opening and moving around")
+            } footer: {
+                Text("The top edge is a thin strip, so reaching for a browser's tabs doesn't open the notch by accident. Once open, the whole notch keeps it open. Swipe with two fingers to move between its pages.")
+            }
+            PermissionsSection()
+            AboutSections()
+        }
+        .formStyle(.grouped)
+        .navigationTitle("General")
+    }
+}
+
+// MARK: - Displays and hiding
+
+struct DisplaysSettingsView: View {
+    @AppStorage("displayScreens") private var displayScreens = 0
+    @AppStorage("notchWidth")     private var notchWidth: Double = 0
+    @AppStorage("notchHeight")    private var notchHeight: Double = 0
 
     /// While the sliders move, a strip hangs under the notch: it shows how wide and tall the notch is drawn
     private func showSizeSample() {
@@ -152,40 +78,13 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         Form {
-            PermissionsSection()
-
-            Section {
-                Toggle("Launch at login",            isOn: $launchMgr.isEnabled)
-            }
-            
-            Section {
-                Picker("Open the notch", selection: $hoverArea) {
-                    Text("At the top edge (small)").tag(0)
-                    Text("Anywhere on the notch (normal)").tag(1)
-                }
-            } header: {
-                Text("Opening")
-            } footer: {
-                Text("The small area is a thin strip along the top of the screen, so passing over a browser's tab bar doesn't open the notch by accident. Once open, the whole notch keeps it open.")
-            }
-
-            Section {
-                Toggle("Invert swipe direction", isOn: $invertScroll)
-            } header: {
-                Text("Gestures")
-            } footer: {
-                Text("Reverses the two-finger swipe (and the mouse wheel) that moves between Control Center, Now Playing and Calendar. Click and drag is not affected.")
-            }
-
-            HidingSection()
-
-            Section("Monitors") {
-                Picker("Show notch on", selection: $displayScreens) {
+            Section("Displays") {
+                Picker("Show the notch on", selection: $displayScreens) {
                     Text("Main screen only").tag(0)
                     Text("All screens").tag(1)
                 }
             }
-
+            HidingSection()
             Section {
                 LabeledSlider(label: "Width",  value: $notchWidth,  range: -50...50,  unit: "px", format: "%.0f")
                     .onChange(of: notchWidth) { _ in showSizeSample() }
@@ -194,17 +93,15 @@ struct GeneralSettingsView: View {
                 Button("Reset") { notchWidth = 0; notchHeight = 0 }
                     .disabled(notchWidth == 0 && notchHeight == 0)
             } header: {
-                Text("Notch Size Tuning")
+                Text("Closed size")
             } footer: {
-                Text("Notcholino draws its notch as wide as the one of your MacBook. If the black you see on the real notch is a bit wider or narrower than the one it draws, move the sliders: a sample strip appears under the notch so you can match them. 0 is the measured size.")
+                Text("Notcholino draws its notch as wide as the one of your MacBook. If the real one looks a bit wider or narrower, move the sliders: a sample strip appears under the notch so you can match them. 0 is the measured size.")
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("General")
+        .navigationTitle("Displays and hiding")
     }
 }
-
-
 
 // MARK: - Hiding the notch
 
@@ -300,57 +197,42 @@ struct SystemHUDAccessSection: View {
     }
 }
 
-// MARK: - Display Settings
+// MARK: - Volume and brightness
 
-struct DisplaySettingsView: View {
-    @AppStorage("displayEnabled")  private var enabled = true
-    @AppStorage("displayTheme")    private var theme = 1
-    @AppStorage("displayShowText") private var showText = true
+struct LevelsSettingsView: View {
+    @AppStorage("soundEnabled")    private var sound = true
+    @AppStorage("soundTheme")      private var soundTheme = 1
+    @AppStorage("soundShowText")   private var soundText = true
+    @AppStorage("displayEnabled")  private var display = true
+    @AppStorage("displayTheme")    private var displayTheme = 1
+    @AppStorage("displayShowText") private var displayText = true
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Show display brightness changes", isOn: $enabled)
-                    .onChange(of: enabled) { _ in updateOSDSuppression() }
+            Section("Volume") {
+                Toggle("Show volume changes in the notch", isOn: $sound)
+                    .onChange(of: sound) { _ in updateOSDSuppression() }
+                Picker("Bar", selection: $soundTheme) {
+                    Text("White").tag(0)
+                    Text("Yellow and red when loud").tag(1)
+                }
+                .disabled(!sound)
+                Toggle("Show the percentage", isOn: $soundText).disabled(!sound)
             }
-            SystemHUDAccessSection()
-            Section("Appearance") {
-                Picker("Theme", selection: $theme) {
-                    Text("Monochrome").tag(0)
+            Section("Brightness") {
+                Toggle("Show brightness changes in the notch", isOn: $display)
+                    .onChange(of: display) { _ in updateOSDSuppression() }
+                Picker("Bar", selection: $displayTheme) {
+                    Text("White").tag(0)
                     Text("Yellow").tag(1)
                 }
-                Toggle("Show percentage text", isOn: $showText)
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Display")
-    }
-}
-
-// MARK: - Sound Settings
-
-struct SoundSettingsView: View {
-    @AppStorage("soundEnabled")   private var enabled = true
-    @AppStorage("soundTheme")     private var theme = 1
-    @AppStorage("soundShowText")  private var showText = true
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle("Show volume changes", isOn: $enabled)
-                    .onChange(of: enabled) { _ in updateOSDSuppression() }
+                .disabled(!display)
+                Toggle("Show the percentage", isOn: $displayText).disabled(!display)
             }
             SystemHUDAccessSection()
-            Section("Appearance") {
-                Picker("Theme", selection: $theme) {
-                    Text("Monochrome").tag(0)
-                    Text("Decibel").tag(1)
-                }
-                Toggle("Show volume text", isOn: $showText)
-            }
         }
         .formStyle(.grouped)
-        .navigationTitle("Sound")
+        .navigationTitle("Volume and brightness")
     }
 }
 
@@ -412,7 +294,7 @@ struct DevicesSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Devices")
+        .navigationTitle("Devices and Focus")
         .onAppear { focus.refresh(); btAuth = DeviceMonitor.bluetoothAuthorization }
         // A permission granted in the system dialog or in System Settings: pick it up, and start listening
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
@@ -434,7 +316,7 @@ struct ShelfSettingsView: View {
             Section {
                 Toggle("Show the Shelf", isOn: $enabled)
             } footer: {
-                Text("Drag a screenshot, a recording or any file toward the notch: it opens on the Shelf and keeps the file there, without saving it on your Desktop. Drag it out again whenever you like. The page between Control Center and Now Playing only appears while the Shelf holds something.")
+                Text("Drag a screenshot, a recording or any file toward the notch: it opens on the Shelf and keeps the file there, without saving it on your Desktop. Drag it out again whenever you like. Its page only appears while it holds something.")
             }
 
             Section {
@@ -602,30 +484,10 @@ struct CalendarSettingsView: View {
 }
 
 
-// MARK: - License
-
-struct LicenseView: View {
-    var body: some View {
-        Form {
-            Section {
-                Text("Notcholino is free software, released under the **GNU General Public License v3.0**.\n\nYou are free to use, study, modify and share it. If you share a modified version, it has to be released under the same license, with its source.")
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .textSelection(.enabled)
-            }
-            Section {
-                Link("Read full license on GitHub",
-                     destination: URL(string: "https://github.com/Peppe37/Notcholino/blob/main/LICENSE")!)
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("License")
-    }
-}
-
 // MARK: - About
 
-struct AboutView: View {
+/// Version, updates and links, at the end of General
+struct AboutSections: View {
     @ObservedObject private var updates = UpdateChecker.shared
     @ObservedObject private var installer = AppUpdater.shared
     @AppStorage("updateCheckEnabled") private var checkForUpdates = true
@@ -638,11 +500,11 @@ struct AboutView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
+        Group {
+            Section("About") {
                 LabeledContent("Version", value: Self.versionString)
                 LabeledContent("Author",  value: "Giuseppe")
-                LabeledContent("License", value: "GPL-3.0")
+                LabeledContent("License") { Link("GNU GPL 3.0", destination: URL(string: "https://github.com/Peppe37/Notcholino/blob/main/LICENSE")!) }
             }
             Section {
                 if let release = updates.available {
@@ -673,8 +535,6 @@ struct AboutView: View {
                      destination: URL(string: "https://github.com/Peppe37/Notcholino/issues/new?template=review.yml&version=\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")!)
             }
         }
-        .formStyle(.grouped)
-        .navigationTitle("About Notcholino")
     }
 }
 
@@ -881,7 +741,7 @@ struct PluginDetailView: View {
                     }
                     if let news = plugin.whatsNew, !news.isEmpty {
                         section("What's new in \(plugin.version)") {
-                            ForEach(news, id: \.self) { n in Text("• \(n)").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                            ForEach(news, id: \.self) { n in Text(n).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                         }
                     }
                     if let message = store.message {
@@ -906,11 +766,6 @@ struct PluginDetailView: View {
     }
 }
 
-
-extension Notification.Name {
-    static let openPluginStore = Notification.Name("openPluginStore")
-    static let openExtensionSettings = Notification.Name("openExtensionSettings")
-}
 
 // MARK: - Plugin Store (a grid, with search)
 
@@ -1010,8 +865,8 @@ struct PluginStoreView: View {
                     }
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
-                    shelf("Plugins", "Buttons in the notch's Control Center", shown.filter { !$0.isExtension })
-                    shelf("Extensions", "Pages of their own in the notch, next to Now Playing and Calendar", shown.filter(\.isExtension))
+                    shelf("Plugins", "Buttons on the first page of the notch", shown.filter { !$0.isExtension })
+                    shelf("Extensions", "Pages of their own, with an icon at the top of the notch", shown.filter(\.isExtension))
                 }
 
                 if let message = store.message {
@@ -1028,7 +883,7 @@ struct PluginStoreView: View {
             .padding(20)
         }
         .searchable(text: $query, placement: .toolbar, prompt: "Search plugins, extensions, makers, keywords")
-        .navigationTitle("Plugin Store")
+        .navigationTitle("Add functions")
         .task { await store.refresh() }
         .toolbar {
             ToolbarItem { Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise") }.disabled(store.isLoading).help("Refresh the list") }
@@ -1081,7 +936,7 @@ private struct StoreCardLayout<Trailing: View>: View {
                 .font(.system(size: 26))
                 .foregroundStyle(tint)
                 .frame(width: 56, height: 56)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(0.16)))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.secondary.opacity(0.12)))
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(.headline)
                 HStack(spacing: 4) {
@@ -1091,8 +946,6 @@ private struct StoreCardLayout<Trailing: View>: View {
                     } else {
                         Text("by \(publisher)")
                     }
-                    Text("·")
-                    Text(isExtension ? "Extension" : "Plugin")
                 }
                 .font(.caption2).foregroundStyle(.secondary)
                 Text(description)
@@ -1125,7 +978,7 @@ private struct PluginCard: View {
     @ObservedObject private var store = PluginStore.shared
 
     var body: some View {
-        StoreCardLayout(symbol: plugin.icon, tint: .accentColor, name: plugin.name, isExtension: plugin.isExtension,
+        StoreCardLayout(symbol: plugin.icon, tint: .primary, name: plugin.name, isExtension: plugin.isExtension,
                         isOfficial: plugin.isOfficial, publisher: plugin.publisherName, description: plugin.description,
                         category: plugin.category, warning: plugin.warning != nil) {
             StoreButton(plugin: plugin, installed: store.installedVersion(of: plugin))
@@ -1133,6 +986,3 @@ private struct PluginCard: View {
         .onTapGesture(perform: open)
     }
 }
-
-// MARK: - Extensions
-

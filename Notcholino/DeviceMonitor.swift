@@ -6,7 +6,7 @@ import IOKit.ps
 import SwiftUI
 
 /// Small popups under the closed notch when something is connected: Bluetooth devices (AirPods, a mouse, a keyboard…),
-/// the charger, a disk. Each kind can be switched off in Settings → Devices.
+/// the charger, a disk. Each kind can be switched off in Settings → Devices and Focus.
 final class DeviceMonitor: NSObject {
     static let shared = DeviceMonitor()
 
