@@ -18,7 +18,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     var pluginAuthor: String { "Giuseppe" }
     var pluginDescription: String { "Tells you when you bite your nails, touch your face or hair, or slouch. The camera picture never leaves your Mac." }
     var pluginUsage: String {
-        "Open Nudge in the Control Center and choose Start, sitting the way you want to sit: it learns your posture in the first few seconds, and remembers it. A hand icon stays beside the notch while it is watching. Moved your chair or the screen? Choose Relearn."
+        "Start Nudge from the notch, sitting the way you want to sit: it learns your posture in the first few seconds, and remembers it. A hand icon stays beside the notch while it is watching. Moved your chair or the screen? Choose Relearn."
     }
 
     // MARK: Settings

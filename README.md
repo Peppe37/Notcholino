@@ -45,7 +45,7 @@
 
 ## Why Notcholino
 
-- **Plugins, with a store.** The Control Center page holds buttons made by plugins: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (17 today). Install them in one click from **Settings → Control Center**, and [write your own in ten minutes](plugins/GUIDE.md).
+- **Plugins, with a store.** The first page of the notch holds buttons made by plugins, each started by one click: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (17 today). Install them in one click from **Settings → Your notch**, and [write your own in ten minutes](plugins/GUIDE.md).
 - **Pages of its own for bigger things.** An [extension](extensions/GUIDE.md) is a whole page in the notch, with its own settings: sticky notes, window snapping, a Kanban board, an assistant.
 - **Light.** About 46 MB of memory and 0.06 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
 - **Made for the notch, not on top of it.** Hover to open, swipe between pages, drag a file in to keep it on the Shelf, and see device connections and Do Not Disturb without opening anything.
@@ -63,21 +63,21 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Compact music mode**: while music plays, the collapsed notch shows the album art and a live waveform.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
 - **Calendar and Reminders**: today's date, the next event with its calendar color and location, a month view, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
-- **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. The page sits between Control Center and Now Playing and only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
+- **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
 - **Do Not Disturb**: a moon beside the closed notch while a Focus is on.
 - **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel, green from ten minutes before the start.
 - **Permission buttons**: wherever something needs a permission (Calendar, Reminders, controlling Spotify or Music, Accessibility, Bluetooth, Focus status, your Spotify account), the notch shows an **Authorize** button, and **Settings → General → Permissions** lists them all.
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
-- **Notchy** (an extension you install from the Plugin Store, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons in Control Center, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
+- **Notchy** (an extension you add from Settings, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
 - **Jotter** (an extension): sticky notes in the notch. Write without leaving the app you are in, and save a note to Apple Notes only if it is worth keeping.
 - **Prompter** (an extension): a teleprompter. Your text rolls right under the camera, at the words a minute you choose, and a keyboard shortcut starts and pauses it from any app.
 - **Crew** (an extension): what your AI agents are doing, all in one place. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work; your own scripts can join with one line.
 - **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
-- **Control Center and plugins**: a panel in the notch holds plugin buttons, installed from a built-in store. See [Plugins](#plugins).
+- **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
 - **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
-- **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → General → Hiding**). The volume and brightness bars and your keyboard shortcuts still show.
-- **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Gestures → Invert swipe direction** if you prefer it the other way.
+- **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
+- **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots
 
@@ -136,8 +136,8 @@ Notcholino asks for what it needs, when it needs it:
 | **Camera** | Only for the Mirror and Nudge plugins, if you install them: asked when you open Mirror or start Nudge. The picture is handled on your Mac, never saved or sent. |
 | **Calendars** | To show your upcoming events. |
 | **Reminders** | To show the reminders due today. Optional. |
-| **Bluetooth** | To show a popup when a Bluetooth device connects. Optional, asked from **Settings → Devices**. |
-| **Focus status** | To show the moon beside the notch while Do Not Disturb is on. Optional, asked from **Settings → Devices**. macOS only says whether a Focus is on, not which one. |
+| **Bluetooth** | To show a popup when a Bluetooth device connects. Optional, asked from **Settings → Devices and Focus**. |
+| **Focus status** | To show the moon beside the notch while Do Not Disturb is on. Optional, asked from **Settings → Devices and Focus**. macOS only says whether a Focus is on, not which one. |
 | **Accessibility** | To handle the volume and brightness keys itself, so macOS doesn't show its own HUD next to the one in the notch. Optional: without it the keys keep working and both HUDs appear. |
 
 From version 0.6.1 every release is signed with the same certificate, so macOS recognises each update as the same app and keeps these permissions, and the Spotify token in your Keychain, without asking again. Updating from an older version, macOS asks one last time (see [Releases](#releases-and-versioning)).
@@ -146,8 +146,8 @@ Spotify Like uses your Spotify account through the official Web API, and only if
 
 ## Usage
 
-- **Move the pointer to the top edge of the screen at the notch** to expand it, and move away to collapse it. The opening zone is a thin strip, so passing over a browser's tab bar doesn't open it by accident. You can make it the whole notch in **Settings → General → Opening**.
-- **Scroll or swipe** horizontally to switch between Control Center, Now Playing and Calendar, or click the dots at the top.
+- **Move the pointer to the top edge of the screen at the notch** to expand it, and move away to collapse it. The opening zone is a thin strip, so passing over a browser's tab bar doesn't open it by accident. You can make it the whole notch in **Settings → General**.
+- **Scroll or swipe** horizontally to move between pages, or click the icons beside the camera: everything, shelf, music and calendar on the left, extensions and Settings on the right.
 - **Click the song info** to open the active music player. **Click an event or a day** to open it in Calendar.
 - Use the **menu bar icon → Preferences…** (or <kbd>⌘</kbd><kbd>,</kbd>) to open the settings and quit the app.
 
@@ -155,12 +155,12 @@ Spotify Like uses your Spotify account through the official Web API, and only if
 
 There are two kinds of add-on, and the store keeps them apart:
 
-- A **plugin** is a button in the notch's **Control Center**. It opens inside the Control Center.
+- A **plugin** is a button on the first page of the notch. A click starts it, or opens it when there is something to choose.
 - An **extension** is a **page of its own** in the notch, next to Now Playing and Calendar. You reach it like any other page; its small symbol sits beside the dots.
 
-The Control Center panel holds plugin buttons. Tap one to open its options right inside the notch. Install, update and remove plugins from **Settings → Control Center → Plugin Store**: they are downloaded from this repository's releases, always at their latest version, after you confirm and a SHA-256 check.
+Click a plugin's button to start it, and again to stop it. The dots in its corner open its options right inside the notch. Install, update and remove plugins from **Settings → Your notch**, or browse them in **Add functions**: they are downloaded from this repository's releases, always at their latest version, after you confirm and a SHA-256 check.
 
-Open **Settings → Control Center** and select an installed plugin for its instructions and settings. Every plugin starts without a keyboard shortcut. To assign one, select an action and choose **Record**. For example, Clippy can open clipboard history in the notch or copy the newest item directly. The shortcut works from other apps while Notcholino is running. Use **Clear shortcut** to remove it.
+Open **Settings → Your notch** and click an installed plugin for its instructions and settings. Every plugin starts without a keyboard shortcut. To assign one, select an action and choose **Record**. For example, Clippy can open clipboard history in the notch or copy the newest item directly. The shortcut works from other apps while Notcholino is running. Use **Clear shortcut** to remove it.
 
 | Plugin | What it does |
 | --- | --- |
@@ -205,13 +205,13 @@ Notcholino is not notarized by Apple: see [First launch](#first-launch-allowing-
 Before 0.6.1 each update was signed with a different one-off signature, and macOS ties permissions to the signature. From 0.6.1 on, releases use one fixed certificate, so after one last time when you update to it, permissions are kept. See [Releases](#releases-and-versioning).
 
 **The macOS volume or brightness HUD still shows next to the notch.**
-Allow Notcholino in **System Settings → Privacy & Security → Accessibility**, or click **Authorize** in **Settings → Sound** or **Display**. Without it the system HUD can't be hidden. If it looks switched on there but the HUD still shows, it is a leftover entry from a previous version: click **Authorize** in Notcholino, which clears it and asks again (or run `tccutil reset Accessibility com.giuseppe.Notcholino` in the Terminal).
+Allow Notcholino in **System Settings → Privacy & Security → Accessibility**, or click **Authorize** in **Settings → Volume and brightness**. Without it the system HUD can't be hidden. If it looks switched on there but the HUD still shows, it is a leftover entry from a previous version: click **Authorize** in Notcholino, which clears it and asks again (or run `tccutil reset Accessibility com.giuseppe.Notcholino` in the Terminal).
 
 **Spotify Like doesn't work.**
-Click **Connect** (in the notch next to the controls, or in **Settings → Now Playing**) and log in to Spotify. If you get an error saying your account is not allowed, the Spotify app used by Notcholino is in Spotify's development mode, which only works for accounts added on its dashboard: open an issue to be added, or use your own Client ID under **Settings → Now Playing → Advanced**.
+Click **Connect** (in the notch next to the controls, or in **Settings → Your notch → Music**) and log in to Spotify. If you get an error saying your account is not allowed, the Spotify app used by Notcholino is in Spotify's development mode, which only works for accounts added on its dashboard: open an issue to be added, or use your own Client ID under **Settings → Your notch → Music → Advanced**.
 
 **YouTube, Netflix or another app doesn't show up in Now Playing.**
-Notcholino shows what macOS itself lists in Control Center as playing. If the site or app doesn't appear there, it doesn't report to the system. Check **Settings → Now Playing → Detect any app** is on.
+Notcholino shows what macOS itself lists in Control Center as playing. If the site or app doesn't appear there, it doesn't report to the system. Check **Settings → Your notch → Music → Detect any app** is on.
 
 **Does it work on a Mac without a notch?**
 It draws the same pill at the top of the screen, but Notcholino is built and tested on MacBooks with a notch.
@@ -227,7 +227,7 @@ Quit it from the menu bar icon, then drag **Notcholino** from Applications to th
 - The camera is used only by the Mirror and Nudge plugins, if you install them. Mirror uses it while it is open, Nudge from Start to Stop (with an icon beside the notch all along). Pictures are looked at in memory on your Mac: none is saved or sent.
 - No analytics, no telemetry, no accounts. Notcholino never sends your music, calendar or reminders anywhere.
 - It talks to the network only to: Spotify (when you click **Connect**, and to load the cover art of the song playing), and GitHub (the plugin list, plugin downloads, the website's latest-release box, and, once a day, one small request for the list of releases to tell you when a newer version exists: switch it off in **Settings → About**).
-- Your Spotify token stays in your macOS Keychain, and you can revoke it from **Settings → Now Playing → Disconnect** or on spotify.com.
+- Your Spotify token stays in your macOS Keychain, and you can revoke it from **Settings → Your notch → Music → Disconnect** or on spotify.com.
 - Plugins run inside the app, so install only plugins you trust. Notcholino downloads them only from this repository's releases and checks their checksum.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
@@ -251,7 +251,7 @@ Notcholino is meant to stay out of your way. These figures were measured with ve
 - **Espresso** adds about 1.5 MB of memory while it is on and no measurable CPU or energy. It holds two power assertions so the Mac and its screen stay awake: the extra power comes from the screen staying on, not from the plugin.
 - **Music playing** is measured with a stand-in for the system Now Playing (so nothing plays on your Mac): it shows the cost of the notch and its waveform, not of reading a real player.
 - **With a player open**, Notcholino reads Spotify or Music with a short AppleScript (about 28 ms of CPU each): every 3 seconds while playing, every 8 seconds while paused, plus right away when the player reports a change. With no player open it asks nothing.
-- **Any-app detection** runs one small helper process that is woken only when something changes: about 6 MB of memory and 0.00 % CPU. Turn it off in **Settings → Now Playing → Detect any app**.
+- **Any-app detection** runs one small helper process that is woken only when something changes: about 6 MB of memory and 0.00 % CPU. Turn it off in **Settings → Your notch → Music → Detect any app**.
 - **Temperature and GPU**: Notcholino only draws a small SwiftUI overlay, with no compute or Metal work of its own, and the thermal state stayed nominal. Per-process temperature and GPU time need root: run `sudo powermetrics --samplers cpu_power,gpu_power,thermal -i 1000 -n 10` to see them on your Mac.
 
 Version 0.5.1 fixed a bug in the music waveform: it stacked a new animation on top of the previous ones every fraction of a second, so the CPU use kept growing while music played (tens of percent after a while). It now runs in the system's render server and stays flat.

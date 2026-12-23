@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
+### Added
+- **Everything on one page**: the notch opens on the music, your next event and all your functions together, instead of one page each.
+- **One click starts a function.** Click Espresso, Nudge, Tomato, Reader, Scrolly or Picker and it runs; click again to stop. The dots in the corner of a button hold its options. A plugin gets this by offering a shortcut action called `toggle`.
+- **Your notch**, the first page of Settings: a drawing of your notch, where you drag the buttons into the order you like, and one list to add or remove music, calendar, shelf, plugins and extensions.
+- A gear in the notch that opens Settings.
+
+### Changed
+- The page icons sit beside the camera, in space that was empty: the app's own on the left, extensions on the right.
+- Settings has six pages instead of twelve. The settings of each function open from its row in Your notch, hiding is in Displays and hiding, permissions, updates and license are in General.
+- The notch always opens on its first page. A keyboard shortcut or a message still opens the page it belongs to.
+
 ## [1.4.1] - 2026-12-23
 
 ### Added

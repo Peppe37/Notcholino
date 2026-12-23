@@ -14,6 +14,7 @@ t() { # <test name> <source files it tests...>
   names+=("$name"); jobs+=($!)
 }
 t hiding Notcholino/NotchHiding.swift
+t functions Notcholino/PluginPreferences.swift Shared/NotcholinoPluginAPI.swift ExtensionAPI/NotcholinoExtensionAPI.swift
 t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
 t prompter extensions/prompter/PrompterStore.swift

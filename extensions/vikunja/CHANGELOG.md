@@ -1,5 +1,9 @@
 # Vikunja changelog
 
+## [0.1.2]
+
+- The notch says where the settings are now.
+
 ## [0.1.1]
 
 - Connect to Vikunja instances behind Cloudflare Access using a service token. The extension keeps both tokens in Keychain and never forwards credentials on redirects.

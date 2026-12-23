@@ -8,7 +8,7 @@ are loaded in **developer mode**. Every extension has a page to itself, reached 
 
 An extension is a compiled bundle that runs *inside* Notcholino, with the app's permissions. So:
 
-- Nothing is loaded unless the user turns on **Settings → Plugin Store → Extensions → Developer mode**.
+- Nothing is loaded unless the user turns on **Settings → Add functions → For developers → Developer mode**.
 - Extensions are loaded only from `~/Library/Application Support/Notcholino/Extensions`. There is no download, no store and no
   automatic install for them.
 - An extension never sees the user's AI keys. If it asks Notchy's AI for something, the app does the request, and only if the
@@ -28,7 +28,7 @@ You provide an identifier, a name, version, author, description and an SF Symbol
 - optional `extensionWillUnload()`: release things. `extensionDidEnable()` is called when the user switches it on.
 - optional `setHost(_:)`: the app hands over a `NotcholinoHost` to show popups, show your `makeWingView()` beside the closed notch, read the day's agenda (from the calendars the user ticked), know if music plays or which plugins are busy.
 - optional `receiveText(_:)` / `receiveFiles(_:)` and `isAssistant`: what the user sends from the right-click menu goes to the assistant extension (Notchy).
-- optional `shortcutActions()` and `performShortcut(_:)`: what a global keyboard shortcut can do. The user picks the action and the keys in Settings → Extensions; opening the page is always there (Notcholino 1.3.0). See [Prompter](prompter).
+- optional `shortcutActions()` and `performShortcut(_:)`: what a global keyboard shortcut can do. The user picks the action and the keys in the extension's settings; opening the page is always there (Notcholino 1.3.0). See [Prompter](prompter).
 - optional `askAI(...)`: an assistant answers other extensions' AI requests, so they never see a key.
 
 ## Tests

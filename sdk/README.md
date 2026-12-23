@@ -25,7 +25,7 @@ swift run notcholino install     # put it where Notcholino loads it, then quit a
 ```
 
 For a plugin, `check` can also press its options: `swift run notcholino check add add reset` (`tap` is a click on the button).
-An extension you build yourself loads only with **Developer mode** on, in Settings → Plugin Store → Extensions.
+An extension you build yourself loads only with **Developer mode** on, in Settings → Add functions → For developers.
 
 ## What is in the project
 

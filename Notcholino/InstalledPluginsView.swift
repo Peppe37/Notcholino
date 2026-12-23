@@ -1,80 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-struct ControlCenterSettingsView: View {
-    @AppStorage("controlCenterEnabled") private var controlCenterEnabled = true
-    @ObservedObject private var manager = PluginManager.shared
-    @ObservedObject private var shortcuts = PluginShortcuts.shared
-    @State private var selectedID: String?
-
-    private var ids: [String] { manager.loadedPlugins.map(\.pluginIdentifier) }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Toggle("Show Control Center in the notch", isOn: $controlCenterEnabled)
-                    .help("Configured shortcuts still work when the Control Center is hidden.")
-                Spacer()
-                Button {
-                    NotificationCenter.default.post(name: .openPluginStore, object: nil)
-                } label: {
-                    Label("Plugin Store", systemImage: "bag")
-                }
-            }
-            .padding(14)
-            Divider()
-
-            if ids.isEmpty {
-                ContentUnavailableView("No plugins installed", systemImage: "puzzlepiece.extension",
-                                       description: Text("Browse the Plugin Store to add plugins to your notch."))
-            } else {
-                HStack(spacing: 0) {
-                    List(selection: $selectedID) {
-                        Section("Installed Plugins") {
-                            ForEach(manager.loadedPlugins, id: \.pluginIdentifier) { plugin in
-                                HStack(spacing: 8) {
-                                    Image(systemName: plugin.controlCenterIcon.isEmpty ? "puzzlepiece.extension" : plugin.controlCenterIcon)
-                                        .frame(width: 18)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(plugin.pluginName).lineLimit(1)
-                                        if let key = shortcuts.key(for: plugin.pluginIdentifier) {
-                                            Text(key.label).font(.caption2.monospaced()).foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }
-                                .padding(.vertical, 3)
-                                .tag(plugin.pluginIdentifier)
-                            }
-                        }
-                    }
-                    .listStyle(.sidebar)
-                    .frame(width: 158)
-                    Divider()
-                    if let plugin = manager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) {
-                        InstalledPluginDetail(plugin: plugin).id(plugin.pluginIdentifier)
-                    }
-                }
-            }
-
-            if !manager.loadErrors.isEmpty {
-                Divider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(manager.loadErrors.enumerated()), id: \.offset) { _, error in
-                            Label(error, systemImage: "exclamationmark.circle").font(.caption)
-                        }
-                    }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                }.frame(maxHeight: 65)
-            }
-        }
-        .navigationTitle("Control Center")
-        .onChange(of: ids, initial: true) { _, ids in
-            if !ids.contains(selectedID ?? "") { selectedID = ids.first }
-        }
-    }
-}
-
-private struct InstalledPluginDetail: View {
+/// The settings of one plugin
+struct InstalledPluginDetail: View {
     let plugin: NotcholinoPlugin
     @ObservedObject private var manager = PluginManager.shared
     @ObservedObject private var shortcuts = PluginShortcuts.shared
@@ -109,7 +37,7 @@ private struct InstalledPluginDetail: View {
             }
             Section("Plugin settings") {
                 if plugin.controlCenterHidden != true {
-                    Toggle("Show button in Control Center", isOn: Binding(
+                    Toggle("Show its button in the notch", isOn: Binding(
                         get: { !manager.hiddenButtons.contains(id) },
                         set: { manager.setButtonVisible($0, for: id) }
                     ))

@@ -1,5 +1,9 @@
 # Nudge
 
+## [0.2.1-beta] - 2026-12-23
+
+- The instructions match the new notch, where one click starts it.
+
 ## [0.2.0-beta] - 2026-12-23
 
 - Posture is noticed much sooner: a little lower, a little closer and a little tilted now add up. Choose how strict it is in the settings.

@@ -10,9 +10,21 @@ struct NotcholinoApp: App {
             ContentView()
         }
 
-        MenuBarExtra("Notcholino", systemImage: "capsule.portrait.fill") {
+        MenuBarExtra {
             MenuBarContent()
+        } label: {
+            MenuBarIcon()
         }
+    }
+}
+
+/// The menu bar item is there for as long as the app runs, so it is what opens Settings for the notch, whose window is not a scene
+private struct MenuBarIcon: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Image(systemName: "capsule.portrait.fill")
+            .accessibilityLabel("Notcholino")
+            .onAppear { SettingsRouter.shared.showWindow = { DockPresence.showSettings(openWindow) } }
     }
 }
 
@@ -242,7 +254,7 @@ final class PluginManager: ObservableObject {
     @Published private(set) var extensionText: ExtensionText?
     private var sideTimer: Timer?
 
-    /// The plugins that have a Control Center button (a plugin can be only popups and side icons)
+    /// The plugins that have a button on the notch's first page (a plugin can be only popups and side icons)
     var buttonPlugins: [NotcholinoPlugin] {
         loadedPlugins.filter { $0.controlCenterHidden != true && !hiddenButtons.contains($0.pluginIdentifier) }
     }
@@ -290,7 +302,7 @@ final class PluginManager: ObservableObject {
             .map(\.element)
     }
 
-    /// Moves a button one place up (-1) or down (1) in the Control Center
+    /// Moves a button one place earlier (-1) or later (1)
     func move(identifier: String, by offset: Int) {
         let visible = buttonPlugins
         guard let position = visible.firstIndex(where: { $0.pluginIdentifier == identifier }),
@@ -299,6 +311,14 @@ final class PluginManager: ObservableObject {
               let j = loadedPlugins.firstIndex(where: { $0.pluginIdentifier == visible[position + offset].pluginIdentifier })
         else { return }
         loadedPlugins.swapAt(i, j)
+        UserDefaults.standard.set(loadedPlugins.map(\.pluginIdentifier), forKey: Self.orderKey)
+    }
+
+    /// Puts a button where another one is (dragged there in Settings)
+    func move(identifier: String, to target: String) {
+        guard let from = loadedPlugins.firstIndex(where: { $0.pluginIdentifier == identifier }),
+              let to = loadedPlugins.firstIndex(where: { $0.pluginIdentifier == target }), from != to else { return }
+        loadedPlugins.insert(loadedPlugins.remove(at: from), at: to)
         UserDefaults.standard.set(loadedPlugins.map(\.pluginIdentifier), forKey: Self.orderKey)
     }
 

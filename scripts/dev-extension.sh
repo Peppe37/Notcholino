@@ -40,4 +40,4 @@ if [ -d "$dest/$name.bundle" ]; then
 fi
 cp -R "$out" "$dest/$name.bundle"
 echo "Installed $dest/$name.bundle"
-echo "Turn on developer mode in Settings → Plugin Store → Extensions, then quit and reopen Notcholino."
+echo "Turn on developer mode in Settings → Add functions → For developers, then quit and reopen Notcholino."
