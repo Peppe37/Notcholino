@@ -47,7 +47,7 @@
 
 - **Plugins, with a store.** The first page of the notch holds buttons made by plugins, each started by one click: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (17 today). Install them in one click from **Settings → Your notch**, and [write your own in ten minutes](plugins/GUIDE.md).
 - **Pages of its own for bigger things.** An [extension](extensions/GUIDE.md) is a whole page in the notch, with its own settings: sticky notes, window snapping, a Kanban board, an assistant.
-- **Light.** About 46 MB of memory and 0.06 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
+- **Light.** About 52 MB of memory and 0.16 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
 - **Made for the notch, not on top of it.** Hover to open, swipe between pages, drag a file in to keep it on the Shelf, and see device connections and Do Not Disturb without opening anything.
 - **Permissions that stay.** Every release is signed with the same certificate, so macOS doesn't ask for Calendar, Accessibility and the rest again after an update.
 
@@ -233,22 +233,22 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## Performance
 
-Notcholino is meant to stay out of your way. These figures were measured with version 0.11.0, with seven plugins installed (Hotter and BatLife read sensors every few seconds), on a MacBook Pro with an Apple M5 and macOS 26.6, with a Release build, averaged over 30 seconds per scenario, with the mouse still. The first two scenarios have no music player open.
+Notcholino is meant to stay out of your way. These figures were measured with version 1.6.0, with twelve plugins installed (Hotter and BatLife read sensors every few seconds), on a MacBook Pro with an Apple M5 and macOS 26.6, with a Release build, averaged over 15 seconds per scenario, with the mouse still. The first two scenarios have no music player open.
 
 | | Idle (notch closed) | Open (hovering) |
 | --- | --- | --- |
-| **Memory** (physical footprint) | 46 MB | 47 MB |
-| **CPU** | 0.06 % | 0.05 % |
-| **Energy impact** (Activity Monitor scale) | 0.08 | 0.08 |
-| **Idle wakeups per second** | 0.7 | 0.6 |
-| **CPU, music playing** | 0.16 % | 0.36 % |
-| **Energy impact, music playing** | 0.22 | 0.42 |
+| **Memory** (physical footprint) | 52 MB | 58 MB |
+| **CPU** | 0.16 % | 0.18 % |
+| **Energy impact** (Activity Monitor scale) | 0.17 | 0.27 |
+| **Idle wakeups per second** | 0.6 | 1.7 |
+| **CPU, music playing** | 0.23 % | 0.97 % |
+| **Energy impact, music playing** | 0.33 | 1.13 |
 
 - **Moving the mouse** costs about 1 % of a core while you move it: macOS has to tell Notcholino about every movement so it knows when the pointer reaches the notch. Nothing runs while the mouse is still.
 - **Peak memory** is about 90 MB, only while the app starts.
-- **Disk**: the app is 3.8 MB, the DMG about 2 MB. The [Espresso](plugins/espresso) plugin is 120 KB (a 21 KB download). Nothing else is stored except the plugins you install.
+- **Disk**: the app is 12 MB, the DMG about 3 MB. The [Espresso](plugins/espresso) plugin is about 130 KB. Nothing else is stored except the plugins you install.
 - **Espresso** adds about 1.5 MB of memory while it is on and no measurable CPU or energy. It holds two power assertions so the Mac and its screen stay awake: the extra power comes from the screen staying on, not from the plugin.
-- **Music playing** is measured with a stand-in for the system Now Playing (so nothing plays on your Mac): it shows the cost of the notch and its waveform, not of reading a real player.
+- **Music playing** is measured with a stand-in for the system Now Playing (so nothing plays on your Mac): it shows the cost of the notch and its level, not of reading a real player.
 - **With a player open**, Notcholino reads Spotify or Music with a short AppleScript (about 28 ms of CPU each): every 3 seconds while playing, every 8 seconds while paused, plus right away when the player reports a change. With no player open it asks nothing.
 - **Any-app detection** runs one small helper process that is woken only when something changes: about 6 MB of memory and 0.00 % CPU. Turn it off in **Settings → Your notch → Music → Detect any app**.
 - **Temperature and GPU**: Notcholino only draws a small SwiftUI overlay, with no compute or Metal work of its own, and the thermal state stayed nominal. Per-process temperature and GPU time need root: run `sudo powermetrics --samplers cpu_power,gpu_power,thermal -i 1000 -n 10` to see them on your Mac.
