@@ -166,19 +166,28 @@ struct CalendarNotchView: View {
                 ZStack(alignment: .topLeading) {
                     Color.clear
                     ForEach(ribbon.items, id: \.index) { item in
-                        let event = events[item.index]
-                        Button { calMgr.openCalendar(at: event.startDate) } label: { Color.clear.contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                            .frame(width: max(item.lanes > 1 ? (item.end - item.start) * width : (rooms[item.index] ?? 0), (item.end - item.start) * width, 12),
-                                   height: item.lanes > 1 ? 18 : 56)
-                            .offset(x: item.start * width + 6, y: 32 + CGFloat(item.lane) * 18)
-                            .help("\(event.title ?? "Event"), \(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))")
-                            .accessibilityLabel("\(event.title ?? "Event"), \(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))")
+                        target(item, event: events[item.index], room: rooms[item.index] ?? 0, width: width)
                     }
                 }
             }
         }
         .frame(height: 104)
+    }
+
+    /// Where an event is clicked: its block and its name
+    private func target(_ item: DayRibbon.Item, event: EKEvent, room: Double, width: Double) -> some View {
+        let stacked = item.lanes > 1
+        let length: Double = (item.end - item.start) * width
+        let wide: Double = max(stacked ? length : max(room, length), 12)
+        let x: Double = item.start * width + 6
+        let y: Double = 32 + Double(item.lane) * 18
+        let label: String = "\(event.title ?? "Event"), \(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))"
+        return Button { calMgr.openCalendar(at: event.startDate) } label: { Color.clear.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .frame(width: wide, height: stacked ? 18 : 56)
+            .offset(x: x, y: y)
+            .help(label)
+            .accessibilityLabel(label)
     }
 
     private func block(_ item: DayRibbon.Item, room: Double?, title: String, width: Double) -> some View {
