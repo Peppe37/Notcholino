@@ -2,15 +2,32 @@
 import EventKit
 import SwiftUI
 
-/// The colors and sizes shared by the notch's pages and by its preview in Settings
+/// The sizes of the notch's pages, which are all as wide as each other. Its colors and typeface are in Level.swift, shared with plugins.
 enum NotchStyle {
-    static let ink = Color(white: 0.95)
-    static let secondary = Color(white: 0.71)
-    static let card = Color(white: 0.09)
-    static let raised = Color(white: 0.145)
-    static let onInk = Color(white: 0.07)
-    static let accent = Color(red: 0.486, green: 0.576, blue: 1)
-    static let gap: CGFloat = 8
+    static let ink = Level.ink
+    static let secondary = Level.secondary
+    static let card = Level.card
+    static let raised = Level.raised
+    static let onInk = Level.onInk
+    static let accent = Level.accent
+    static let gap: CGFloat = 10
+    static let margin: CGFloat = 20
+    /// What a page draws in: 720 by 208 points
+    static let pageWidth: CGFloat = 720
+    static let pageHeight: CGFloat = 208
+    /// With the margins and the curves of the notch's sides
+    static let notchWidth: CGFloat = pageWidth + (margin + 12) * 2
+    static let fullHeight: CGFloat = 8 + pageHeight + margin
+}
+
+extension View {
+    /// Where a page sits under the icons
+    func pageMargins() -> some View {
+        frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            .padding(.horizontal, 12 + NotchStyle.margin)
+            .padding(.bottom, NotchStyle.margin)
+    }
 }
 
 /// The first page of the notch: what is playing, what comes next, and every function, each started by one click
@@ -28,8 +45,7 @@ struct HomeNotchView: View {
     // MARK: Size (the notch needs it before the page is drawn)
 
     static let cardHeight: CGFloat = 104
-    static let tileHeight: CGFloat = 76
-    static let margin: CGFloat = 16
+    static let tileHeight: CGFloat = 84
 
     static func columns(for count: Int) -> Int { min(6, max(4, count)) }
 
@@ -43,7 +59,7 @@ struct HomeNotchView: View {
 
     static func height(cards: Bool, tiles: Int?) -> CGFloat {
         let parts = [cards ? cardHeight : nil, tiles.map(tilesHeight)].compactMap { $0 }
-        return 8 + parts.reduce(0, +) + NotchStyle.gap * CGFloat(max(parts.count - 1, 0)) + margin
+        return 8 + parts.reduce(0, +) + NotchStyle.gap * CGFloat(max(parts.count - 1, 0)) + NotchStyle.margin
     }
 
     var body: some View {
@@ -54,7 +70,7 @@ struct HomeNotchView: View {
                     HStack(spacing: NotchStyle.gap) {
                         if showsMusic {
                             MusicCard(music: music) { openPage(.music) }
-                                .frame(width: both ? (geo.size.width - NotchStyle.gap) * 0.55 : geo.size.width)
+                                .frame(width: both ? (geo.size.width - NotchStyle.gap) * 0.563 : geo.size.width)
                         }
                         if showsCalendar { NextEventCard { openPage(.calendar) } }
                     }
@@ -63,9 +79,7 @@ struct HomeNotchView: View {
             }
             if showsTiles { tiles }
         }
-        .padding(.top, 8)
-        .padding(.horizontal, 12 + Self.margin)
-        .padding(.bottom, Self.margin)
+        .pageMargins()
     }
 
     @ViewBuilder private var tiles: some View {
@@ -73,10 +87,10 @@ struct HomeNotchView: View {
         if list.isEmpty {
             Button { SettingsRouter.shared.open(.add) } label: {
                 Label("Add functions", systemImage: "plus")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Level.font(14, .semibold))
                     .foregroundStyle(NotchStyle.ink)
                     .frame(maxWidth: .infinity).frame(height: 44)
-                    .background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
@@ -105,7 +119,8 @@ struct HomeNotchView: View {
 
 // MARK: - One function
 
-/// A click starts or stops it. Its options are behind the small button in the corner; a function with nothing to switch on opens them itself.
+/// A click starts or stops it, and its glass fills. Its options are behind the small button that shows under the pointer; a function
+/// with nothing to switch on opens them itself.
 private struct FunctionTile: View {
     let plugin: NotcholinoPlugin
     let start: () -> Void
@@ -115,64 +130,66 @@ private struct FunctionTile: View {
     var body: some View {
         let look = FunctionLook(plugin)
         let hasOptions = look.quick != nil && !plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped))
-        let ink = look.filled ? NotchStyle.onInk : NotchStyle.ink
-        let quiet = look.filled ? Color(white: 0.29) : NotchStyle.secondary
         Button(action: start) {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: look.icon).font(.system(size: 16, weight: .medium)).frame(height: 20)
-                Spacer(minLength: 4)
-                Text(plugin.pluginName).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text(look.status).font(.system(size: 11)).monospacedDigit().lineLimit(1).foregroundStyle(quiet)
+            Glass(level: look.level, moving: look.moving, wave: 3, length: 60, empty: hovered ? NotchStyle.raised : NotchStyle.card) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Image(systemName: look.icon).symbolRenderingMode(.monochrome).font(.system(size: 16, weight: .medium)).frame(height: 20)
+                    Spacer(minLength: 0)
+                    Text(plugin.pluginName).font(Level.font(14, .semibold)).lineLimit(1)
+                    Text(look.status).font(Level.font(12)).lineLimit(1).minimumScaleFactor(0.85)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: HomeNotchView.tileHeight)
             }
-            .foregroundStyle(ink)
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: HomeNotchView.tileHeight)
-            .background(look.filled ? NotchStyle.ink : (hovered ? Color(white: 0.2) : NotchStyle.raised),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .help(look.status)
         .accessibilityLabel(plugin.pluginName)
         .accessibilityValue(look.status)
-        .accessibilityAddTraits(look.filled ? .isSelected : [])
+        .accessibilityAddTraits(look.running ? .isSelected : [])
         .overlay(alignment: .topTrailing) {
             if hasOptions {
                 Button(action: options) {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(quiet)
-                        .frame(width: 30, height: 30)
+                        // The surface may be above or below it
+                        .foregroundStyle(look.level > 0.8 ? Level.onAccent : NotchStyle.ink)
+                        .frame(width: 36, height: 34)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
+                .opacity(hovered ? 1 : 0)
                 .help("\(plugin.pluginName) options")
                 .accessibilityLabel("\(plugin.pluginName) options")
             }
         }
         .onHover { hovered = $0 }
         .contextMenu { Button("Options", action: options) }
-        .animation(.easeOut(duration: 0.15), value: look.filled)
         .animation(.easeOut(duration: 0.12), value: hovered)
     }
 }
 
-/// How a function presents itself: its icon, the line under its name, and whether it is lit
+/// How a function presents itself: its icon, the line under its name, and how full its glass is
 struct FunctionLook {
     let icon: String
     let status: String
-    let filled: Bool
+    let reading: String
+    let running: Bool
+    let level: Double
+    let moving: Bool
     let quick: PluginShortcutAction?
 
     init(_ plugin: NotcholinoPlugin) {
         let icon = plugin.controlCenterIcon
         self.icon = NSImage(systemSymbolName: icon, accessibilityDescription: nil) == nil ? "puzzlepiece.extension" : icon
         quick = PluginShortcutAction.quick(for: plugin)
-        let reading = plugin.controlCenterLabel ?? ""
+        reading = plugin.controlCenterLabel ?? ""
         // A reading (a temperature, a charge) is always "active": it is a number to look at, not something that is on
-        filled = plugin.isActive && reading.isEmpty
-        status = PluginPreferences.status(reading: reading, text: plugin.statusText, active: plugin.isActive, idle: quick?.idle)
+        running = plugin.isActive && reading.isEmpty
+        level = PluginPreferences.level(own: plugin.controlCenterLevel, reading: reading, active: plugin.isActive)
+        moving = level < 1 && (plugin.controlCenterLevelMoves ?? plugin.isActive)
+        status = PluginPreferences.status(reading: reading, text: plugin.statusText, active: plugin.isActive, idle: quick?.idle ?? (plugin.pluginIdentifier == "mirror" ? "Look" : nil))
     }
 }
 
@@ -189,88 +206,58 @@ struct PressStyle: ButtonStyle {
 
 // MARK: - Music
 
+/// The song fills the card with the color of its cover
 private struct MusicCard: View {
     @ObservedObject var music: MusicManager
     let open: () -> Void
     @ObservedObject private var permissions = PermissionsManager.shared
 
-    private var hasTrack: Bool { music.activePlayer != "None" && !music.trackName.isEmpty }
-
     var body: some View {
-        HStack(spacing: 14) {
-            Button(action: open) {
-                ZStack {
-                    NotchStyle.raised
-                    if hasTrack, let art = music.albumArt {
-                        Image(nsImage: art).resizable().scaledToFill()
-                    } else {
-                        Image(systemName: "music.note").font(.system(size: 22)).foregroundStyle(NotchStyle.secondary)
-                    }
-                }
-                .frame(width: 80, height: 80)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-            .buttonStyle(PressStyle())
-            .help("Open the player")
-            .accessibilityLabel("Open the player")
-
-            VStack(alignment: .leading, spacing: 4) {
-                if !hasTrack, let blocked = permissions.blockedPlayer {
-                    title("\(blocked.name) needs permission")
-                    AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
-                        permissions.requestAutomation(bundleID: blocked.bundleID)
+        let look = music.songColor
+        Glass(level: music.level, edge: .leading, moving: music.isPlaying, color: look.fill, onColor: look.on) {
+            HStack(spacing: 14) {
+                CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 80, radius: 10)
+                if !music.hasTrack, let blocked = permissions.blockedPlayer {
+                    VStack(alignment: .leading, spacing: 6) {
+                        title("\(blocked.name) needs permission")
+                        AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
+                            permissions.requestAutomation(bundleID: blocked.bundleID)
+                        }
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 1) {
-                        title(hasTrack ? music.trackName : "Nothing playing")
-                        Text(hasTrack ? music.artistName : "Open Spotify or Music")
-                            .font(.system(size: 12)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
+                        title(music.hasTrack ? music.trackName : "Nothing playing")
+                        Text(music.hasTrack ? music.artistName : "Open Spotify or Music").font(Level.font(14)).lineLimit(1)
                     }
-                    if hasTrack { controls }
+                }
+                Spacer(minLength: 0)
+                if music.hasTrack {
+                    Button { music.playPause() } label: {
+                        Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 20, weight: .semibold))
+                            .contentTransition(.symbolEffect(.replace))
+                            .frame(width: 48, height: 80)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
                 }
             }
-            Spacer(minLength: 0)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .padding(12)
-        .frame(maxHeight: .infinity)
-        .background(NotchStyle.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onTapGesture(perform: open)
+        .help("Open the player")
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Open the player", open)
     }
 
-    private func title(_ text: String) -> some View {
-        Text(text).font(.system(size: 14, weight: .semibold)).foregroundStyle(NotchStyle.ink).lineLimit(1)
-    }
-
-    private var controls: some View {
-        HStack(spacing: 4) {
-            side("backward.fill", "Previous") { music.previousTrack() }
-            Button { music.playPause() } label: {
-                Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(NotchStyle.onInk)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 36, height: 36)
-                    .background(NotchStyle.ink, in: Circle())
-                    .contentShape(Circle())
-            }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
-            side("forward.fill", "Next") { music.nextTrack() }
-        }
-        .padding(.leading, -8)
-    }
-
-    private func side(_ icon: String, _ name: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(NotchStyle.ink)
-                .frame(width: 36, height: 36).contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel(name)
-    }
+    private func title(_ text: String) -> some View { Text(text).font(Level.font(18, .semibold)).lineLimit(1) }
 }
 
 // MARK: - What comes next
 
+/// The day fills up to now
 private struct NextEventCard: View {
     let open: () -> Void
     @EnvironmentObject private var calendar: CalendarManager
@@ -278,70 +265,61 @@ private struct NextEventCard: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 20)) { context in
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                    Spacer()
-                    Image(systemName: "calendar").font(.system(size: 13)).accessibilityHidden(true)
+            let now = context.date
+            let hour = now.timeIntervalSince(Calendar.current.startOfDay(for: now)) / 3600
+            Glass(level: calendar.hasAccess ? DayRibbon(events: []).level(at: hour) : 0, edge: .leading, color: Level.calm, onColor: Level.ink) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(now, format: .dateTime.weekday(.abbreviated).day()).font(Level.font(14))
+                    Spacer(minLength: 0)
+                    content(now: now)
                 }
-                .font(.system(size: 12))
-                .foregroundStyle(NotchStyle.secondary)
-                Spacer(minLength: 0)
-                content(now: context.date)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(NotchStyle.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(Rectangle())
             .onTapGesture(perform: open)
+            .help("Open the day")
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "Open the day", open)
         }
     }
 
     @ViewBuilder private func content(now: Date) -> some View {
         if !calendar.hasAccess {
-            title("Calendar access needed")
-            AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Authorize") { permissions.requestCalendar() }
-                .padding(.top, 6)
+            HStack {
+                title("Your next event")
+                Spacer(minLength: 8)
+                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow") { permissions.requestCalendar() }
+            }
         } else {
             let left = calendar.todayEvents.filter { !$0.isAllDay && $0.endDate > now }
             let reminders = calendar.showsReminders && calendar.hasRemindersAccess ? calendar.todayReminders : []
             if let next = left.first {
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 0) {
                         title(next.title ?? "Event")
-                        Text(Self.when(start: next.startDate, end: next.endDate, now: now, clock: calendar.formatTime))
-                            .font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(NotchStyle.accent).lineLimit(1)
+                        line(Self.when(start: next.startDate, end: next.endDate, now: now, clock: calendar.formatTime))
                     }
                     Spacer(minLength: 0)
                     if let meeting = MeetingLink.find(in: next), next.startDate.timeIntervalSince(now) < 10 * 60 {
-                        AuthorizeButton(title: "Join") { NSWorkspace.shared.open(meeting.url) }
+                        Button("Join") { NSWorkspace.shared.open(meeting.url) }
+                            .buttonStyle(LevelButtonStyle(.accent, height: 32))
+                            .fixedSize()
                             .help("Join the \(meeting.service) meeting")
                     }
                 }
-                Spacer(minLength: 0)
-                line(left.count > 1 ? "Then \(left[1].title ?? "event") at \(calendar.formatTime(left[1].startDate))"
-                     : (reminders.isEmpty ? "Nothing after that" : Self.count(reminders.count)))
             } else if let first = reminders.first {
                 title(first.title ?? "Reminder")
-                line(calendar.dueTime(of: first).map { "Due at \($0)" } ?? (calendar.isOverdue(first) ? "Overdue" : "Due today"))
-                Spacer(minLength: 0)
-                line(reminders.count > 1 ? "\(Self.count(reminders.count - 1)) more" : "No more events today")
+                line((calendar.dueTime(of: first).map { "Due at \($0)" } ?? (calendar.isOverdue(first) ? "Overdue" : "Due today"))
+                     + (reminders.count > 1 ? ", and \(reminders.count - 1) more" : ""))
             } else {
-                title(calendar.todayEvents.first(where: \.isAllDay)?.title ?? "No more events today")
+                title(calendar.todayEvents.first(where: \.isAllDay)?.title ?? "No more events")
                 line("The rest of the day is free")
             }
         }
     }
 
-    private static func count(_ n: Int) -> String { "\(n) reminder\(n == 1 ? "" : "s")" }
-
-    private func title(_ text: String) -> some View {
-        Text(text).font(.system(size: 14, weight: .semibold)).foregroundStyle(NotchStyle.ink).lineLimit(1)
-    }
-
-    private func line(_ text: String) -> some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(NotchStyle.secondary).lineLimit(1)
-    }
+    private func title(_ text: String) -> some View { Text(text).font(Level.font(18, .semibold)).lineLimit(1) }
+    private func line(_ text: String) -> some View { Text(text).font(Level.font(14)).lineLimit(1) }
 
     /// "11:00, in 18 minutes", or "Now, until 12:00"
     static func when(start: Date, end: Date, now: Date, clock: (Date) -> String) -> String {

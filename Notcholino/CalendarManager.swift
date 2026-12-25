@@ -217,6 +217,17 @@ final class CalendarManager: ObservableObject {
         }
     }
     
+    /// The events of any day, in the calendars ticked in Settings: all-day first, then by start time
+    func events(on day: Date) -> [EKEvent] {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: day)
+        let calendars = store.calendars(for: .event).filter { selectedCalendarIDs.contains($0.calendarIdentifier) }
+        guard hasAccess, !calendars.isEmpty, let end = cal.date(byAdding: .day, value: 1, to: start) else { return [] }
+        return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars)).sorted {
+            $0.isAllDay != $1.isAllDay ? $0.isAllDay : $0.startDate < $1.startDate
+        }
+    }
+
     func formatTime(_ date: Date) -> String {
         let f = DateFormatter()
         f.timeStyle = .short

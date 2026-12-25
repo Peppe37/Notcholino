@@ -62,6 +62,8 @@ More things a plugin can do:
 - **A popup under the closed notch.** Keep the function from `setPopupHandler(_:)` and call it with `["title": "...", "subtitle": "...", "icon": "bolt.fill", "color": "#30D158", "seconds": 3]`. ([Picker](picker), [Reader](reader))
 - **An icon beside the notch.** `notchSideIcon` and `notchSideIconColor`, read about once a second. ([Watcher](watcher))
 - **A view of your own.** `makePanelView()` returns an `NSView` drawn above the options, 352 points wide and `panelHeight` tall (up to 200), for what the menu cannot describe. Stop your work when the view leaves its window. Needs `minAppVersion` 1.2.0. ([Mirror](mirror))
+- **How full it is.** `controlCenterLevel` (0 to 1) fills the button like a glass: time that drains, a goal that fills up. Below zero, the default, there is no level of its own: a label such as `82%` gives one by itself, otherwise the button is full while the plugin is on. `controlCenterLevelMoves` says whether the surface ripples; return `false` on pause. From Notcholino 1.6.0. ([Tomato](tomato))
+- **A page of your own.** `makePageView()` returns an `NSView` that takes the whole page, 720 × 208 points. [Level.swift](../Shared/Level.swift) has what the app itself is drawn with: colors, typeface, buttons, the `Glass`, and `LevelHost` to host a SwiftUI view. Older apps ignore it and show `menuItems()`, so keep those complete. From Notcholino 1.6.0. ([Espresso](espresso), [Clippy](clippy))
 - **No button at all.** `controlCenterHidden` returns `true`, for a plugin that only uses popups and icons.
 - **Clean up.** `pluginWillUnload()` is called when the plugin is removed: stop timers and release what you hold.
 

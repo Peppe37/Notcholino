@@ -82,14 +82,14 @@ struct NotchExtensionView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(popup.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(Level.font(13, .semibold))
+                        .foregroundStyle(Level.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if let subtitle = popup.subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.6))
+                            .font(Level.font(12))
+                            .foregroundStyle(Level.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -100,7 +100,7 @@ struct NotchExtensionView: View {
             .padding(.bottom, 4)
         case .text(let text, let color):
             Text(text)
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .font(Level.font(13, .semibold))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

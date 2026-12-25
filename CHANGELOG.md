@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
+### Added
+- **The level**: everything in the notch is a glass that fills. The song fills its card in the color of the cover, a timer fills or drains its button, the day fills up to now.
+- The page of a song is the song: drag anywhere on it to move.
+- The calendar shows the day as a ribbon of hours, with your next event in large and a button to join its call. Click a day of the week to see it.
+- The closed notch shows a thin line along its edge, as long as what is left of the song or of the timer, with the time beside it.
+- Plugins can say how full their button is and draw their whole page (`controlCenterLevel`, `makePageView`). Plugins that do neither get the new look by themselves.
+- A new icon, and a typeface of its own: Bricolage Grotesque.
+
+### Changed
+- Every page of the notch has the same size, so it no longer grows and shrinks as you move around.
+
+### Removed
+- The month grid of the calendar, the animated waveform and the settings of both.
+
 ## [1.5.1] - 2026-12-23
 
 ### Changed

@@ -33,8 +33,8 @@
 </p>
 
 <p align="center">
-  <a href="https://notcholino.giulapi.dev/assets/notcholino-demo.mp4"><img src="docs/assets/notcholino-demo.gif" alt="Notcholino demo: music, plugins, a timer that grows out of the notch, and the Shelf" width="640"></a><br>
-  <sub>Click for the full 50-second video</sub>
+  <a href="https://notcholino.giulapi.dev"><img src="docs/assets/shots/control-center.png" alt="The first page of the notch: a song, the next event, and the functions as glasses that fill" width="720"></a><br>
+  <sub>Try it on <a href="https://notcholino.giulapi.dev">the website</a>: the notch there works</sub>
 </p>
 
 ---
@@ -47,7 +47,7 @@
 
 - **Plugins, with a store.** The first page of the notch holds buttons made by plugins, each started by one click: temperature, battery, a Pomodoro timer, clipboard history, a color picker, copy text from the screen, microphone and camera alerts and more (17 today). Install them in one click from **Settings → Your notch**, and [write your own in ten minutes](plugins/GUIDE.md).
 - **Pages of its own for bigger things.** An [extension](extensions/GUIDE.md) is a whole page in the notch, with its own settings: sticky notes, window snapping, a Kanban board, an assistant.
-- **Light.** About 46 MB of memory and 0.06 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
+- **Light.** About 52 MB of memory and 0.16 % of one CPU core when idle, [measured and repeatable](#performance). No accounts, no analytics, no telemetry.
 - **Made for the notch, not on top of it.** Hover to open, swipe between pages, drag a file in to keep it on the Shelf, and see device connections and Do Not Disturb without opening anything.
 - **Permissions that stay.** Every release is signed with the same certificate, so macOS doesn't ask for Calendar, Accessibility and the rest again after an update.
 
@@ -58,15 +58,15 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 ## Features
 
 - **Dynamic notch**: a native overlay that blends with the hardware notch and expands when you move the pointer to it. Works on the main display or on all displays.
-- **Now Playing**: control Spotify and Apple Music from the notch. Album art, scrubbable progress bar, seek, shuffle and repeat, an animated waveform, and colors extracted from the artwork. Click the song to bring the player to the front. A paused song stays on screen, and the controls always go to the player you see when both are open.
+- **Now Playing**: control Spotify and Apple Music from the notch. The page is the song: it fills in the color of the cover as it plays, and you drag anywhere to move. Shuffle and repeat too. Click the song to bring the player to the front. A paused song stays on screen, and the controls always go to the player you see when both are open.
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
-- **Compact music mode**: while music plays, the collapsed notch shows the album art and a live waveform.
+- **The level**: while music plays or a timer runs, the closed notch shows the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Calendar and Reminders**: today's date, the next event with its calendar color and location, a month view, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
+- **Calendar and Reminders**: your next event, the week, the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
 - **Do Not Disturb**: a moon beside the closed notch while a Focus is on.
-- **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel, green from ten minutes before the start.
+- **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel.
 - **Permission buttons**: wherever something needs a permission (Calendar, Reminders, controlling Spotify or Music, Accessibility, Bluetooth, Focus status, your Spotify account), the notch shows an **Authorize** button, and **Settings → General → Permissions** lists them all.
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
 - **Notchy** (an extension you add from Settings, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
@@ -75,21 +75,20 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Crew** (an extension): what your AI agents are doing, all in one place. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work; your own scripts can join with one line.
 - **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
 - **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
-- **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
+- **Light settings**: a window where you arrange your notch by dragging, plus launch at login.
 - **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
 - **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots
 
-*From the interactive preview on [the website](https://notcholino.giulapi.dev/), with made-up data.*
+*Made-up data.*
 
 <p align="center">
-  <img src="docs/assets/shots/hotter.png" alt="Hotter: temperature graph" width="420">
+  <img src="docs/assets/shots/song.png" alt="A song filling its page in the color of the cover" width="640">
 </p>
 <p align="center">
-  <img src="docs/assets/shots/control-center.png" alt="The Control Center panel with seven plugin buttons" width="640">
+  <img src="docs/assets/shots/espresso.png" alt="Espresso: drag the surface to choose how long the Mac stays awake" width="640">
 </p>
-
 
 ## Install
 
@@ -234,22 +233,22 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## Performance
 
-Notcholino is meant to stay out of your way. These figures were measured with version 0.11.0, with seven plugins installed (Hotter and BatLife read sensors every few seconds), on a MacBook Pro with an Apple M5 and macOS 26.6, with a Release build, averaged over 30 seconds per scenario, with the mouse still. The first two scenarios have no music player open.
+Notcholino is meant to stay out of your way. These figures were measured with version 1.6.0, with twelve plugins installed (Hotter and BatLife read sensors every few seconds), on a MacBook Pro with an Apple M5 and macOS 26.6, with a Release build, averaged over 15 seconds per scenario, with the mouse still. The first two scenarios have no music player open.
 
 | | Idle (notch closed) | Open (hovering) |
 | --- | --- | --- |
-| **Memory** (physical footprint) | 46 MB | 47 MB |
-| **CPU** | 0.06 % | 0.05 % |
-| **Energy impact** (Activity Monitor scale) | 0.08 | 0.08 |
-| **Idle wakeups per second** | 0.7 | 0.6 |
-| **CPU, music playing** | 0.16 % | 0.36 % |
-| **Energy impact, music playing** | 0.22 | 0.42 |
+| **Memory** (physical footprint) | 52 MB | 58 MB |
+| **CPU** | 0.16 % | 0.18 % |
+| **Energy impact** (Activity Monitor scale) | 0.17 | 0.27 |
+| **Idle wakeups per second** | 0.6 | 1.7 |
+| **CPU, music playing** | 0.23 % | 0.97 % |
+| **Energy impact, music playing** | 0.33 | 1.13 |
 
 - **Moving the mouse** costs about 1 % of a core while you move it: macOS has to tell Notcholino about every movement so it knows when the pointer reaches the notch. Nothing runs while the mouse is still.
 - **Peak memory** is about 90 MB, only while the app starts.
-- **Disk**: the app is 3.8 MB, the DMG about 2 MB. The [Espresso](plugins/espresso) plugin is 120 KB (a 21 KB download). Nothing else is stored except the plugins you install.
+- **Disk**: the app is 12 MB, the DMG about 3 MB. The [Espresso](plugins/espresso) plugin is about 130 KB. Nothing else is stored except the plugins you install.
 - **Espresso** adds about 1.5 MB of memory while it is on and no measurable CPU or energy. It holds two power assertions so the Mac and its screen stay awake: the extra power comes from the screen staying on, not from the plugin.
-- **Music playing** is measured with a stand-in for the system Now Playing (so nothing plays on your Mac): it shows the cost of the notch and its waveform, not of reading a real player.
+- **Music playing** is measured with a stand-in for the system Now Playing (so nothing plays on your Mac): it shows the cost of the notch and its level, not of reading a real player.
 - **With a player open**, Notcholino reads Spotify or Music with a short AppleScript (about 28 ms of CPU each): every 3 seconds while playing, every 8 seconds while paused, plus right away when the player reports a change. With no player open it asks nothing.
 - **Any-app detection** runs one small helper process that is woken only when something changes: about 6 MB of memory and 0.00 % CPU. Turn it off in **Settings → Your notch → Music → Detect any app**.
 - **Temperature and GPU**: Notcholino only draws a small SwiftUI overlay, with no compute or Metal work of its own, and the thermal state stayed nominal. Per-process temperature and GPU time need root: run `sudo powermetrics --samplers cpu_power,gpu_power,thermal -i 1000 -n 10` to see them on your Mac.
@@ -324,6 +323,8 @@ Plugins are versioned and released on their own, from tags named `<plugin>-v<ver
 ## Credits
 
 Reading the system "Now Playing" uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg and contributors (BSD-3-Clause), vendored in [`third_party`](third_party/mediaremote-adapter).
+
+The typeface is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) by Mathieu Triay (SIL Open Font License 1.1, in [`third_party`](third_party/bricolage-grotesque/OFL.txt)).
 
 ## License
 

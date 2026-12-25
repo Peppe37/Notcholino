@@ -239,7 +239,7 @@ private struct NotchPreview: View {
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 16)
-        .frame(maxWidth: 620)
+        .frame(maxWidth: 680)
         .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26, style: .continuous))
         .padding(.horizontal, 24).padding(.bottom, 28)
         .frame(maxWidth: .infinity)
@@ -252,7 +252,7 @@ private struct NotchPreview: View {
         HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 16)).foregroundStyle(NotchStyle.secondary)
                 .frame(width: 36, height: 36).background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            Text(name).font(.system(size: 13, weight: .semibold)).foregroundStyle(NotchStyle.ink)
+            Text(name).font(Level.font(15, .semibold)).foregroundStyle(NotchStyle.ink)
             Spacer(minLength: 0)
         }
         .padding(10)
@@ -263,12 +263,12 @@ private struct NotchPreview: View {
         let id = plugin.pluginIdentifier
         return VStack(alignment: .leading, spacing: 8) {
             Image(systemName: FunctionLook(plugin).icon).font(.system(size: 14)).frame(height: 18)
-            Text(plugin.pluginName).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            Text(plugin.pluginName).font(Level.font(13, .semibold)).lineLimit(1)
         }
         .foregroundStyle(NotchStyle.ink)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(NotchStyle.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(Rectangle())
         .onDrag { dragged = id; return NSItemProvider(object: id as NSString) }
         .onDrop(of: [.text], delegate: Reorder(id: id, dragged: $dragged))

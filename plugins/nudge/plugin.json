@@ -5,7 +5,7 @@
   "description": "Tells you when you bite your nails, touch your face or hair, or slouch. The camera picture never leaves your Mac.",
   "author": "Giuseppe",
   "icon": "hand.raised.fill",
-  "version": "0.2.1-beta",
+  "version": "0.3.0-beta",
   "apiVersion": 1,
   "minAppVersion": "1.2.0",
   "details": "Most of these habits happen without noticing. Click Nudge in the notch and it keeps an eye on you while you work: if your fingers stay at your mouth, on your face or in your hair, or if you sink into the chair, a small popup comes out of the notch with a soft sound. Choose what it should tell you about, how, and after how many seconds. It looks at about three small pictures a second with the Mac's own Vision, on your Mac: none is kept or sent. It cannot tell a hand on your face from one held in front of it, so eating or a phone call can set it off.",

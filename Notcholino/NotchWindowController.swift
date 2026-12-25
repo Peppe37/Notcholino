@@ -126,7 +126,7 @@ class NotchWindowController: NSWindowController {
     init(screen: NSScreen) {
         self.targetScreen = screen
 
-        let W: CGFloat = 800
+        let W: CGFloat = 860      // the open notch and its shadow
         let H: CGFloat = 460
 
         let panel = NotchPanel(
@@ -464,7 +464,6 @@ struct NotchContentView: View {
     @State private var dropTargeted = false
     /// Reverses the direction of the two-finger swipe (and of the mouse wheel)
     @AppStorage("invertScroll")         private var invertScroll = false
-    @AppStorage("calDisplayMode")       private var calDisplayMode = 0
     @ObservedObject private var pluginManager = PluginManager.shared
     @ObservedObject private var focusMonitor = FocusMonitor.shared
     private var focusOn: Bool { focusMonitor.isFocused }
@@ -553,8 +552,9 @@ struct NotchContentView: View {
 
     private var pillW: CGFloat {
         let base = baseW + CGFloat(tuningW) + flare * 2
-        let music: CGFloat = isPlayingCompact ? 130 : 0 // Extra width to clear wide MacBook Pro hardware notches
-        return base + music + iconWing * 2
+        // Room for the time on the right, and the same on the left so the notch stays centered
+        let time: CGFloat = live.map { $0.text.isEmpty ? 0 : (CGFloat($0.text.count) * 8 + 26) * 2 } ?? 0
+        return base + time + iconWing * 2
     }
 
     private var pillH: CGFloat { baseH + CGFloat(tuningH) }
@@ -562,24 +562,18 @@ struct NotchContentView: View {
     // Expanded size based on mode
     private var expandW: CGFloat {
         guard hoverExpands else { return isSystemHudActive ? 340 : 400 }
-        // The first page holds everything. The others are about one thing, and as wide as the icons above them need
-        if shownTab == .home { return Self.homeWidth }
-        return min(Self.homeWidth, max(420, NotchBar.width(left: barLeft.count, right: barRight.count, middle: barMiddle)))
+        // An extension that opened the notch for a moment (Snap) keeps it small. Every page is as wide as the others.
+        if forcedID != nil { return min(NotchStyle.notchWidth, max(420, NotchBar.width(left: barLeft.count, right: barRight.count, middle: barMiddle))) }
+        return NotchStyle.notchWidth
     }
-
-    private static let homeWidth: CGFloat = 700
 
     private var pageH: CGFloat {
         switch shownTab {
         case .home:
             return HomeNotchView.height(cards: nowPlayingEnabled || calendarEnabled,
                                         tiles: controlCenterEnabled ? pluginManager.buttonPlugins.count : nil)
-        case .music:    return 176
-        // The month grid can have six weeks: give it room so it doesn't touch the bottom edge
-        case .calendar: return calDisplayMode == 0 ? 218 : 196
-        // A plugin that draws its own panel (Mirror) says how tall it is; 62 is the plugin's title row and the margins around it
-        case .plugin where pluginManager.openPanelHeight > 0: return min(62 + pluginManager.openPanelHeight, 270)
-        default:        return 200
+        case .page where forcedID != nil: return 200
+        default: return NotchStyle.fullHeight
         }
     }
 
@@ -592,11 +586,25 @@ struct NotchContentView: View {
         return hoverExpands || isSystemHudActive
     }
 
+    /// Something is running: its time beside the closed notch, and its level along the bottom edge
+    private struct Live: Equatable { var text: String; var level: Double; var color: Color }
+    private var live: Live? {
+        guard !isExpanded, !isHidden else { return nil }
+        // A timer was started on purpose, so it comes before the song
+        if let ext = pluginManager.extensionText, let level = ext.level {
+            return Live(text: ext.text, level: level, color: Color(hex: ext.colorHex) ?? Level.accent)
+        }
+        guard isPlayingCompact else { return nil }
+        return Live(text: music.trackDuration > 0 ? music.formatTime(music.trackPosition) : "", level: music.level, color: music.songColor.fill)
+    }
+    /// How much of the line shows under the black
+    private let lineH: CGFloat = 5
+
     /// What grows under the closed notch (a popup, or a plugin's countdown), as part of the notch itself
     private var notchExtension: NotchExtension? {
         guard !isExpanded, !isHidden else { return nil }
         if let popup = popups.current { return .popup(popup) }
-        if let ext = pluginManager.extensionText { return .text(ext.text, Color(hex: ext.colorHex) ?? .white) }
+        if let ext = pluginManager.extensionText, ext.level == nil { return .text(ext.text, Color(hex: ext.colorHex) ?? .white) }
         return nil
     }
 
@@ -606,7 +614,7 @@ struct NotchContentView: View {
         // a long text shrinks and is cut to fit, the notch never widens for it
         return pillW
     }
-    private var curH: CGFloat { isExpanded ? expandH : pillH + (notchExtension?.height ?? 0) }
+    private var curH: CGFloat { isExpanded ? expandH : pillH + (live == nil ? 0 : lineH) + (notchExtension?.height ?? 0) }
 
     var body: some View {
         notchBody
@@ -672,10 +680,10 @@ struct NotchContentView: View {
                         }
                         .frame(width: expandW, height: expandH)
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.14))))
-                    } else if isPlayingCompact || notchExtension != nil {
+                    } else if live != nil || notchExtension != nil {
                         VStack(spacing: 0) {
-                            if isPlayingCompact {
-                                compactMusicContent.frame(width: pillW, height: pillH)
+                            if let live {
+                                liveContent(live).frame(width: pillW, height: pillH + lineH)
                             } else {
                                 Color.clear.frame(height: pillH)
                             }
@@ -732,7 +740,7 @@ struct NotchContentView: View {
             .animation(.spring(response: 0.38, dampingFraction: 0.74), value: curH)
             .animation(.spring(response: 0.38, dampingFraction: 0.74), value: curW)
             .animation(.spring(response: 0.3,  dampingFraction: 0.8),  value: sysEvt.currentMode)
-            .animation(.spring(response: 0.3,  dampingFraction: 0.8),  value: isPlayingCompact)
+            .animation(.spring(response: 0.3,  dampingFraction: 0.8),  value: live == nil)
             .onAppear { publishLayout() }
             .onChange(of: isHovering) { _, hovering in
                 if !hovering {
@@ -749,8 +757,8 @@ struct NotchContentView: View {
             .onChange(of: music.isPlaying) { playing in extensionManager.musicPlaying = playing; publishLayout() }
             .onChange(of: shownTab) { _ in publishLayout() }
             .onChange(of: notchExtension) { _ in publishLayout() }
+            .onChange(of: pillW) { _ in publishLayout() }
             .onChange(of: isHidden) { _ in publishLayout() }
-            .onChange(of: pluginManager.openPanelHeight) { _ in publishLayout() }
             .onChange(of: expandH) { _ in publishLayout() }
             .onChange(of: expandW) { _ in publishLayout() }
             .onReceive(NotificationCenter.default.publisher(for: .notchTyping)) { notif in
@@ -833,7 +841,7 @@ struct NotchContentView: View {
         case .home:
             HomeNotchView(music: music, showsMusic: nowPlayingEnabled, showsCalendar: calendarEnabled, showsTiles: controlCenterEnabled,
                           openPage: select) { id in withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { openOptions(id) } }
-        case .plugin:        PluginOptionsView(request: pluginRequest, closing: closing) { select(.home) }
+        case .plugin:        PluginOptionsView(request: pluginRequest, closing: closing)
         case .shelf:         ShelfNotchView(dropTargeted: dropTargeted)
         case .music:         NowPlayingNotchView(music: music)
         case .calendar:      CalendarNotchView()
@@ -964,32 +972,29 @@ struct NotchContentView: View {
     /// screen, as long as the pointer is on the notch and the pages are showing above it: before, the bar switched all of that off.
     private var tabsNavigable: Bool { isMusicMode || hoverExpands }
 
-    // MARK: - Compact Content (Live Activity Style)
-    @ViewBuilder
-    private var compactMusicContent: some View {
-        HStack(spacing: 0) {
-            // Left: Album Art
-            ZStack {
-                if let img = music.albumArt {
-                    Image(nsImage: img)
-                        .resizable().scaledToFill()
-                        .frame(width: 22, height: 22)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                } else {
-                    Image(systemName: "music.note")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white)
-                }
-            }
-            .padding(.leading, flare + 14)
+    // MARK: - Closed, with something running
 
-            Spacer()
-
-            // Right: Waveform
-            WaveformView(isPlaying: true, color: music.primaryColor)
-                .frame(width: 24, height: 14)
-                .padding(.trailing, flare + 14)
+    private func liveContent(_ live: Live) -> some View {
+        ZStack(alignment: .top) {
+            // The line is what the black leaves uncovered at the bottom
+            live.color
+                .mask(LevelShape(level: live.level, edge: .leading, wave: 0))
+                // It moves by less than a point a second: an animation for each step would keep the Mac busy for nothing
+                .padding(.horizontal, flare)
+            UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8, style: .continuous)
+                .fill(.black)
+                .frame(height: pillH)
+                .padding(.horizontal, flare)
+            Text(live.text)
+                .font(Level.font(14, .semibold))
+                .foregroundStyle(Level.ink)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(height: pillH)
+                .padding(.trailing, flare + 12)
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Expanded Content
@@ -1029,13 +1034,13 @@ struct SystemHUDView: View {
 
     private var barColor: Color {
         if isVolume {
-            if soundTheme == 0 { return .white }
+            if soundTheme == 0 { return Level.ink }
             if value > 0.8 { return .red }
-            if value > 0.6 { return .yellow }
-            return .white
+            if value > 0.6 { return Level.accent }
+            return Level.ink
         } else {
-            if displayTheme == 0 { return .white }
-            return .yellow
+            if displayTheme == 0 { return Level.ink }
+            return Level.accent
         }
     }
 
@@ -1065,8 +1070,8 @@ struct SystemHUDView: View {
 
             if showText {
                 Text(textString)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .font(Level.font(14, .semibold))
+                    .foregroundStyle(Level.secondary)
                     .frame(width: 50, alignment: .trailing)
             }
         }
@@ -1134,1067 +1139,6 @@ struct MicHUDView: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
-    }
-}
-
-// MARK: - Now Playing Notch View
-
-struct NowPlayingNotchView: View {
-    @ObservedObject var music: MusicManager
-
-    @AppStorage("npLeftAccessory")  private var leftAccessory  = "shuffle"
-    @AppStorage("npRightAccessory") private var rightAccessory = "repeat"
-    @AppStorage("npLiveWaveform")   private var liveWaveform   = true
-    @AppStorage("npColorStyle")     private var colorStyle     = 2
-
-    @ObservedObject private var spotify = SpotifyAuth.shared
-    @ObservedObject private var permissions = PermissionsManager.shared
-
-    @State private var isDraggingSeek = false
-    @State private var seekPreview:    Double = 0
-    @State private var iconScale: CGFloat = 1.0
-
-    /// A track is known (playing or paused)
-    private var hasTrack: Bool { music.activePlayer != "None" && !music.trackName.isEmpty }
-
-    /// Color of the waveform for the chosen style: white, the artwork color, or the start of the gradient
-    private var waveColor: Color { colorStyle == 0 ? Color.white.opacity(0.85) : music.primaryColor }
-
-    private var activeFill: AnyShapeStyle {
-        switch colorStyle {
-        case 0:
-            return AnyShapeStyle(Color.white.opacity(0.85))
-        case 1:
-            return AnyShapeStyle(music.primaryColor)
-        case 2:
-            return music.primaryColor.spectrogramGradient()
-        default:
-            return AnyShapeStyle(Color.white.opacity(0.85))
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(music.primaryColor.spectrogramGradient())
-                    if let img = music.albumArt {
-                        Image(nsImage: img)
-                            .resizable().scaledToFill()
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    } else {
-                        Image(systemName: "music.note")
-                            .font(.system(size: 20, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.65))
-                    }
-                }
-                .frame(width: 52, height: 52)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    if !hasTrack, let blocked = permissions.blockedPlayer {
-                        // A player is open but Notcholino isn't allowed to read it yet
-                        Text("\(blocked.name) needs permission")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
-                            permissions.requestAutomation(bundleID: blocked.bundleID)
-                        }
-                    } else {
-                        Text(hasTrack ? music.trackName : "Nothing Playing")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-
-                        Text(hasTrack ? music.artistName : "Open Spotify or Music")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.6))
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer()
-
-                if music.isPlaying && liveWaveform {
-                    WaveformView(isPlaying: music.isPlaying, primary: waveColor, gradient: colorStyle == 2)
-                        .frame(width: 24, height: 16)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 14)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                openActivePlayer()
-            }
-
-            VStack(spacing: 6) {
-                GeometryReader { geo in
-                    let pct: CGFloat = music.trackDuration > 0
-                        ? (isDraggingSeek ? CGFloat(seekPreview / music.trackDuration) : CGFloat(music.trackPosition / music.trackDuration))
-                        : 0
-
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.15)).frame(height: 6)
-                        Capsule().fill(activeFill)
-                            .frame(width: max(6, geo.size.width * pct), height: 6)
-
-                        Circle().fill(.white)
-                            .frame(width: 12, height: 12)
-                            .offset(x: max(0, geo.size.width * pct - 6))
-                    }
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { val in
-                                isDraggingSeek = true
-                                let fraction = max(0, min(1, val.location.x / geo.size.width))
-                                seekPreview = fraction * music.trackDuration
-                            }
-                            .onEnded { val in
-                                let fraction = max(0, min(1, val.location.x / geo.size.width))
-                                music.seek(to: fraction * music.trackDuration)
-                                isDraggingSeek = false
-                            }
-                    )
-                }
-                .frame(height: 12)
-
-                HStack {
-                    Text(music.formatTime(isDraggingSeek ? seekPreview : music.trackPosition))
-                    Spacer()
-                    let rem = music.trackDuration - (isDraggingSeek ? seekPreview : music.trackPosition)
-                    Text(rem > 0 ? "-\(music.formatTime(rem))" : "")
-                }
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-
-            // Fixed layout for buttons so they don't move around
-            ZStack {
-                // Left-aligned accessories
-                HStack {
-                    accessoryButton(type: leftAccessory)
-                    Spacer()
-                }
-
-                // Center-aligned main controls
-                HStack(spacing: 28) {
-                    IconButton(icon: "backward.fill", size: 22) {
-                        music.previousTrack()
-                    }
-
-                    Button {
-                        togglePlayWithAnimation()
-                    } label: {
-                        ZStack {
-                            Circle().fill(Color.white.opacity(0.15)).frame(width: 44, height: 44)
-                            Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundStyle(.white)
-                                .scaleEffect(iconScale)
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .highPriorityGesture(TapGesture().onEnded { togglePlayWithAnimation() })
-
-                    IconButton(icon: "forward.fill", size: 22) {
-                        music.nextTrack()
-                    }
-                }
-
-                // Right-aligned accessories
-                HStack {
-                    Spacer()
-                    accessoryButton(type: rightAccessory)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 10)
-            .padding(.bottom, 16)
-        }
-    }
-
-    @ViewBuilder
-    private func accessoryButton(type: String) -> some View {
-        // Shuffle, repeat and like only exist for Spotify and Music
-        if music.isGenericSource && type != "devices" {
-            EmptyView()
-        } else {
-            accessoryContent(type: type)
-        }
-    }
-
-    @ViewBuilder
-    private func accessoryContent(type: String) -> some View {
-        switch type {
-        case "shuffle":
-            IconButton(icon: "shuffle", size: 15, opacity: music.isShuffleEnabled ? 1.0 : 0.5, color: music.isShuffleEnabled ? .green : .white) {
-                music.toggleShuffle()
-                music.isShuffleEnabled.toggle()
-            }
-        case "repeat":
-            IconButton(icon: "repeat", size: 15, opacity: music.isRepeatEnabled ? 1.0 : 0.5, color: music.isRepeatEnabled ? .green : .white) {
-                music.toggleRepeat()
-                music.isRepeatEnabled.toggle()
-            }
-        case "like":
-            if music.activePlayer == "Spotify" && !spotify.isConnected {
-                // Likes on Spotify go through the Web API: connect first
-                AuthorizeButton(title: "Connect") {
-                    if !spotify.clientID.isEmpty { spotify.connect() }
-                }
-            } else {
-                let isLiked = music.isLiked
-                IconButton(icon: isLiked ? "heart.fill" : "heart", size: 15, opacity: isLiked ? 1.0 : 0.5, color: isLiked ? .green : .white) {
-                    music.toggleLike()
-                    music.isLiked.toggle()
-                }
-            }
-        case "devices":
-            IconButton(icon: "airplayaudio", size: 15, opacity: 0.5, color: .white) { music.toggleAirPlay() }
-        default:
-            EmptyView()
-        }
-    }
-    private func openActivePlayer() {
-        let bundleID = music.activeBundleID
-        guard !bundleID.isEmpty,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
-        let config = NSWorkspace.OpenConfiguration()
-        config.activates = true
-        NSWorkspace.shared.openApplication(at: url, configuration: config, completionHandler: nil)
-    }
-
-    private func togglePlayWithAnimation() {
-        music.playPause()
-        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
-            iconScale = 0.7
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
-                iconScale = 1.0
-            }
-        }
-    }
-}
-
-// MARK: - Waveform
-
-/// The animated bars. They are Core Animation layers, so the animation runs in the system's render server:
-/// the app does no work per frame. (A SwiftUI version that re-randomized the heights every 0.28 s stacked a new
-/// animation on top of the previous ones, and the CPU use grew the longer the music played.)
-struct WaveformView: NSViewRepresentable {
-    let isPlaying: Bool
-    /// One color, or two for a gradient from top-left to bottom-right
-    var colors: [Color]
-
-    init(isPlaying: Bool, color: Color) {
-        self.isPlaying = isPlaying
-        self.colors = [color]
-    }
-
-    /// For the styles the Now Playing view builds: a plain color, or the spectrogram gradient
-    init(isPlaying: Bool, primary: Color, gradient: Bool) {
-        self.isPlaying = isPlaying
-        self.colors = gradient ? [primary, Self.opposing(of: primary)] : [primary]
-    }
-
-    func makeNSView(context: Context) -> WaveformLayerView { WaveformLayerView() }
-
-    func updateNSView(_ view: WaveformLayerView, context: Context) {
-        view.update(colors: colors.map { NSColor($0).cgColor }, playing: isPlaying)
-    }
-
-    /// Same hue shift as `Color.spectrogramGradient()`
-    private static func opposing(of color: Color) -> Color {
-        let ns = NSColor(color).usingColorSpace(.sRGB) ?? .white
-        var h: CGFloat = 0, sat: CGFloat = 0, br: CGFloat = 0, al: CGFloat = 0
-        ns.getHue(&h, saturation: &sat, brightness: &br, alpha: &al)
-        return Color(hue: Double(fmod(h + 0.5, 1.0)), saturation: Double(sat), brightness: Double(br), opacity: Double(al))
-    }
-}
-
-final class WaveformLayerView: NSView {
-    private let gradient = CAGradientLayer()
-    private let mask = CALayer()
-    private var bars: [CALayer] = []
-    private var isAnimating = false
-
-    private static let barCount = 7
-    private static let barWidth: CGFloat = 3
-    private static let spacing: CGFloat = 2
-    private static let maxHeight: CGFloat = 14
-    private static let minScale: CGFloat = 0.28
-    /// Different speeds and phases so the bars don't move in step
-    private static let durations: [CFTimeInterval] = [0.42, 0.31, 0.5, 0.36, 0.46, 0.34, 0.4]
-
-    override var intrinsicContentSize: NSSize { NSSize(width: 24, height: 16) }
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        gradient.startPoint = CGPoint(x: 0, y: 1)
-        gradient.endPoint = CGPoint(x: 1, y: 0)
-        layer?.addSublayer(gradient)
-        gradient.mask = mask
-        for _ in 0..<Self.barCount {
-            let bar = CALayer()
-            bar.backgroundColor = NSColor.white.cgColor
-            bar.cornerRadius = 1.5
-            bar.anchorPoint = CGPoint(x: 0.5, y: 0)   // grow from the bottom
-            bar.transform = CATransform3DMakeScale(1, Self.minScale, 1)
-            mask.addSublayer(bar)
-            bars.append(bar)
-        }
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func layout() {
-        super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradient.frame = bounds
-        mask.frame = bounds
-        // Bars are centered, as the SwiftUI HStack was
-        let total = CGFloat(Self.barCount) * Self.barWidth + CGFloat(Self.barCount - 1) * Self.spacing
-        let x0 = (bounds.width - total) / 2
-        let y0 = (bounds.height - Self.maxHeight) / 2
-        for (i, bar) in bars.enumerated() {
-            bar.bounds = CGRect(x: 0, y: 0, width: Self.barWidth, height: Self.maxHeight)
-            bar.position = CGPoint(x: x0 + CGFloat(i) * (Self.barWidth + Self.spacing) + Self.barWidth / 2, y: y0)
-        }
-        CATransaction.commit()
-    }
-
-    func update(colors: [CGColor], playing: Bool) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradient.colors = colors.count > 1 ? colors : [colors.first ?? NSColor.white.cgColor, colors.first ?? NSColor.white.cgColor]
-        CATransaction.commit()
-        guard playing != isAnimating else { return }
-        isAnimating = playing
-        for (i, bar) in bars.enumerated() {
-            bar.removeAnimation(forKey: "wave")
-            guard playing else {
-                bar.transform = CATransform3DMakeScale(1, Self.minScale, 1)
-                continue
-            }
-            let wave = CABasicAnimation(keyPath: "transform.scale.y")
-            wave.fromValue = Self.minScale
-            wave.toValue = 1.0
-            wave.duration = Self.durations[i]
-            wave.autoreverses = true
-            wave.repeatCount = .infinity
-            wave.timeOffset = Double(i) * 0.07
-            wave.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            bar.add(wave, forKey: "wave")
-        }
-    }
-}
-
-// MARK: - Icon Button
-
-struct IconButton: View {
-    let icon:    String
-    let size:    CGFloat
-    var opacity: Double = 1.0
-    var color:   Color  = .white
-    let action:  () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: size, weight: .bold))
-                .foregroundStyle(color.opacity(opacity))
-                .frame(width: 36, height: 36)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-// MARK: - Calendar Notch View
-
-struct CalendarNotchView: View {
-    @EnvironmentObject var calMgr: CalendarManager
-    @ObservedObject private var permissions = PermissionsManager.shared
-    @AppStorage("calDisplayMode") private var displayMode = 0
-
-    private var cal:   Calendar { .current }
-    private var today: Date     { Date() }
-
-    private var dayName: String  { format("EEEE").uppercased() } // Full day name
-    private var dayNum:  String  { format("d") }
-    private var monthName: String { format("MMMM yyyy").uppercased() } // Full month year
-
-    private func format(_ f: String) -> String {
-        let df = DateFormatter(); df.dateFormat = f; return df.string(from: today)
-    }
-
-    private var monthGrid: [[String]] {
-        var c = cal.dateComponents([.year, .month], from: today); c.day = 1
-        guard let first = cal.date(from: c),
-              let range = cal.range(of: .day, in: .month, for: first) else { return [] }
-        var wd = cal.component(.weekday, from: first) - 2
-        if wd < 0 { wd += 7 }
-        var flat = Array(repeating: "", count: wd) + (1...range.count).map { "\($0)" }
-        while flat.count % 7 != 0 { flat.append("") }
-        return stride(from: 0, to: flat.count, by: 7).map { Array(flat[$0..<min($0+7, flat.count)]) }
-    }
-
-    private let wds = ["M","T","W","T","F","S","S"]
-
-    var body: some View {
-        if displayMode == 1 { singleDayBody } else { monthBody }
-    }
-
-    // MARK: Single day: weekday on the left, the day's events on the right
-
-    private var singleDayBody: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dayName)
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(.red)
-                Text(dayNum)
-                    .font(.system(size: 76, weight: .light))
-                    .foregroundStyle(.white)
-                    .padding(.top, -8)
-                Text(monthName)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer()
-            }
-            .frame(width: 150, alignment: .leading)
-            .padding(.leading, 32)
-            .padding(.top, 16)
-
-            Rectangle()
-                .fill(Color.white.opacity(0.12))
-                .frame(width: 1)
-                .padding(.vertical, 18)
-
-            dayEvents
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.leading, 18)
-                .padding(.trailing, 28)
-                .padding(.top, 20)
-                .padding(.bottom, 14)
-        }
-    }
-
-    private let maxRows = 4
-
-    @ViewBuilder
-    private var dayEvents: some View {
-        if !calMgr.hasAccess {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Calendar access needed")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Authorize Calendar") {
-                    permissions.requestCalendar()
-                }
-            }
-        } else {
-            let events = calMgr.todayEvents
-            let reminders = calMgr.showsReminders && calMgr.hasRemindersAccess ? calMgr.todayReminders : []
-            let askReminders = calMgr.showsReminders && !calMgr.hasRemindersAccess
-            let rows = askReminders ? maxRows - 1 : maxRows
-            let shownEvents = Array(events.prefix(rows))
-            let shownReminders = Array(reminders.prefix(max(0, rows - shownEvents.count)))
-            let hidden = events.count + reminders.count - shownEvents.count - shownReminders.count
-            if events.isEmpty && reminders.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("No events today")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.8))
-                    Text("Your schedule is clear")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.5))
-                    if askReminders { remindersButton }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(shownEvents, id: \.eventIdentifier) { eventRow($0) }
-                    ForEach(shownReminders, id: \.calendarItemIdentifier) { reminderRow($0) }
-                    if hidden > 0 {
-                        Text("+\(hidden) more")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                    if askReminders { remindersButton }
-                }
-            }
-        }
-    }
-
-    private var remindersButton: some View {
-        AuthorizeButton(title: permissions.reminders == .denied ? "Reminders: Open Settings" : "Authorize Reminders") {
-            permissions.requestReminders()
-        }
-    }
-
-    private func reminderRow(_ reminder: EKReminder) -> some View {
-        let overdue = calMgr.isOverdue(reminder)
-        return HStack(alignment: .top, spacing: 8) {
-            Button {
-                withAnimation { calMgr.complete(reminder) }
-            } label: {
-                Image(systemName: "circle")
-                    .font(.system(size: 14))
-                    .foregroundStyle(overdue ? Color.red : Color.orange)
-                    .frame(width: 20, height: 20)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(reminder.title ?? "")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text(calMgr.dueTime(of: reminder) ?? (overdue ? "Overdue" : "Reminder"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(overdue ? Color.red.opacity(0.9) : Color.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.reminders") {
-                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
-            }
-        }
-    }
-
-    private func eventRow(_ event: EKEvent) -> some View {
-        let finished = !event.isAllDay && event.endDate < Date()
-        return HStack(alignment: .top, spacing: 8) {
-            Rectangle()
-                .fill(Color(nsColor: NSColor(cgColor: event.calendar.cgColor) ?? .red))
-                .frame(width: 3)
-                .cornerRadius(1.5)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(event.title ?? "")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text(event.isAllDay ? "All day"
-                     : "\(calMgr.formatTime(event.startDate)) - \(calMgr.formatTime(event.endDate))")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if !finished, let meeting = MeetingLink.find(in: event) {
-                // Green from a few minutes before the start until the end
-                let soon = event.startDate.timeIntervalSinceNow < 10 * 60
-                Button { NSWorkspace.shared.open(meeting.url) } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "video.fill").font(.system(size: 9, weight: .bold))
-                        Text("Join").font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundStyle(soon ? Color.black : Color.white)
-                    .padding(.horizontal, 9)
-                    .frame(height: 22)
-                    .background(Capsule().fill(soon ? Color.green : Color.white.opacity(0.15)))
-                }
-                .buttonStyle(.plain)
-                .help("Join the \(meeting.service) meeting")
-            }
-        }
-        .opacity(finished ? 0.4 : 1)
-        .contentShape(Rectangle())
-        .onTapGesture { calMgr.openCalendar(at: event.startDate) }
-    }
-
-    // MARK: Month grid
-
-    private var monthBody: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dayName)
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(.red)
-                Text(dayNum)
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(.white)
-                    .padding(.top, -8)
-                    .padding(.bottom, 4)
-
-                Spacer()
-
-                VStack(alignment: .leading, spacing: 2) {
-                    if let event = calMgr.upcomingEvent {
-                        HStack(alignment: .top, spacing: 6) {
-                            Rectangle()
-                                .fill(Color(nsColor: NSColor(cgColor: event.calendar.cgColor) ?? .red))
-                                .frame(width: 3)
-                                .cornerRadius(1.5)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(event.title)
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-
-                                if let location = event.location, !location.isEmpty {
-                                    Text(location)
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.white.opacity(0.6))
-                                        .lineLimit(1)
-                                }
-
-                                Text("\(calMgr.formatTime(event.startDate)) - \(calMgr.formatTime(event.endDate))")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.white.opacity(0.5))
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            calMgr.openCalendar(at: event.startDate)
-                        }
-                    } else if calMgr.hasAccess {
-                        if let first = calMgr.showsReminders && calMgr.hasRemindersAccess ? calMgr.todayReminders.first : nil {
-                            reminderRow(first)
-                        } else {
-                            Text("No events today")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.8))
-                            Text("Your schedule is clear")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.white.opacity(0.5))
-                        }
-                    } else {
-                        Text("Calendar access needed")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.8))
-                        AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Authorize") {
-                            permissions.requestCalendar()
-                        }
-                    }
-                    if calMgr.hasAccess, calMgr.showsReminders {
-                        if calMgr.hasRemindersAccess {
-                            let extra = calMgr.todayReminders.count - (calMgr.upcomingEvent == nil ? 1 : 0)
-                            if extra > 0 {
-                                Text("\(extra) reminder\(extra == 1 ? "" : "s") today")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(.orange.opacity(0.9))
-                            }
-                        } else {
-                            remindersButton
-                        }
-                    }
-                }
-                .padding(.bottom, 20)
-            }
-            .padding(.leading, 32)
-            .padding(.top, 16)
-
-            Group {
-                Spacer()
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(monthName)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.red)
-                        .padding(.bottom, 8)
-
-                    HStack(spacing: 4) {
-                        ForEach(0..<7, id: \.self) { i in
-                            Text(wds[i])
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(i >= 5 ? .white.opacity(0.3) : .white.opacity(0.5))
-                                .frame(width: 22, alignment: .center)
-                        }
-                    }
-                    .padding(.bottom, 2)
-
-                    ForEach(0..<monthGrid.count, id: \.self) { row in
-                        HStack(spacing: 4) {
-                            ForEach(0..<7, id: \.self) { col in
-                                let t = monthGrid[row][col]
-                                ZStack {
-                                    if t == dayNum { Circle().fill(Color.red).frame(width: 20, height: 20) }
-                                    Text(t)
-                                        .font(.system(size: 11, weight: t == dayNum ? .bold : .medium))
-                                        .foregroundStyle(t.isEmpty ? .clear : t == dayNum ? .white : .white.opacity(0.6))
-                                }
-                                .frame(width: 22, height: 20)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    if !t.isEmpty, let d = Int(t) {
-                                        var comps = Calendar.current.dateComponents([.year, .month], from: Date())
-                                        comps.day = d
-                                        if let target = Calendar.current.date(from: comps) {
-                                            calMgr.openCalendar(at: target)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                .padding(.trailing, 28)
-                .padding(.top, 24)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if let url = URL(string: "ical://") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-            }
-        }
-    }
-}
-// MARK: - A plugin's options
-
-/// The options of one plugin (its declarative menu, or the panel it draws) right inside the notch
-struct PluginOptionsView: View {
-    let request: NotchPluginRequest?
-    /// The notch is about to fold away
-    var closing = false
-    let back: () -> Void
-    @ObservedObject private var pluginManager = PluginManager.shared
-    @State private var selectedID: String?
-    /// Bumped after every tap so the plugin's new state shows at once, not at the next one-second refresh
-    @State private var refresh = 0
-
-    private let optionColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
-
-    var body: some View {
-        // Re-read plugin state every second (countdowns, active state)
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let _ = refresh
-            if let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) { detail(plugin) }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: request, initial: true) { _, request in
-            if let request { selectedID = request.pluginID }
-        }
-    }
-
-    private func refreshSoon() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { refresh += 1 }
-    }
-
-    private func detail(_ plugin: NotcholinoPlugin) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Button(action: back) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Back")
-                .accessibilityLabel("Back")
-
-                if let label = plugin.controlCenterLabel, !label.isEmpty {
-                    Text(label)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: plugin.controlCenterTintColor ?? "") ?? .white)
-                } else {
-                    Image(systemName: plugin.controlCenterIcon)
-                        .font(.system(size: 16))
-                        .foregroundStyle(plugin.isActive ? NotchStyle.accent : NotchStyle.ink)
-                }
-                Text(plugin.pluginName)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                Spacer()
-                if !plugin.statusText.isEmpty {
-                    Text(plugin.statusText)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(hex: plugin.controlCenterTintColor ?? "") ?? NotchStyle.accent)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 8) {
-                    let menu = plugin.menuItems()
-                    if plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)) {
-                        PluginPanel(plugin: plugin, closing: closing)
-                    } else if menu.isEmpty {
-                        Text(PluginPreferences.guide(for: plugin))
-                            .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
-                        if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
-                            optionChip(Option(id: "primary", title: "Run primary action", checked: false, destructive: false)) {
-                                plugin.controlCenterButtonTapped?()
-                                refreshSoon()
-                            }
-                        }
-                    }
-                    ForEach(Array(groups(of: menu).enumerated()), id: \.offset) { _, group in
-                        if let header = group.header {
-                            Text(header)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.5))
-                        }
-                        if let graph = group.graph {
-                            SparklineView(values: graph.values, caption: graph.caption, color: graph.color)
-                        }
-                        ForEach(group.steppers, id: \.id) { stepper in
-                            StepperRow(label: stepper.label, value: stepper.value, unit: stepper.unit,
-                                       range: stepper.min...stepper.max, step: stepper.step) { newValue in
-                                plugin.performMenuAction("\(stepper.id)=\(newValue)")
-                                refreshSoon()
-                            }
-                        }
-                        ForEach(Array(group.infos.enumerated()), id: \.offset) { _, row in
-                            HStack {
-                                Text(row.label)
-                                    .foregroundStyle(.white.opacity(0.55))
-                                Spacer()
-                                Text(row.value)
-                                    .foregroundStyle(.white)
-                                    .monospacedDigit()
-                            }
-                            .font(.system(size: 12, weight: .medium))
-                        }
-                        // Wide options take a whole row (for text that doesn't fit in a small chip)
-                        ForEach(group.items.filter { $0.wide }, id: \.id) { item in
-                            optionChip(item) { plugin.performMenuAction(item.id); refreshSoon() }
-                        }
-                        LazyVGrid(columns: optionColumns, spacing: 6) {
-                            ForEach(group.items.filter { !$0.wide }, id: \.id) { item in
-                                optionChip(item) { plugin.performMenuAction(item.id); refreshSoon() }
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 12)
-            }
-        }
-    }
-
-    private struct Option { let id: String; let title: String; let checked: Bool; let destructive: Bool; var wide = false }
-    private struct Graph { var values: [Double]; var caption: String; var color: Color }
-    private struct InfoRow { let label: String; let value: String }
-    private struct StepperItem { let id: String; let label: String; let value: Int; let unit: String; let min: Int; let max: Int; let step: Int }
-    private struct OptionGroup {
-        var header: String?; var items: [Option]; var graph: Graph? = nil
-        var infos: [InfoRow] = []; var steppers: [StepperItem] = []
-    }
-
-    /// Turns the plugin's menu dictionaries into groups (a header starts a new group)
-    private func groups(of raw: [[String: Any]]) -> [OptionGroup] {
-        var result: [OptionGroup] = [OptionGroup(header: nil, items: [])]
-        for entry in raw {
-            if let label = entry["stepper"] as? String, let id = entry["id"] as? String {
-                // Number rows, like the read-only ones, come before any chips of their group
-                if !result[result.count - 1].items.isEmpty || result[result.count - 1].graph != nil {
-                    result.append(OptionGroup(header: nil, items: []))
-                }
-                let lo = entry["min"] as? Int ?? 0
-                result[result.count - 1].steppers.append(StepperItem(
-                    id: id, label: label, value: entry["value"] as? Int ?? lo, unit: entry["unit"] as? String ?? "",
-                    min: lo, max: max(lo, entry["max"] as? Int ?? 999), step: max(1, entry["step"] as? Int ?? 1)))
-            } else if let label = entry["info"] as? String {
-                // Rows of "label  value" (consecutive ones share a group; chips come after them)
-                if !result[result.count - 1].items.isEmpty || result[result.count - 1].graph != nil {
-                    result.append(OptionGroup(header: nil, items: []))
-                }
-                result[result.count - 1].infos.append(InfoRow(label: label, value: entry["value"] as? String ?? ""))
-            } else if let values = entry["graph"] as? [Double] {
-                let color = Color(hex: entry["color"] as? String ?? "") ?? .white
-                result.append(OptionGroup(header: nil, items: [],
-                                          graph: Graph(values: values, caption: entry["caption"] as? String ?? "", color: color)))
-                result.append(OptionGroup(header: nil, items: []))
-            } else if let header = entry["header"] as? String {
-                result.append(OptionGroup(header: header, items: []))
-            } else if let id = entry["id"] as? String, let title = entry["title"] as? String {
-                result[result.count - 1].items.append(Option(
-                    id: id, title: title,
-                    checked: entry["checked"] as? Bool ?? false,
-                    destructive: entry["destructive"] as? Bool ?? false,
-                    wide: entry["wide"] as? Bool ?? false))
-            }
-        }
-        return result.filter { $0.header != nil || !$0.items.isEmpty || $0.graph != nil || !$0.infos.isEmpty || !$0.steppers.isEmpty }
-    }
-
-    private func optionChip(_ item: Option, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(item.title)
-                .font(.system(size: 11, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(item.checked ? Color.black : (item.destructive ? Color.red : Color.white))
-                .frame(maxWidth: .infinity)
-                .frame(height: 28)
-                .background(
-                    Capsule().fill(item.checked ? Color.white
-                                   : (item.destructive ? Color.red.opacity(0.18) : Color.white.opacity(0.12)))
-                )
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// The view a plugin draws itself (`makePanelView`). Like an extension's page it is a real AppKit view, which SwiftUI's clipping and
-/// fades do not reach: it comes in once the notch has grown and goes before the notch folds.
-private struct PluginPanel: View {
-    let plugin: NotcholinoPlugin
-    let closing: Bool
-    @State private var shown = false
-
-    private var height: CGFloat { min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200) }
-
-    var body: some View {
-        Group {
-            if shown && !closing {
-                ExtensionViewHost { plugin.makePanelView?() ?? NSView() }
-            } else {
-                Color.clear
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .onAppear {
-            PluginManager.shared.openPanelHeight = height
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { shown = true }
-        }
-        .onDisappear { PluginManager.shared.openPanelHeight = 0 }
-    }
-}
-
-// MARK: - Number rows for plugins
-
-/// "Label   (−) 25 min (+)". A tap changes the number by one step, holding repeats.
-private struct StepperRow: View {
-    let label: String
-    let value: Int
-    let unit: String
-    let range: ClosedRange<Int>
-    let step: Int
-    let onChange: (Int) -> Void
-
-    @State private var current: Int
-
-    init(label: String, value: Int, unit: String, range: ClosedRange<Int>, step: Int, onChange: @escaping (Int) -> Void) {
-        self.label = label; self.value = value; self.unit = unit; self.range = range; self.step = step; self.onChange = onChange
-        _current = State(initialValue: value)
-    }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(label)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
-            Spacer()
-            HoldButton(symbol: "minus", enabled: current > range.lowerBound) { move(-step) }
-            Text(unit.isEmpty ? "\(current)" : "\(current) \(unit)")
-                .font(.system(size: 13, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .frame(width: 66)
-            HoldButton(symbol: "plus", enabled: current < range.upperBound) { move(step) }
-        }
-        .onChange(of: value) { current = $0 }
-    }
-
-    private func move(_ delta: Int) {
-        let next = min(max(current + delta, range.lowerBound), range.upperBound)
-        guard next != current else { return }
-        current = next
-        onChange(next)
-    }
-}
-
-/// A round button that acts once when pressed and keeps acting, faster and faster, while it is held
-private struct HoldButton: View {
-    let symbol: String
-    let enabled: Bool
-    let action: () -> Void
-    @State private var task: Task<Void, Never>?
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.white.opacity(enabled ? 1 : 0.3))
-            .frame(width: 26, height: 26)
-            .background(Circle().fill(Color.white.opacity(0.12)))
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard task == nil, enabled else { return }
-                    task = Task {
-                        action()
-                        try? await Task.sleep(nanoseconds: 400_000_000)
-                        var delay: UInt64 = 110_000_000
-                        while !Task.isCancelled {
-                            action()
-                            try? await Task.sleep(nanoseconds: delay)
-                            delay = max(40_000_000, delay - 6_000_000)
-                        }
-                    }
-                }
-                .onEnded { _ in task?.cancel(); task = nil })
-            .onDisappear { task?.cancel(); task = nil }
-    }
-}
-
-// MARK: - Small shared views
-
-/// A compact line graph for plugins (the `"graph"` menu element)
-struct SparklineView: View {
-    let values: [Double]
-    let caption: String
-    let color: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            GeometryReader { geo in
-                let pts = points(in: geo.size)
-                ZStack {
-                    if pts.count > 1 {
-                        Path { p in
-                            p.move(to: CGPoint(x: pts[0].x, y: geo.size.height))
-                            pts.forEach { p.addLine(to: $0) }
-                            p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: geo.size.height))
-                            p.closeSubpath()
-                        }
-                        .fill(LinearGradient(colors: [color.opacity(0.35), color.opacity(0)], startPoint: .top, endPoint: .bottom))
-                        Path { p in
-                            p.move(to: pts[0])
-                            pts.dropFirst().forEach { p.addLine(to: $0) }
-                        }
-                        .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                    }
-                }
-            }
-            .frame(height: 38)
-            if !caption.isEmpty {
-                Text(caption)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
-            }
-        }
-    }
-
-    private func points(in size: CGSize) -> [CGPoint] {
-        guard values.count > 1, let lo = values.min(), let hi = values.max() else { return [] }
-        // Never zoom into noise: keep at least 6 units of range
-        let span = max(hi - lo, 6)
-        let mid = (hi + lo) / 2
-        let bottom = mid - span / 2
-        return values.enumerated().map { i, v in
-            CGPoint(x: size.width * CGFloat(i) / CGFloat(values.count - 1),
-                    y: size.height * (1 - CGFloat((v - bottom) / span)))
-        }
     }
 }
 

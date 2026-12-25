@@ -92,6 +92,13 @@ struct ExtensionShortcutAction: Identifiable {
 }
 
 enum PluginPreferences {
+    /// How full a function's glass is: what the plugin says, a percentage it shows, or simply full while it is on
+    static func level(own: Double?, reading: String, active: Bool) -> Double {
+        if let own, own >= 0 { return min(own, 1) }
+        if reading.hasSuffix("%"), let value = Double(reading.dropLast().trimmingCharacters(in: .whitespaces)) { return min(max(value / 100, 0), 1) }
+        return active && reading.isEmpty ? 1 : 0
+    }
+
     /// The line under a function's name: its reading, what it says of itself, or simply whether it is on
     static func status(reading: String, text: String, active: Bool, idle: String?) -> String {
         if !reading.isEmpty { return reading }

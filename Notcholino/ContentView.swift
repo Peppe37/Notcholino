@@ -374,8 +374,6 @@ struct NowPlayingSettingsView: View {
     @AppStorage("npSystemDetect")      private var systemDetect = true
     @AppStorage("npLeftAccessory")     private var leftAccessory = "shuffle"
     @AppStorage("npRightAccessory")    private var rightAccessory = "repeat"
-    @AppStorage("npColorStyle")        private var colorStyle = 2
-    @AppStorage("npLiveWaveform")      private var liveWaveform = true
     @AppStorage("spotifyClientID")     private var spotifyClientID = ""
     @ObservedObject private var spotify = SpotifyAuth.shared
 
@@ -441,16 +439,6 @@ struct NowPlayingSettingsView: View {
             } footer: {
                 Text("Connect your Spotify account once to see and toggle liked songs.")
             }
-
-            Section("Appearance") {
-                Picker("Color style", selection: $colorStyle) {
-                    Text("Monochrome").tag(0)
-                    Text("Colored").tag(1)
-                    Text("Gradient").tag(2)
-                }
-                .pickerStyle(.segmented)
-                Toggle("Animate waveform", isOn: $liveWaveform)
-            }
         }
         .formStyle(.grouped)
         .navigationTitle("Now Playing")
@@ -461,7 +449,6 @@ struct NowPlayingSettingsView: View {
 
 struct CalendarSettingsView: View {
     @AppStorage("calendarEnabled") private var enabled = true
-    @AppStorage("calDisplayMode")  private var displayMode = 0
     @AppStorage("calendarShowReminders") private var showReminders = true
     @ObservedObject private var calMgr = CalendarManager.shared
 
@@ -471,13 +458,6 @@ struct CalendarSettingsView: View {
                 Toggle("Show Calendar", isOn: $enabled)
                 Toggle("Show reminders due today", isOn: $showReminders)
                     .onChange(of: showReminders) { _ in calMgr.fetchReminders() }
-            }
-            Section("Display Mode") {
-                Picker("View", selection: $displayMode) {
-                    Text("Full month grid").tag(0)
-                    Text("Today only").tag(1)
-                }
-                .pickerStyle(.segmented)
             }
             if calMgr.hasAccess && !calMgr.availableCalendars.isEmpty {
                 Section("Visible Calendars") {

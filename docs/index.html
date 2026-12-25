@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notcholino – a living Notch for macOS</title>
 <meta name="description" content="Notcholino turns your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools. Free and open source.">
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,6 +14,7 @@
 <meta property="og:image" content="https://notcholino.giulapi.dev/assets/social-preview.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://notcholino.giulapi.dev/">
+<meta name="theme-color" content="#e6e3d9">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://notcholino.giulapi.dev/assets/social-preview.png">
 <link rel="canonical" href="https://notcholino.giulapi.dev/">
@@ -20,324 +22,237 @@
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Notcholino","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later","description":"A living Notch for macOS: Now Playing, Calendar, Reminders, volume and brightness HUD and plugins. Free and open source.","url":"https://notcholino.giulapi.dev/","downloadUrl":"https://github.com/Peppe37/Notcholino/releases/latest","softwareVersion":"alpha","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Giuseppe","url":"https://github.com/Peppe37"}}
 </script>
 <style>
-  :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --card:#f5f5f7; --accent:#0071e3; --line:#d2d2d7; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#000; --fg:#f5f5f7; --muted:#a1a1a6; --card:#1c1c1e; --accent:#2997ff; --line:#38383a; }
-  }
+  @font-face { font-family: Bricolage; src: url(assets/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+  :root { color-scheme: light dark; --yellow:#ffcf3f; --on-yellow:#1c1700; --ink:#171716;
+    --bg:#f6f5f1; --fg:#171716; --muted:#5d5b54; --card:#eae8e1; --line:#d8d5cb;
+    --n-card:#171716; --n-raised:#252523; --n-ink:#f4f3ef; --n-soft:#b3b1aa; --ease:cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111110; --fg:#f4f3ef; --muted:#b3b1aa; --card:#1e1e1c; --line:#33332f; } }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
-  main, footer, .topbar { max-width: 880px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
-  a { color: var(--accent); }
+  [hidden] { display:none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 17px/1.55 Bricolage, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; overflow-x:hidden; }
+  main, footer { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  button { font:inherit; color:inherit; touch-action:manipulation; }
+  a { color:inherit; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  main p a:hover, footer a:hover { text-decoration-color: currentColor; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .hero :focus-visible { outline-color: var(--ink); } .notch :focus-visible { outline: 2px solid var(--n-ink); outline-offset: -3px; }
+  .skip { position:absolute; left:16px; top:-60px; z-index:9; background:var(--ink); color:#fff; padding:12px 16px; border-radius:10px; } .skip:focus { top:12px; }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
 
-  .topbar { display:flex; justify-content:flex-end; padding-top: 16px; }
-  .lang { display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:980px; padding:2px; }
-  .lang button { border:0; background:transparent; color:var(--muted); font:600 .8rem/1 inherit; font-family:inherit; padding:6px 12px; border-radius:980px; cursor:pointer; }
-  .lang button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+  .btn { display:inline-flex; align-items:center; min-height:48px; padding: 0 22px; border:0; border-radius: 12px; background:var(--yellow); color:var(--on-yellow); text-decoration:none; font-weight:600; cursor:pointer; transition: background-color .16s, color .16s; }
+  .btn:hover { background:var(--fg); color:var(--bg); }
+  .btn.sec { background:var(--card); color:var(--fg); }
+  .btn.sec:hover { background:var(--line); }
+  .btns { display:flex; flex-wrap:wrap; gap:12px; }
 
-  .hero { text-align:center; padding: 16px 0 24px; }
-  .logo { width: 96px; height: 96px; display:block; margin: 0 auto 16px; }
-  h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); margin: 0 0 12px; letter-spacing: -.02em; }
-  .tag { color: var(--muted); font-size: 1.2rem; max-width: 560px; margin: 0 auto 28px; }
-  .btn { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding: 12px 24px; border-radius: 980px; font-weight:600; margin: 4px; }
-  .btn.sec { background:transparent; color:var(--accent); }
-  .meta { color:var(--muted); font-size:.9rem; margin-top:14px; min-height: 1.4em; }
-  .badge { display:inline-block; font-size:.75rem; font-weight:600; padding:2px 8px; border-radius:6px; background:var(--card); border:1px solid var(--line); vertical-align:middle; }
+  /* The first screen: the notch hangs from the top edge, and the page fills from below */
+  .hero { position:relative; background:#e6e3d9; color:var(--ink); min-height: min(100svh, 860px); display:flex; flex-direction:column; overflow:hidden; }
+  .sea { position:absolute; left:0; right:0; bottom:0; top: 330px; pointer-events:none; }
+  .sea svg { position:absolute; top:0; left:0; width:calc(100% + 1200px); height:36px; display:block; animation: drift 16s cubic-bezier(.2,.5,.3,1) both; }
+  .sea::after { content:""; position:absolute; inset:35px 0 0; background:var(--yellow); }
+  @keyframes drift { to { transform: translateX(-1200px); } }
+  .menubar { position:absolute; inset:0 0 auto; height:56px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; z-index:1; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:20px; letter-spacing:-.02em; }
+  .brand svg { width:38px; height:17px; display:block; }
+  .lang { display:flex; gap:4px; }
+  .lang button { border:0; background:transparent; min-width:40px; height:36px; border-radius:10px; font-size:15px; font-weight:500; cursor:pointer; color:#55534b; }
+  .lang button[aria-pressed="true"] { background:var(--ink); color:#f6f5f1; }
+  .stage { position:relative; z-index:2; height: 396px; flex:none; }
+  .pitch { position:relative; z-index:1; width:100%; max-width:1120px; margin:auto; padding: 24px 24px 40px; display:grid; grid-template-columns: 1.25fr 1fr; gap: 24px 64px; align-items:end; }
+  h1 { font-size: clamp(44px, 7.4vw, 92px); line-height:.98; margin:0; letter-spacing:-.035em; }
+  .tag { font-size: 20px; line-height:1.45; margin: 0 0 24px; max-width: 34em; }
+  .hero .btn { background:var(--ink); color:#f6f5f1; } .hero .btn:hover { background:#3a3a37; }
+  .hero .btn.sec { background:transparent; color:var(--ink); box-shadow: inset 0 0 0 2px var(--ink); } .hero .btn.sec:hover { background:var(--ink); color:#f6f5f1; }
+  .hero a:not(.btn) { text-decoration-color: rgba(28,23,0,.45); text-decoration-thickness: 2px; }
+  .meta { font-size:15px; margin:12px 0 0; min-height:1.4em; }
+  .hint { grid-column:1/-1; font-size:15px; margin:0; }
+  .badge { display:inline-block; font-size:13px; font-weight:500; padding:1px 8px; border-radius:6px; background:var(--card); color:var(--fg); }
 
-  /* ---------- Notch preview ---------- */
-  .preview { margin: 8px 0 0; }
-  .screen-box { width: 100%; max-width: 640px; margin: 0 auto; }
-  .screen { position: relative; height: calc(290px * var(--s, 1)); border-radius: 14px; overflow: hidden;
-    background: radial-gradient(120% 90% at 20% 0%, #5b3b9c 0%, transparent 60%),
-                radial-gradient(100% 80% at 90% 100%, #e0627f 0%, transparent 60%),
-                linear-gradient(135deg, #1f2a6b, #3b2a7a); }
-  .menubar { position:absolute; inset: 0 0 auto 0; height: calc(32px * var(--s, 1)); background: rgba(0,0,0,.18); backdrop-filter: blur(8px);
-    display:flex; align-items:center; justify-content:space-between; padding: 0 calc(14px * var(--s, 1)); color:#fff; font-size: calc(12.5px * var(--s, 1)); font-weight:500; opacity:.85; }
-  .menubar span + span { margin-left: 14px; }
-  .menubar .l b { font-weight:700; }
-  @media (max-width: 520px) { .menubar .l span:nth-child(n+3) { display:none; } }
-
-  .scale { position:absolute; top:0; left:50%; width:400px; height:260px; transform: translateX(-50%) scale(var(--s, 1)); transform-origin: top center; }
-  .notch { position:absolute; top:0; left:50%; width: var(--w); height: var(--h); transform: translateX(-50%);
-    transition: width .5s cubic-bezier(.3,1.35,.5,1), height .5s cubic-bezier(.3,1.35,.5,1);
-    --w: 186px; --h: 32px; filter: drop-shadow(0 16px 24px rgba(0,0,0,0)); transition-property: width, height, filter; }
-  .notch.open { --w: 400px; --h: 204px; filter: drop-shadow(0 16px 24px rgba(0,0,0,.55)); }
-  .notch.open.cal { --h: 224px; }
-  .notch .body { position:absolute; top:0; bottom:0; left:12px; right:12px; background:#000; border-radius: 0 0 10px 10px; overflow:hidden; transition: border-radius .5s; }
-  .notch.open .body { border-radius: 0 0 28px 28px; }
+  /* ---------- The notch, working ---------- */
+  .notch { position:absolute; top:0; left:50%; width:204px; height:32px; transform:translateX(-50%); color:var(--n-ink); font-weight:500; line-height:1.25; transition: width .5s var(--ease), height .5s var(--ease); }
+  .notch .body { position:absolute; inset:0 12px; background:#000; border-radius:0 0 12px 12px; overflow:hidden; transition: border-radius .5s; }
+  .notch.open .body { border-radius: 0 0 30px 30px; }
   .notch .flare { position:absolute; top:0; width:12px; height:12px; }
   .notch .flare.l { left:0;  background: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px); }
   .notch .flare.r { right:0; background: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px); }
+  .n-top { height:44px; display:flex; align-items:center; padding-right: calc(50% + 100px); justify-content:flex-end; gap:4px; opacity:0; transition: opacity .2s; }
+  .n-page { padding:0 20px 20px; opacity:0; transition: opacity .2s; touch-action:pan-y; }
+  .notch.open .n-top, .notch.open .n-page { opacity:1; transition-delay:.12s; }
+  .n-top button { width:36px; height:32px; border:0; border-radius:9px; background:none; display:grid; place-items:center; cursor:pointer; color:var(--n-soft); }
+  .n-top button[aria-current="true"] { background:var(--n-raised); color:var(--n-ink); }
+  .notch svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; display:block; }
+  .notch svg.f { width:20px; height:20px; fill:currentColor; display:block; }
 
-  .tabs { position:absolute; inset:0; color:#fff; opacity:0; transition: opacity .25s; user-select:none; touch-action: pan-y; overscroll-behavior: contain; }
-  .notch.open .tabs { opacity:1; transition-delay:.15s; }
-  /* z-index: the panes are absolutely positioned over the whole notch and would otherwise cover the dots */
-  .dots { position:absolute; top:28px; left:0; right:0; display:flex; justify-content:center; gap:10px; z-index:5; }
-  .dots button { width:5px; height:5px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.3); cursor:pointer; position:relative; transition: transform .2s cubic-bezier(.3,1.6,.5,1), background .2s; }
-  .dots button::after { content:""; position:absolute; inset:-9px; }
-  .dots button:hover { transform: scale(1.8); background: rgba(255,255,255,.65); }
-  .dots button[aria-current="true"] { background:#fff; }
-  .pane { position:absolute; inset:0; transition: transform .4s cubic-bezier(.3,1,.5,1), opacity .3s; }
-  .pane.music { padding: 46px 12px 0; }
-  .pane.hidden-left  { transform: translateX(-60px); opacity:0; pointer-events:none; }
-  .pane.hidden-right { transform: translateX(60px);  opacity:0; pointer-events:none; }
+  .glass { position:relative; display:block; overflow:hidden; border:0; padding:0; margin:0; border-radius:16px; background:var(--n-card); color:var(--n-ink); text-align:left; font-weight:500; line-height:1.25; min-width:0; }
+  button.glass { cursor:pointer; } button.glass:hover { background:#20201e; }
+  .g-in { display:block; position:relative; height:100%; }
+  .g-fill { position:absolute; inset:0; background:var(--c, var(--yellow)); color:var(--on, var(--on-yellow)); pointer-events:none; clip-path: inset(100% 0 0 0); }
+  .over { position:absolute; z-index:2; }
+  .n-btn { border:0; height:36px; padding:0 14px; border-radius:11px; background:var(--n-raised); color:var(--n-ink); font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; text-decoration:none; }
+  .n-btn:hover { background:#3a3a37; } .n-btn.ink { background:var(--n-ink); color:var(--ink); } .n-btn.acc { background:var(--yellow); color:var(--on-yellow); } .n-btn.ink:hover, .n-btn.acc:hover { background:#fff; }
+  .trim { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
 
-  /* Now playing */
-  .np-head { display:flex; align-items:center; gap:14px; padding: 0 12px; }
-  .art { width:52px; height:52px; border-radius:12px; display:grid; place-items:center; font-size:26px; flex:none; transition: background .4s; }
-  .np-text { min-width:0; flex:1; }
-  .np-title { font-size:15px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .np-artist { font-size:13px; font-weight:500; color:rgba(255,255,255,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
-  .wave { display:flex; align-items:flex-end; gap:2px; height:16px; width:24px; flex:none; }
-  .wave i { display:block; width:3px; height:4px; border-radius:1.5px; background: var(--c1); animation: wv .45s ease-in-out infinite alternate; }
-  .wave i:nth-child(1){animation-delay:0s} .wave i:nth-child(2){animation-delay:.07s;animation-duration:.38s} .wave i:nth-child(3){animation-delay:.14s;animation-duration:.5s}
-  .wave i:nth-child(4){animation-delay:.05s;animation-duration:.33s} .wave i:nth-child(5){animation-delay:.2s} .wave i:nth-child(6){animation-delay:.11s;animation-duration:.42s} .wave i:nth-child(7){animation-delay:.17s;animation-duration:.36s}
-  @keyframes wv { from { height:4px; } to { height:15px; } }
-  .paused .wave i { animation-play-state: paused; height:4px; }
-  .seek { padding: 12px 24px 0; }
-  .bar { position:relative; height:12px; cursor:pointer; }
-  .bar .track { position:absolute; left:0; right:0; top:3px; height:6px; border-radius:3px; background:rgba(255,255,255,.15); }
-  .bar .fill { position:absolute; left:0; top:3px; height:6px; min-width:6px; border-radius:3px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
-  .bar .knob { position:absolute; top:0; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#fff; }
-  .times { display:flex; justify-content:space-between; margin-top:6px; font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color:rgba(255,255,255,.5); }
-  .ctrls { position:relative; display:flex; align-items:center; justify-content:center; gap:18px; padding: 8px 12px 0; }
-  .ctrls .side { position:absolute; top:50%; margin-top:-14px; }
-  .ctrls .side.l { left: 24px; } .ctrls .side.r { right: 24px; }
-  .ib { width:36px; height:36px; border:0; background:transparent; color:#fff; display:grid; place-items:center; cursor:pointer; padding:0; border-radius:50%; }
-  .ib svg { width:20px; height:20px; fill:currentColor; }
-  .ib.acc svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
-  .ib.acc { color:rgba(255,255,255,.5); } .ib.acc.on { color:#30d158; }
-  .pp { width:44px; height:44px; background:rgba(255,255,255,.15); transition: transform .2s; }
-  .pp:active { transform: scale(.85); }
-  .pp svg { width:20px; height:20px; }
+  .h-top { display:grid; grid-template-columns: minmax(0,1.29fr) minmax(0,1fr); gap:10px; margin-bottom:10px; }
+  .song, .next { height:104px; }
+  .song .g-in { display:flex; align-items:center; gap:14px; padding:12px 72px 12px 12px; }
+  .art { width:80px; height:80px; border-radius:10px; overflow:hidden; flex:none; } .art svg { width:100%; height:100%; display:block; }
+  .song b, .next b { font-size:18px; font-weight:600; } .song small, .next small { font-size:14px; }
+  .round { width:44px; height:44px; border-radius:50%; border:0; background:#000; color:var(--n-ink); display:grid; place-items:center; cursor:pointer; } .round:hover { background:#3a3a37; }
+  .next .g-in { padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; font-size:14px; }
+  .tiles { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:10px; }
+  .tile { position:relative; } .tile .glass { width:100%; height:84px; }
+  .tile .g-in { padding:12px; display:flex; flex-direction:column; justify-content:space-between; }
+  .tile b { font-size:14px; font-weight:600; display:block; } .tile small { font-size:12px; font-variant-numeric:tabular-nums; }
+  .more { top:0; right:0; width:44px; height:44px; border:0; background:none; cursor:pointer; display:grid; place-items:center; } .more svg { width:16px; height:16px; fill:currentColor; }
 
-  /* Calendar */
-  .pane.cal { padding: 40px 12px 0; display:flex; justify-content:space-between; cursor:default; }
-  .cal-l { padding: 0 0 20px 20px; display:flex; flex-direction:column; flex:none; }
-  .cal-dayname { font-size:15px; font-weight:800; color:#ff453a; letter-spacing:.01em; }
-  .cal-daynum { font-size:56px; font-weight:300; line-height:1; margin-top:2px; }
-  .cal-spacer { flex:1; }
-  .ev { display:flex; gap:6px; text-decoration:none; color:#fff; cursor:pointer; }
-  .ev .strip { width:3px; border-radius:1.5px; background:#30d158; flex:none; }
-  .ev .t { font-size:13px; font-weight:700; white-space:nowrap; } .ev .loc { font-size:11px; color:rgba(255,255,255,.6); } .ev .tm { font-size:12px; color:rgba(255,255,255,.5); }
-  .cal-r { padding: 8px 16px 0 0; text-align:right; }
-  .cal-month { font-size:12px; font-weight:700; color:#ff453a; margin-bottom:8px; }
-  .grid7 { display:grid; grid-template-columns: repeat(7, 22px); gap: 0 4px; justify-content:end; }
-  .grid7 span { height:20px; display:grid; place-items:center; font-size:11px; font-weight:500; color:rgba(255,255,255,.6); }
-  .grid7 .wd { font-weight:700; color:rgba(255,255,255,.5); } .grid7 .wd.we { color:rgba(255,255,255,.3); }
-  .grid7 .today { background:#ff453a; color:#fff; font-weight:700; border-radius:50%; width:20px; margin: 0 auto; }
-  /* Control Center (plugins, fake data) */
-  .pane.cc { padding: 40px 12px 0; }
-  .notch.open.big { --h: 252px; }
-  .cc-title { font-size:14px; font-weight:700; color:rgba(255,255,255,.8); padding: 6px 12px 10px; }
-  .cc-grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px 0; padding:0 4px; max-height:168px; overflow-y:auto; scrollbar-width:none; }
-  .cc-grid::-webkit-scrollbar { display:none; }
-  .cc-tile { display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; color:#fff; cursor:pointer; padding:0; font-family:inherit; }
-  .cc-circle { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.12); display:grid; place-items:center; transition: background .25s; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .cc-circle svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .cc-name { font-size:11px; font-weight:500; }
-  .cc-head { display:flex; align-items:center; gap:10px; padding: 4px 8px 8px; }
-  .cc-head b { font-size:14px; }
-  .cc-head .st { margin-left:auto; font-size:12px; font-weight:600; }
-  .cc-back { width:28px; height:28px; border:0; background:none; color:rgba(255,255,255,.8); cursor:pointer; display:grid; place-items:center; padding:0; }
-  .cc-back svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
-  .cc-icon { width:18px; height:18px; color:#fff; } .cc-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .cc-body { max-height:160px; overflow-y:auto; scrollbar-width:none; }
-  .cc-body::-webkit-scrollbar { display:none; }
-  .cc-opts { display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; padding: 0 12px; }
-  .cc-opts button { height:28px; border:0; border-radius:14px; background:rgba(255,255,255,.12); color:#fff; font:600 11px/1 inherit; font-family:inherit; cursor:pointer; padding:0 4px; white-space:nowrap; }
-  .cc-opts button.sel { background:#fff; color:#000; }
-  .cc-opts button.wide { grid-column:1/-1; text-align:left; padding:0 14px; overflow:hidden; text-overflow:ellipsis; }
-  .cc-opts button.off { background:rgba(255,69,58,.2); color:#ff453a; }
-  .cc-hdr { grid-column:1/-1; font-size:11px; color:rgba(255,255,255,.55); padding:2px 2px 0; }
-  .cc-info { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; font-size:12px; padding:2px 4px; }
-  .cc-info span:first-child { color:rgba(255,255,255,.6); }
-  .cc-info span:last-child { font-weight:600; font-variant-numeric:tabular-nums; }
-  .cc-step { display:flex; align-items:center; gap:8px; }
-  .cc-step b { min-width:58px; text-align:center; font-size:13px; }
-  .cc-step button { width:26px; height:26px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; font:700 14px/1 inherit; font-family:inherit; cursor:pointer; }
-  .cc-graph { grid-column:1/-1; height:34px; }
-  .cc-graph svg { width:100%; height:100%; display:block; }
-  /* Reviews */
-  .rev-top { display:grid; grid-template-columns: minmax(180px,1fr) minmax(220px,1.6fr) minmax(220px,1.4fr); gap:16px; margin:20px 0 8px; align-items:stretch; }
-  @media (max-width: 820px) { .rev-top { grid-template-columns: 1fr; } }
-  .rev-score { text-align:center; display:flex; flex-direction:column; justify-content:center; gap:4px; }
-  .rev-big { font-size:3.4rem; font-weight:700; letter-spacing:-.03em; line-height:1; }
-  .rev-count { color:var(--muted); font-size:.9rem; }
-  .stars { font-size:1.15rem; letter-spacing:.08em; color:var(--line); white-space:nowrap; }
-  .stars .on { color:#ff9f0a; }
-  .rev-bars { display:flex; flex-direction:column; justify-content:center; gap:7px; }
-  .rev-row { display:grid; grid-template-columns: 18px 1fr 28px; align-items:center; gap:10px; font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; }
-  .rev-row .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
-  .rev-row .bar i { display:block; height:100%; background:#ff9f0a; border-radius:4px; }
-  .rev-cta h3 { margin:0 0 6px; }
-  .rev-cta p { margin:0 0 14px; }
-  .rev-filter { display:flex; align-items:center; gap:10px; margin:22px 0 12px; font-size:.95rem; color:var(--muted); }
-  .rev-filter select { font:inherit; padding:6px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
-  .rev { background:var(--card); border-radius:16px; padding:18px 20px; margin:12px 0; }
-  .rev-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  .rev-head img { width:40px; height:40px; border-radius:50%; background:var(--line); }
-  .rev-who { display:flex; flex-direction:column; line-height:1.25; }
-  .rev-who a { font-weight:600; color:var(--fg); text-decoration:none; }
-  .rev-who a:hover { text-decoration:underline; }
-  .rev-who small { color:var(--muted); }
-  .rev-meta { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  .rev-tag { font-size:.78rem; padding:2px 9px; border-radius:99px; background:var(--bg); border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
-  .rev p { margin:12px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .rev-empty { background:var(--card); border-radius:16px; padding:28px 20px; text-align:center; color:var(--muted); }
-  .rating-link { color:inherit; text-decoration:none; }
-  .rating-link .stars { font-size:1rem; }
-  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:16px; margin: 20px 0 12px; }
-  .stat { background:var(--card); border-radius:16px; padding:18px 16px; text-align:center; }
-  .stat b { display:block; font-size:1.9rem; letter-spacing:-.02em; }
-  .stat span { color:var(--muted); font-size:.85rem; }
-  .small { color:var(--muted); font-size:.9rem; }
-  details { background:var(--card); border-radius:14px; padding: 14px 18px; margin: 10px 0; }
-  details summary { cursor:pointer; font-weight:600; }
-  details div { color:var(--muted); font-size:.95rem; margin-top:8px; }
-  .grid.cards { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-  .cards a.card { text-decoration:none; color:inherit; display:block; }
-  .cards a.card:hover { outline: 2px solid var(--accent); }
-  .hint { text-align:center; color:var(--muted); font-size:.85rem; margin: 14px 0 0; }
+  .big { height:208px; width:100%; }
+  .player { cursor:ew-resize; touch-action:pan-y; } [data-drag] { user-select:none; -webkit-user-select:none; } .player .g-in { padding:20px 20px 16px 212px; display:flex; flex-direction:column; }
+  .player .art { position:absolute; left:20px; top:20px; width:168px; height:168px; border-radius:12px; }
+  .player b { font-size:32px; line-height:1.1; font-weight:600; letter-spacing:-.02em; } .player small { font-size:16px; margin-top:4px; }
+  .player .t { margin-top:auto; display:flex; justify-content:space-between; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; height:44px; align-items:center; }
+  .pc { left:270px; right:70px; bottom:16px; display:flex; justify-content:center; align-items:center; gap:4px; }
+  .pc button { width:44px; height:44px; border:0; border-radius:50%; background:none; display:grid; place-items:center; cursor:pointer; } .pc .round { background:#000; }
+  .pc .dim { opacity:.6; } .pc .dim[aria-pressed="true"] { opacity:1; }
 
-  section { padding: 32px 0; }
-  h2 { font-size: 1.6rem; margin: 0 0 16px; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .card { background:var(--card); border-radius: 16px; padding: 20px; }
-  .card h3 { margin: 0 0 6px; font-size:1.05rem; }
-  .card p { margin:0; color:var(--muted); font-size:.95rem; }
-  ol.steps { padding-left: 1.3em; } ol.steps li { margin: 8px 0; }
-  .note { background:var(--card); border-radius:16px; padding:16px 20px; color:var(--muted); font-size:.95rem; }
-  pre { background:var(--card); border-radius:12px; padding:12px 16px; overflow-x:auto; font-size:.85rem; }
-  code { background:var(--card); padding:2px 6px; border-radius:6px; font-size:.9em; }
-  footer { padding-top: 32px; padding-bottom: 48px; color:var(--muted); font-size:.9rem; border-top:1px solid var(--line); margin-top: 32px; }
+  .cal-top { display:flex; justify-content:space-between; align-items:center; gap:20px; height:94px; }
+  .cal-top b { font-size:26px; letter-spacing:-.01em; font-weight:600; } .cal-top small { color:var(--yellow); font-size:15px; }
+  .cal-next { display:flex; gap:16px; align-items:center; min-width:0; } .cal-next > span { min-width:0; }
+  .week { display:flex; } .week span { width:44px; height:56px; border-radius:12px; display:grid; place-content:center; text-align:center; font-size:12px; color:var(--n-soft); } .week span b { font-size:17px; display:block; letter-spacing:0; }
+  .week .now { background:var(--n-ink); color:var(--ink); }
+  .ribbon { height:104px; margin-top:10px; } .ribbon i { position:absolute; top:7px; font-style:normal; font-size:12px; } .ribbon u { position:absolute; top:34px; height:26px; border-radius:8px; background:currentColor; } .ribbon em { position:absolute; top:66px; font-style:normal; font-size:13px; font-weight:600; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .notch, .notch .body, .pane, .tabs { transition-duration: .01s; }
-    .wave i { animation: none; height: 10px; }
+  .es { cursor:ns-resize; touch-action:none; } .es .g-in { padding:18px 24px; display:flex; flex-direction:column; justify-content:space-between; } .es b { font-size:72px; line-height:1; font-weight:500; letter-spacing:-.03em; } .es small { font-size:16px; }
+  .es .h { position:absolute; right:20px; font-size:13px; transform:translateY(-50%); } .es .top { display:flex; gap:8px; font-weight:600; font-size:16px; align-items:center; }
+  .p-head { display:flex; align-items:center; gap:8px; height:48px; margin-bottom:10px; } .p-head b { font-size:26px; font-weight:600; letter-spacing:-.01em; margin-right:auto; min-width:0; }
+  .rounds { display:flex; justify-content:space-between; } .rounds .glass { width:136px; height:150px; } .rounds .rest { width:20px; border-radius:8px; }
+  .rounds .g-in { padding:14px; display:flex; flex-direction:column; } .rounds b { font-weight:600; margin-bottom:auto; } .rounds strong { font-size:32px; font-weight:500; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .rounds small { font-size:14px; }
+  .clips { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; border-radius:14px; } .clips::-webkit-scrollbar { display:none; }
+  .clip { flex:none; width:190px; height:150px; border:0; border-radius:14px; padding:14px; text-align:left; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; font-size:17px; font-weight:500; line-height:1.25; background:var(--n-ink); color:var(--ink); } .clip small { font-size:12px; }
+  .clip.code { width:220px; background:var(--n-raised); color:var(--n-ink); } .clip.code span { font:12px/1.55 ui-monospace, Menlo, monospace; white-space:pre; } .clip.pic { width:150px; padding:0; overflow:hidden; } .clip.pic svg { width:100%; height:100%; }
+  .two { display:grid; grid-template-columns:300px 1fr; gap:24px; } .two.gen { grid-template-columns:200px 1fr; }
+  .bust { height:208px; border-radius:16px; background:var(--n-card); display:block; width:100%; } .bust .me { fill:var(--yellow); transition: transform .5s var(--ease); transform-origin:150px 208px; }
+  .two h4 { margin:0; font-size:26px; line-height:1.2; font-weight:600; letter-spacing:-.01em; } .two p { margin:2px 0 10px; color:var(--n-soft); font-size:16px; }
+  .counts { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; } .counts span { background:var(--n-card); border-radius:14px; padding:8px 12px; color:var(--n-soft); font-size:13px; } .counts b { display:block; color:var(--n-ink); font-size:32px; font-weight:500; line-height:1.2; }
+  .gen .g-in { padding:18px 16px; display:flex; flex-direction:column; justify-content:space-between; } .gen .g-in b { font-size:44px; font-weight:500; letter-spacing:-.02em; display:block; line-height:1.1; } .gen .g-in small { font-size:14px; }
+  .rows { margin:0; font-size:15px; } .rows div { display:flex; justify-content:space-between; padding:5px 0; } .rows dt { color:var(--n-soft); } .rows dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+
+  /* ---------- The page ---------- */
+  section { padding: 72px 0; border-top:1px solid var(--line); display:grid; grid-template-columns: 280px minmax(0,1fr); gap: 0 48px; scroll-margin-top: 8px; }
+  main > section:first-child { border-top:0; }
+  section > * { grid-column: 2; } section > h2 { grid-column:1; grid-row: 1 / span 20; }
+  h2 { font-size: 34px; line-height:1.1; letter-spacing:-.02em; margin:0; }
+  section > p { margin: 0 0 16px; max-width: 42em; } section > :last-child { margin-bottom:0; }
+  .lead { font-size: 24px; line-height:1.4; letter-spacing:-.01em; }
+  .grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px 40px; margin: 8px 0 24px; }
+  .grid h3 { margin:0 0 4px; font-size:19px; line-height:1.3; } .grid p { margin:0; color:var(--muted); font-size:16px; line-height:1.5; }
+  .cards a.card { text-decoration:none; background:var(--card); border-radius:16px; padding:20px; transition: background-color .16s, color .16s; }
+  .cards a.card:hover { background:var(--yellow); color:var(--on-yellow); } .cards a.card:hover p { color:inherit; }
+  .cards { gap:12px; }
+  .stats { display:flex; flex-wrap:wrap; gap:24px 48px; margin: 16px 0 28px; }
+  .stat b { display:block; font-size:44px; line-height:1.1; font-weight:500; letter-spacing:-.03em; } .stat span { color:var(--muted); font-size:15px; }
+  .small { color:var(--muted); font-size:15px; }
+  .sub { font-size:22px; margin:32px 0 8px; }
+  details { border-bottom:1px solid var(--line); } details:first-of-type { border-top:1px solid var(--line); }
+  details summary { cursor:pointer; font-weight:600; padding:16px 0; list-style:none; display:flex; justify-content:space-between; gap:16px; font-size:18px; } details summary::-webkit-details-marker { display:none; }
+  details summary::after { content:"+"; font-weight:400; font-size:24px; line-height:1; color:var(--muted); } details[open] summary::after { content:"−"; }
+  details div { color:var(--muted); margin:0 0 20px; max-width:42em; }
+  ol.steps { padding-left:1.3em; margin:8px 0 24px; max-width:42em; } ol.steps li { margin:10px 0; } ol.steps li::marker { font-weight:600; }
+  .note { background:var(--card); border-radius:16px; padding:20px; }
+  pre { background:var(--ink); color:#f4f3ef; border-radius:12px; padding:16px 20px; overflow-x:auto; font-size:15px; margin:0 0 20px; max-width:100%; }
+  pre code { font-family: ui-monospace, "SF Mono", Menlo, monospace; user-select:all; -webkit-user-select:all; }
+  :not(pre) > code { background:var(--card); padding:2px 6px; border-radius:6px; font-size:.88em; font-family: ui-monospace, Menlo, monospace; }
+  @media (prefers-color-scheme: dark) { pre { background:var(--card); } }
+
+  .rev-top { display:grid; grid-template-columns: auto 1fr; gap:24px 40px; margin:16px 0; align-items:center; }
+  .rev-big { font-size:72px; line-height:1; font-weight:500; letter-spacing:-.03em; } .rev-count, .rev-row { color:var(--muted); font-size:15px; }
+  .stars { font-size:18px; letter-spacing:.06em; color:var(--line); white-space:nowrap; } .stars .on { color:var(--fg); } .hero .stars .on { color:var(--ink); }
+  .rev-bars { display:grid; gap:6px; } .rev-row { display:grid; grid-template-columns:16px 1fr 28px; align-items:center; gap:10px; font-variant-numeric:tabular-nums; }
+  .rev-row .bar { height:10px; border-radius:5px; background:var(--card); overflow:hidden; } .rev-row .bar i { display:block; height:100%; background:var(--yellow); }
+  .rev-cta { grid-column:1/-1; } .rev-cta h3 { margin:0 0 4px; font-size:22px; } .rev-cta p { margin:0 0 16px; color:var(--muted); }
+  .rev-filter { display:flex; align-items:center; gap:10px; margin:24px 0 8px; color:var(--muted); } .rev-filter[hidden] { display:none; }
+  .rev-filter select { font:inherit; height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  .rev { border-top:1px solid var(--line); padding:20px 0; } .rev-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .rev-head img { width:40px; height:40px; border-radius:10px; background:var(--card); } .rev-who { display:flex; flex-direction:column; line-height:1.3; } .rev-who a { font-weight:600; text-decoration:none; } .rev-who small { color:var(--muted); }
+  .rev-meta { margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .rev-tag { font-size:13px; padding:2px 8px; border-radius:6px; background:var(--card); text-decoration:none; }
+  .rev p { margin:12px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; } .rev-empty { background:var(--card); border-radius:16px; padding:24px 20px; color:var(--muted); }
+  footer { padding-top:32px; padding-bottom:56px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; display:flex; flex-wrap:wrap; gap:8px 24px; } footer > span { flex-basis:100%; }
+
+  @media (max-width: 860px) {
+    section { display:block; padding:48px 0; } h2 { margin-bottom:20px; font-size:30px; }
+    .pitch { grid-template-columns:1fr; padding-top:40px; margin:0; } .tag { font-size:18px; }
+    .hero { min-height:0; } main, footer { padding-left:20px; padding-right:20px; } .pitch { padding-left:20px; padding-right:20px; }
   }
-  pre.cmd { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow-x:auto; margin:0 0 1em; font-size:.92rem; }
-  pre.cmd code { font-family: ui-monospace, "SF Mono", Menlo, monospace; user-select:all; -webkit-user-select:all; }
+  @media (max-width: 700px) {
+    .menubar { top:384px; padding:0 20px; z-index:2; } .lang { margin-right:-4px; } .brand path:last-child { fill:#f6f5f1; } .lang button { min-width:44px; height:44px; color:var(--on-yellow); }
+    .stage { height:428px; } .sea { top:360px; }
+    .n-top { justify-content:center; padding:36px 0 4px; height:76px; } .n-top button { width:52px; height:36px; } .n-page { padding:0 12px 14px; }
+    .h-top { grid-template-columns:minmax(0,1fr); } .next { display:none; } .tiles { grid-template-columns:repeat(3, minmax(0,1fr)); } .tile:nth-child(n+7) { display:none; }
+    .player .art { width:72px; height:72px; left:16px; top:16px; } .player .g-in { padding:16px; } .player b { font-size:22px; margin-left:88px; } .player small { margin-left:88px; } .pc { left:50px; right:50px; gap:0; } .pc .dim { display:none; }
+    .week span:not(.now) { display:none; } .cal-top b { font-size:20px; } .ribbon em { font-size:12px; }
+    .es b { font-size:52px; } .es .h { display:none; } .p-head b { font-size:18px; line-height:1.15; } .n-btn { padding:0 11px; font-size:14px; }
+    .rounds { gap:6px; } .rounds .rest { display:none; } .rounds .glass { flex:1; width:auto; } .rounds .g-in { padding:10px; } .rounds strong { font-size:19px; } .rounds small { font-size:12px; }
+    .two { grid-template-columns:110px 1fr; gap:14px; } .two.gen { grid-template-columns:120px 1fr; } .two h4 { font-size:18px; } .two p { font-size:14px; } .counts { grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } .counts b { font-size:20px; } .counts span { padding:4px 10px; } .gen .g-in b { font-size:32px; } .rows { font-size:14px; }
+    .grid { grid-template-columns:1fr; gap:22px; } .cards { gap:10px; } .rev-top { grid-template-columns:1fr; } .lead { font-size:20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } .sea svg { animation:none; } .notch, .notch .body, .n-top, .n-page, .bust .me { transition-duration:.01s; } }
 </style>
 <script defer src="https://stats.giulapi.dev/script.js" data-website-id="a1c50385-e1f0-4589-a2fa-01208fb09aec" data-domains="notcholino.giulapi.dev" data-do-not-track="true"></script>
 </head>
 <body>
-<div class="topbar">
-  <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-lang="en" aria-pressed="true">EN</button>
-    <button type="button" data-lang="it" aria-pressed="false">IT</button>
-  </div>
-</div>
-<main>
-  <div class="hero">
-    <img class="logo" src="favicon-192.png" width="96" height="96" alt="Notcholino logo">
-    <h1>Notcholino</h1>
-    <p class="tag" data-i18n="tagline">Turn your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools.</p>
-    <a class="btn" id="download" href="https://github.com/Peppe37/Notcholino/releases" data-i18n="download">Download</a>
-    <a class="btn sec" href="https://github.com/Peppe37/Notcholino" data-i18n="github">View on GitHub</a>
-    <p class="meta" id="release-meta"></p>
-    <p class="meta" id="rating-meta" hidden></p>
-    <p class="meta"><a href="#first-launch" data-i18n="helpLink">Can't open the app? See how to allow it.</a></p>
-  </div>
-
-  <div class="preview">
-    <div class="screen-box">
-      <div class="screen" id="screen">
-        <div class="menubar" aria-hidden="true">
-          <div class="l"><span><b>Notcholino</b></span><span>File</span><span>Edit</span><span>View</span></div>
-          <div class="r"><span id="clock"></span></div>
-        </div>
-        <div class="scale" id="scale">
-          <div class="notch" id="notch">
-            <div class="flare l"></div><div class="flare r"></div>
-            <div class="body">
-              <div class="tabs" id="tabs">
-                <div class="dots" id="dots">
-                  <button type="button" data-tab="0" aria-label="Control Center" aria-current="false"></button>
-                  <button type="button" data-tab="1" aria-label="Now Playing" aria-current="true"></button>
-                  <button type="button" data-tab="2" aria-label="Calendar" aria-current="false"></button>
-                </div>
-
-                <div class="pane cc hidden-left" id="pane-cc">
-                  <div id="cc-overview">
-                    <div class="cc-title" data-i18n="ccTitle">Control Center</div>
-                    <div class="cc-grid" id="cc-grid"></div>
-                  </div>
-                  <div id="cc-detail" hidden>
-                    <div class="cc-head">
-                      <button type="button" class="cc-back" id="cc-back" aria-label="Back"><svg viewBox="0 0 24 24"><polyline points="15 4 7 12 15 20"/></svg></button>
-                      <span class="cc-icon" id="cc-icon"></span><b id="cc-dname"></b><span class="st" id="cc-status2"></span>
-                    </div>
-                    <div class="cc-body"><div class="cc-opts" id="cc-opts"></div></div>
-                  </div>
-                </div>
-
-                <div class="pane music" id="pane-music">
-                  <div class="np-head">
-                    <div class="art" id="art">🎵</div>
-                    <div class="np-text">
-                      <div class="np-title" id="np-title"></div>
-                      <div class="np-artist" id="np-artist"></div>
-                    </div>
-                    <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                  </div>
-                  <div class="seek">
-                    <div class="bar" id="bar"><div class="track"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
-                    <div class="times"><span id="t-pos">0:00</span><span id="t-rem"></span></div>
-                  </div>
-                  <div class="ctrls">
-                    <button type="button" class="ib acc side l" id="shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></button>
-                    <button type="button" class="ib" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12L9 12z"/></svg></button>
-                    <button type="button" class="ib pp" id="pp" aria-label="Play / Pause"><svg viewBox="0 0 24 24" id="pp-icon"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
-                    <button type="button" class="ib" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6v12l11-6z"/></svg></button>
-                    <button type="button" class="ib acc side r" id="repeat" aria-label="Repeat"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
-                  </div>
-                </div>
-
-                <div class="pane cal hidden-right" id="pane-cal">
-                  <div class="cal-l">
-                    <div class="cal-dayname" id="cal-dayname"></div>
-                    <div class="cal-daynum" id="cal-daynum"></div>
-                    <div class="cal-spacer"></div>
-                    <a class="ev" id="event" href="https://github.com/Peppe37/Notcholino/releases">
-                      <span class="strip"></span>
-                      <span><div class="t">Download Notcholino</div><div class="loc">GitHub Releases</div><div class="tm" data-i18n="allDay">All day</div></span>
-                    </a>
-                  </div>
-                  <div class="cal-r">
-                    <div class="cal-month" id="cal-month"></div>
-                    <div class="grid7" id="cal-grid"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+<a class="skip" href="#what" data-i18n="skip">Skip to the content</a>
+<header class="hero">
+  <div class="sea" aria-hidden="true"><svg preserveAspectRatio="none"><defs><pattern id="wv" width="600" height="36" patternUnits="userSpaceOnUse"><path d="M0 18 C100 -4 200 -4 300 18 S500 40 600 18 V36 H0 Z" fill="#ffcf3f"/></pattern></defs><rect width="100%" height="36" fill="url(#wv)"/></svg></div>
+  <div class="menubar">
+    <div class="brand"><svg viewBox="18 40 76 34" aria-hidden="true"><path d="M18 40h76v14a20 20 0 0 1-20 20H38a20 20 0 0 1-20-20Z" fill="#111"/><path d="M18 52C30 46 38 48 48 53 62 60 74 50 94 50V54A20 20 0 0 1 74 74H38A20 20 0 0 1 18 54Z" fill="#ffcf3f"/></svg><span translate="no">Notcholino</span></div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+      <button type="button" data-lang="it" aria-pressed="false" aria-label="Italiano">IT</button>
     </div>
-    <p class="hint" data-i18n="hint">Interactive preview: hit skip, tap the dots, swipe. Nothing actually plays.</p>
   </div>
+  <div class="stage">
+    <div class="notch" id="notch" translate="no">
+      <div class="flare l"></div><div class="flare r"></div>
+      <div class="body"><div id="n-box"><div class="n-top" id="n-top"></div><div class="n-page" id="n-page"></div></div></div>
+    </div>
+  </div>
+  <div class="pitch">
+    <h1 data-i18n="h1">The notch you fill yourself</h1>
+    <div>
+      <p class="tag" data-i18n="tagline"></p>
+      <div class="btns">
+        <a class="btn" id="download" href="https://github.com/Peppe37/Notcholino/releases" data-i18n="download">Download</a>
+        <a class="btn sec" href="https://github.com/Peppe37/Notcholino" data-i18n="github">View on GitHub</a>
+      </div>
+      <p class="meta" id="release-meta"></p>
+      <p class="meta" id="rating-meta" hidden></p>
+    </div>
+    <p class="hint"><span data-i18n="hint"></span> <a href="#first-launch" data-i18n="helpLink">Can't open the app? See how to allow it.</a></p>
+  </div>
+</header>
+<main>
 
-  <section>
+  <section id="what">
     <h2 data-i18n="whatH">What is it?</h2>
-    <p data-i18n="whatP">Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.</p>
+    <p class="lead" data-i18n="whatP">Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.</p>
     <p><span class="badge">Stable</span> <span data-i18n="stableP">Get the latest stable release of Notcholino.</span></p>
   </section>
 
   <section>
     <h2 data-i18n="featH">Features</h2>
     <div class="grid">
-      <div class="card"><h3 data-i18n="f1h">Dynamic Notch</h3><p data-i18n="f1p">A native overlay that blends with the hardware notch, with multi-monitor support.</p></div>
-      <div class="card"><h3 data-i18n="f2h">Now Playing</h3><p data-i18n="f2p">Control Spotify and Music, and see anything macOS reports as playing: YouTube, Netflix, Prime Video in a browser, Amazon Music and more.</p></div>
-      <div class="card"><h3 data-i18n="f3h">Calendar &amp; Reminders</h3><p data-i18n="f3p">See upcoming events and the reminders due today, and jump to them in Calendar.</p></div>
-      <div class="card"><h3 data-i18n="f4h">System HUD</h3><p data-i18n="f4p">Volume and brightness feedback shown in the notch.</p></div>
-      <div class="card"><h3 data-i18n="f5h">Native Settings</h3><p data-i18n="f5p">A System Settings–style preferences window built with SwiftUI.</p></div>
-      <div class="card"><h3 data-i18n="f6h">Control Center &amp; plugins</h3><p data-i18n="f6p">Add buttons to the notch with plugins, installed from a built-in store.</p></div>
-      <div class="card"><h3 data-i18n="f8h">Shelf</h3><p data-i18n="f8p">Drag a screenshot, a recording or any file toward the notch: it keeps it for you, without saving it on the Desktop, until you drag it somewhere.</p></div>
-      <div class="card"><h3 data-i18n="f9h">Popups &amp; Do Not Disturb</h3><p data-i18n="f9p">A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.</p></div>
-      <div class="card"><h3 data-i18n="f11h">Notchy</h3><p data-i18n="f11p">A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.</p></div>
-      <div class="card"><h3 data-i18n="f12h">Updates in one click</h3><p data-i18n="f12p">When a new version is out, one button downloads it, checks it and restarts the app, keeping your permissions.</p></div>
-      <div class="card"><h3 data-i18n="f10h">Join meetings</h3><p data-i18n="f10p">Calendar events with a Zoom, Meet or Teams link get a Join button.</p></div>
-      <div class="card"><h3 data-i18n="f7h">Raycast</h3><p data-i18n="f7p">Raycast integration is in the works.</p></div>
+      <div><h3 data-i18n="f1h">Dynamic Notch</h3><p data-i18n="f1p">A native overlay that blends with the hardware notch, with multi-monitor support.</p></div>
+      <div><h3 data-i18n="f2h">Now Playing</h3><p data-i18n="f2p">Control Spotify and Music, and see anything macOS reports as playing: YouTube, Netflix, Prime Video in a browser, Amazon Music and more.</p></div>
+      <div><h3 data-i18n="f3h">Calendar &amp; Reminders</h3><p data-i18n="f3p">See upcoming events and the reminders due today, and jump to them in Calendar.</p></div>
+      <div><h3 data-i18n="f4h">System HUD</h3><p data-i18n="f4p">Volume and brightness feedback shown in the notch.</p></div>
+      <div><h3 data-i18n="f5h">Your notch, your order</h3><p data-i18n="f5p">A light window where you drag your functions into the order you like.</p></div>
+      <div><h3 data-i18n="f6h">Functions</h3><p data-i18n="f6p">Every button is a glass: it fills or drains with the time, the charge, the song. Add more from the built-in store.</p></div>
+      <div><h3 data-i18n="f8h">Shelf</h3><p data-i18n="f8p">Drag a screenshot, a recording or any file toward the notch: it keeps it for you, without saving it on the Desktop, until you drag it somewhere.</p></div>
+      <div><h3 data-i18n="f9h">Popups &amp; Do Not Disturb</h3><p data-i18n="f9p">A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.</p></div>
+      <div><h3 data-i18n="f11h">Notchy</h3><p data-i18n="f11p">A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.</p></div>
+      <div><h3 data-i18n="f12h">Updates in one click</h3><p data-i18n="f12p">When a new version is out, one button downloads it, checks it and restarts the app, keeping your permissions.</p></div>
+      <div><h3 data-i18n="f10h">Join meetings</h3><p data-i18n="f10p">Calendar events with a Zoom, Meet or Teams link get a Join button.</p></div>
+      <div><h3 data-i18n="f7h">Raycast</h3><p data-i18n="f7p">Raycast integration is in the works.</p></div>
     </div>
   </section>
 
@@ -345,13 +260,13 @@
     <h2 data-i18n="revH">Reviews</h2>
     <p data-i18n="revIntro">What people who use Notcholino say, in their own words. Every review is written with a GitHub account and is tied to the version it is about.</p>
     <div class="rev-top">
-      <div class="card rev-score">
+      <div class="rev-score">
         <div class="rev-big" id="rev-avg">–</div>
         <div class="stars" id="rev-stars" role="img" aria-label=""></div>
         <div class="rev-count" id="rev-count"></div>
       </div>
-      <div class="card rev-bars" id="rev-bars"></div>
-      <div class="card rev-cta">
+      <div class="rev-bars" id="rev-bars"></div>
+      <div class="rev-cta">
         <h3 data-i18n="revCtaH">Used it? Tell others.</h3>
         <p data-i18n="revCtaP">Sign in with GitHub, give 1 to 5 stars and a few words. It takes a minute.</p>
         <a class="btn" id="rev-write" href="https://github.com/Peppe37/Notcholino/issues/new?template=review.yml" rel="noopener" data-i18n="revWrite">Write a review</a>
@@ -362,7 +277,7 @@
       <select id="rev-version"></select>
     </div>
     <div id="rev-list"></div>
-    <p style="text-align:center"><button type="button" class="btn sec" id="rev-more" hidden data-i18n="revMore">Show more</button></p>
+    <p><button type="button" class="btn sec" id="rev-more" hidden data-i18n="revMore">Show more</button></p>
     <p class="small" data-i18n="revTrust">Every review is a public GitHub issue from a real account (at least two weeks old), one per person per version. Negative reviews stay: only spam and abuse are removed. The maintainer's own reviews are not counted.</p>
   </section>
 
@@ -370,39 +285,39 @@
     <h2 data-i18n="perfH">Light on your Mac</h2>
     <p data-i18n="perfP">Notcholino stays out of the way. Measured on a MacBook Pro (Apple M5, macOS 26.6), with the notch closed, the mouse still and no music player open:</p>
     <div class="stats">
-      <div class="stat"><b>46 MB</b><span data-i18n="perfMem">memory</span></div>
-      <div class="stat"><b>0.06 %</b><span data-i18n="perfCpu">CPU when idle</span></div>
-      <div class="stat"><b>0.08</b><span data-i18n="perfEnergy">energy impact</span></div>
-      <div class="stat"><b>3.8 MB</b><span data-i18n="perfDisk">on disk</span></div>
-      <div class="stat"><b>120 KB</b><span data-i18n="perfEsp">Espresso plugin</span></div>
+      <div class="stat"><b>52 MB</b><span data-i18n="perfMem">memory</span></div>
+      <div class="stat"><b>0.16 %</b><span data-i18n="perfCpu">CPU when idle</span></div>
+      <div class="stat"><b>0.17</b><span data-i18n="perfEnergy">energy impact</span></div>
+      <div class="stat"><b>12 MB</b><span data-i18n="perfDisk">on disk</span></div>
+      <div class="stat"><b>132 KB</b><span data-i18n="perfEsp">Espresso plugin</span></div>
     </div>
-    <p class="small" data-i18n="perfNote">Opening the notch takes 47 MB and 0.05 % CPU. Espresso adds about 1.5 MB while it is on. You can measure it on your own Mac with <code>scripts/benchmark.sh</code>; the details are in the <a href="https://github.com/Peppe37/Notcholino#performance">README</a>.</p>
+    <p class="small" data-i18n="perfNote">Opening the notch takes 58 MB and 0.18 % CPU; with music playing it uses 0.23 % closed and about 1 % open. Espresso adds about 1.5 MB while it is on. You can measure it on your own Mac with <code>scripts/benchmark.sh</code>; the details are in the <a href="https://github.com/Peppe37/Notcholino#performance">README</a>.</p>
   </section>
 
   <section id="plugins">
     <h2 data-i18n="plugH">Plugins</h2>
     <p data-i18n="plugP">The first page of the notch holds your plugins, each started by one click. Open <b>Settings → Your notch</b> to add plugins from the built-in store: they are downloaded from the releases of this repository, at their latest version, after you confirm and a checksum check.</p>
     <div class="grid">
-      <div class="card"><h3 data-i18n="plugSh">Scrolly</h3><p data-i18n="plugSp">A switch that reverses the vertical scroll of your mouse wheel and leaves the trackpad alone.</p></div>
-      <div class="card"><h3 data-i18n="plugHh">Hotter</h3><p data-i18n="plugHp">Your Mac's temperature as the button itself, green to red as it heats up. Click for average or highest, and a small graph.</p></div>
-      <div class="card"><h3 data-i18n="plugBh">BatLife</h3><p data-i18n="plugBp">The battery level as the button, with health, cycles, power in use and time left.</p></div>
-      <div class="card"><h3 data-i18n="plugTh">Tomato</h3><p data-i18n="plugTp">A Pomodoro timer: you choose the work and break minutes, it repeats, with a countdown that grows out of the notch and a sound.</p></div>
-      <div class="card"><h3 data-i18n="plugDh">Dusty</h3><p data-i18n="plugDp">Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.</p></div>
-      <div class="card"><h3 data-i18n="plugCh">CloseMe</h3><p data-i18n="plugCp">Experimental. Keep the Mac running with the lid closed, with the screen off.</p></div>
-      <div class="card"><h3 data-i18n="plugEh">Espresso</h3><p data-i18n="plugEp">Keeps your Mac and its screen awake, indefinitely or for 10 minutes up to 12 hours, or until a time you pick. Try it in the preview above.</p></div>
-      <div class="card"><h3 data-i18n="plugClh">Clippy</h3><p data-i18n="plugClp">The last 10 things you copied, to copy again with a click. Kept in memory only, never on disk.</p></div>
-      <div class="card"><h3 data-i18n="plugWah">Watcher</h3><p data-i18n="plugWap">An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.</p></div>
-      <div class="card"><h3 data-i18n="plugPih">Pinger</h3><p data-i18n="plugPip">How fast your connection answers, as a number and a graph, and whether a VPN is on.</p></div>
-      <div class="card"><h3 data-i18n="plugPkh">Picker</h3><p data-i18n="plugPkp">Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.</p></div>
-      <div class="card"><h3 data-i18n="plugReh">Reader</h3><p data-i18n="plugRep">Drag over any text on the screen and it is copied to your clipboard.</p></div>
-      <div class="card"><h3 data-i18n="plugDeh">Devices</h3><p data-i18n="plugDep">The battery of your AirPods, mouse, keyboard and other Bluetooth devices.</p></div>
-      <div class="card"><h3 data-i18n="plugQuh">Quicky</h3><p data-i18n="plugQup">Lock the screen, turn the display off or start the screen saver, in one click.</p></div>
-      <div class="card"><h3 data-i18n="plugTih">Tidy</h3><p data-i18n="plugTip">Hide the icons on your Desktop with one click, and show them again with another.</p></div>
-      <div class="card"><h3 data-i18n="plugMih">Mirror</h3><p data-i18n="plugMip">See yourself in the notch before a call. The camera is on only while the mirror is open.</p></div>
-      <div class="card"><h3 data-i18n="plugNuh">Nudge</h3><p data-i18n="plugNup">A popup and a soft sound when you bite your nails, touch your face or hair, or slouch. The picture never leaves your Mac.</p></div>
-      <div class="card"><h3 data-i18n="plugJoh">Jotter (extension)</h3><p data-i18n="plugJop">Sticky notes on a page of their own in the notch. Save one to Apple Notes only if it is worth keeping.</p></div>
-      <div class="card"><h3 data-i18n="plugPrh">Prompter (extension)</h3><p data-i18n="plugPrp">Your text rolls right under the camera, at the speed you speak. Read it and still look at people.</p></div>
-      <div class="card"><h3 data-i18n="plugCrh">Crew (extension)</h3><p data-i18n="plugCrp">What your AI agents are doing, all in one place. See who works, who has finished and who needs you, and answer Claude Code, Codex and OpenCode from the notch.</p></div>
+      <div><h3 data-i18n="plugSh">Scrolly</h3><p data-i18n="plugSp">A switch that reverses the vertical scroll of your mouse wheel and leaves the trackpad alone.</p></div>
+      <div><h3 data-i18n="plugHh">Hotter</h3><p data-i18n="plugHp">Your Mac's temperature on the button itself. Click for average or highest, and a small graph.</p></div>
+      <div><h3 data-i18n="plugBh">BatLife</h3><p data-i18n="plugBp">The battery fills the button, with health, cycles, power in use and time left.</p></div>
+      <div><h3 data-i18n="plugTh">Tomato</h3><p data-i18n="plugTp">A Pomodoro timer: you choose the work and break minutes, four rounds fill up one after the other, with a sound at each switch.</p></div>
+      <div><h3 data-i18n="plugDh">Dusty</h3><p data-i18n="plugDp">Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.</p></div>
+      <div><h3 data-i18n="plugCh">CloseMe</h3><p data-i18n="plugCp">Experimental. Keep the Mac running with the lid closed, with the screen off.</p></div>
+      <div><h3 data-i18n="plugEh">Espresso</h3><p data-i18n="plugEp">Keeps your Mac and its screen awake, indefinitely or for 10 minutes up to 12 hours, or until a time you pick. Try it in the preview above.</p></div>
+      <div><h3 data-i18n="plugClh">Clippy</h3><p data-i18n="plugClp">The last 20 things you copied, to copy again with a click. Kept in memory only, never on disk.</p></div>
+      <div><h3 data-i18n="plugWah">Watcher</h3><p data-i18n="plugWap">An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.</p></div>
+      <div><h3 data-i18n="plugPih">Pinger</h3><p data-i18n="plugPip">How fast your connection answers, as a number and a graph, and whether a VPN is on.</p></div>
+      <div><h3 data-i18n="plugPkh">Picker</h3><p data-i18n="plugPkp">Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.</p></div>
+      <div><h3 data-i18n="plugReh">Reader</h3><p data-i18n="plugRep">Drag over any text on the screen and it is copied to your clipboard.</p></div>
+      <div><h3 data-i18n="plugDeh">Devices</h3><p data-i18n="plugDep">The battery of your AirPods, mouse, keyboard and other Bluetooth devices.</p></div>
+      <div><h3 data-i18n="plugQuh">Quicky</h3><p data-i18n="plugQup">Lock the screen, turn the display off or start the screen saver, in one click.</p></div>
+      <div><h3 data-i18n="plugTih">Tidy</h3><p data-i18n="plugTip">Hide the icons on your Desktop with one click, and show them again with another.</p></div>
+      <div><h3 data-i18n="plugMih">Mirror</h3><p data-i18n="plugMip">See yourself in the notch before a call. The camera is on only while the mirror is open.</p></div>
+      <div><h3 data-i18n="plugNuh">Nudge</h3><p data-i18n="plugNup">A popup and a soft sound when you bite your nails, touch your face or hair, or slouch. The picture never leaves your Mac.</p></div>
+      <div><h3 data-i18n="plugJoh">Jotter (extension)</h3><p data-i18n="plugJop">Sticky notes on a page of their own in the notch. Save one to Apple Notes only if it is worth keeping.</p></div>
+      <div><h3 data-i18n="plugPrh">Prompter (extension)</h3><p data-i18n="plugPrp">Your text rolls right under the camera, at the speed you speak. Read it and still look at people.</p></div>
+      <div><h3 data-i18n="plugCrh">Crew (extension)</h3><p data-i18n="plugCrp">What your AI agents are doing, all in one place. See who works, who has finished and who needs you, and answer Claude Code, Codex and OpenCode from the notch.</p></div>
     </div>
     <p data-i18n="plugDev">Want to write your own? Start from the <a href="https://github.com/Peppe37/Notcholino/tree/main/sdk">SDK</a> on GitHub.</p>
   </section>
@@ -448,27 +363,27 @@
       <a class="card" href="https://github.com/Peppe37/Notcholino/discussions"><h3 data-i18n="supC1h">Ask or share an idea</h3><p data-i18n="supC1p">Questions and ideas in GitHub Discussions.</p></a>
       <a class="card" href="https://github.com/Peppe37/Notcholino/issues/new/choose"><h3 data-i18n="supC2h">Report a bug</h3><p data-i18n="supC2p">Something broken? Open an issue, it takes a minute.</p></a>
       <a class="card" href="https://github.com/Peppe37/Notcholino/blob/main/CONTRIBUTING.md"><h3 data-i18n="supC3h">Contribute</h3><p data-i18n="supC3p">Code, plugins, translations: start from the contributing guide.</p></a>
-      <a class="card" href="https://github.com/Peppe37/Notcholino"><h3 data-i18n="supC4h">⭐ Star on GitHub</h3><p data-i18n="supC4p">The easiest way to help others find it. Tell a friend too.</p></a>
+      <a class="card" href="https://github.com/Peppe37/Notcholino"><h3 data-i18n="supC4h">Star on GitHub</h3><p data-i18n="supC4p">The easiest way to help others find it. Tell a friend too.</p></a>
     </div>
-    <h3 id="sponsor" data-i18n="spH" style="margin-top:28px">Support the project</h3>
+    <h3 class="sub" id="sponsor" data-i18n="spH">Support the project</h3>
     <p data-i18n="spP">If Notcholino is useful to you, you can help keep it going. It pays for the time behind the project, and for the Apple Developer Program, which is what it takes to ship notarized builds with no warning at first launch.</p>
-    <p>
-      <a class="btn" href="https://github.com/sponsors/Peppe37">❤️ GitHub Sponsors</a>
-      <a class="btn sec" href="https://ko-fi.com/giuseppelapietra">☕ Ko-fi</a>
-      <a class="btn sec" href="https://www.buymeacoffee.com/giuseppelapietra">☕ Buy Me a Coffee</a>
+    <p class="btns">
+      <a class="btn" href="https://github.com/sponsors/Peppe37">GitHub Sponsors</a>
+      <a class="btn sec" href="https://ko-fi.com/giuseppelapietra">Ko-fi</a>
+      <a class="btn sec" href="https://www.buymeacoffee.com/giuseppelapietra">Buy Me a Coffee</a>
     </p>
   </section>
 </main>
 
 <footer>
-  <span data-i18n="license">Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></span> ·
-  <span data-i18n="visitStats">Anonymous visit statistics: no cookies, no IP address stored.</span> ·
-  <a href="https://github.com/Peppe37/Notcholino/blob/main/CHANGELOG.md" data-i18n="changelog">Changelog</a> ·
-  <a href="https://github.com/Peppe37/Notcholino/releases" data-i18n="releases">Releases</a> ·
-  <a href="https://github.com/Peppe37/Notcholino/issues" data-i18n="issues">Report an issue</a> ·
-  <a href="https://github.com/Peppe37/Notcholino/discussions" data-i18n="discussions">Discussions</a> ·
-  <a href="https://github.com/Peppe37/Notcholino/blob/main/CONTRIBUTING.md" data-i18n="contributing">Contributing</a> ·
-  <a href="https://github.com/Peppe37/Notcholino/blob/main/SECURITY.md" data-i18n="security">Security</a> ·
+  <span data-i18n="license">Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></span>
+  <span data-i18n="visitStats">Anonymous visit statistics: no cookies, no IP address stored.</span>
+  <a href="https://github.com/Peppe37/Notcholino/blob/main/CHANGELOG.md" data-i18n="changelog">Changelog</a>
+  <a href="https://github.com/Peppe37/Notcholino/releases" data-i18n="releases">Releases</a>
+  <a href="https://github.com/Peppe37/Notcholino/issues" data-i18n="issues">Report an issue</a>
+  <a href="https://github.com/Peppe37/Notcholino/discussions" data-i18n="discussions">Discussions</a>
+  <a href="https://github.com/Peppe37/Notcholino/blob/main/CONTRIBUTING.md" data-i18n="contributing">Contributing</a>
+  <a href="https://github.com/Peppe37/Notcholino/blob/main/SECURITY.md" data-i18n="security">Security</a>
   <a href="#sponsor" data-i18n="sponsor">Sponsor</a>
 </footer>
 
@@ -481,22 +396,23 @@
     en: {
       title: 'Notcholino – a living Notch for macOS',
       desc: "Notcholino turns your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools. Free and open source.",
-      tagline: "Turn your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools.",
+      skip: 'Skip to the content',
+      h1: 'The notch you fill yourself',
+      tagline: "Music, your day, timers and small tools, right around your Mac's camera. You choose which ones.",
       download: 'Download', github: 'View on GitHub',
       latest: 'Latest release', prerelease: 'pre-release', allReleases: 'see all releases',
-      hint: 'Interactive preview: hit skip, open the plugins in the Control Center, tap the dots or swipe with two fingers. Nothing actually plays.',
-      allDay: 'All day',
+      hint: 'The notch up there works: click the functions, drag the song. Nothing plays for real.',
       whatH: 'What is it?',
       whatP: 'Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.',
       stableP: 'Get the latest stable release of Notcholino.',
       featH: 'Features',
-      f1h: 'Dynamic Notch', f1p: 'A native overlay that blends with the hardware notch, with multi-monitor support.',
+      f1h: 'Dynamic Notch', f1p: 'An overlay that blends with the hardware notch, with multi-monitor support.',
       f2h: 'Now Playing', f2p: 'Control Spotify and Music, and see anything macOS reports as playing: YouTube, Netflix, Prime Video in a browser, Amazon Music and more.',
       f3h: 'Calendar & Reminders', f3p: 'See upcoming events and the reminders due today, and jump to them in Calendar.',
       f4h: 'System HUD', f4p: 'Volume and brightness feedback shown in the notch.',
-      f5h: 'Native Settings', f5p: 'A System Settings–style preferences window built with SwiftUI.',
-      f6h: 'Control Center & plugins', f6p: 'Add buttons to the notch with plugins, installed from a built-in store.',
-      plugClh: 'Clippy', plugClp: 'The last 10 things you copied, to copy again with a click. Kept in memory only, never on disk.',
+      f5h: 'Your notch, your order', f5p: 'A light window where you drag your functions into the order you like.',
+      f6h: 'Functions', f6p: 'Every button is a glass: it fills or drains with the time, the charge, the song. Add more from the built-in store.',
+      plugClh: 'Clippy', plugClp: 'The last 20 things you copied, to copy again with a click. Kept in memory only, never on disk.',
       plugWah: 'Watcher', plugWap: 'An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.',
       plugPih: 'Pinger', plugPip: 'How fast your connection answers, as a number and a graph, and whether a VPN is on.',
       plugPkh: 'Picker', plugPkp: 'Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.',
@@ -518,9 +434,9 @@
       plugH: 'Plugins',
       plugP: 'The first page of the notch holds your plugins, each started by one click. Open <b>Settings → Your notch</b> to add plugins from the built-in store: they are downloaded from the releases of this repository, at their latest version, after you confirm and a checksum check.',
       plugSh: 'Scrolly', plugSp: 'A switch that reverses the vertical scroll of your mouse wheel and leaves the trackpad alone.',
-      plugHh: 'Hotter', plugHp: "Your Mac's temperature as the button itself, green to red as it heats up. Click for average or highest, and a small graph.",
-      plugBh: 'BatLife', plugBp: 'The battery level as the button, with health, cycles, power in use and time left.',
-      plugTh: 'Tomato', plugTp: 'A Pomodoro timer: you choose the work and break minutes, it repeats, with a countdown that grows out of the notch and a sound.',
+      plugHh: 'Hotter', plugHp: "Your Mac's temperature on the button itself. Click for average or highest, and a small graph.",
+      plugBh: 'BatLife', plugBp: 'The battery fills the button, with health, cycles, power in use and time left.',
+      plugTh: 'Tomato', plugTp: 'A Pomodoro timer: you choose the work and break minutes, four rounds fill up one after the other, with a sound at each switch.',
       plugDh: 'Dusty', plugDp: 'Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.',
       plugCh: 'CloseMe', plugCp: 'Experimental. Keep the Mac running with the lid closed, with the screen off.',
       plugEh: 'Espresso',
@@ -530,9 +446,6 @@
       perfP: 'Notcholino stays out of the way. Measured on a MacBook Pro (Apple M5, macOS 26.6), with the notch closed, the mouse still and no music player open:',
       perfMem: 'memory', perfCpu: 'CPU when idle', perfEnergy: 'energy impact', perfDisk: 'on disk', perfEsp: 'Espresso plugin',
       perfNote: 'Opening the notch takes 44 MB and 0.01 % CPU. Espresso adds about 1.5 MB while it is on. You can measure it on your own Mac with <code>scripts/benchmark.sh</code>; the details are in the <a href=\"' + REPO + '#performance\">README</a>.',
-      ccTitle: 'Control Center',
-      esAlways: 'Always on', esLeft: 'left',
-      esO: ['Indefinitely', '10 min', '30 min', '1 hour', '2 hours', '4 hours', '8 hours', '12 hours', 'Until…', 'Turn off'],
       instH: 'Install',
       instP1: 'Requires macOS 14 or later. Download the latest build from the <a href="' + REPO + '/releases">Releases page</a>, open the DMG and drag Notcholino to Applications. Then follow the <a href="#first-launch">first launch guide</a> below: macOS will block the app the first time.',
       instBrew: 'With Homebrew, one command (it also skips the first-launch warning):',
@@ -562,7 +475,7 @@
       supC1h: 'Ask or share an idea', supC1p: 'Questions and ideas in GitHub Discussions.',
       supC2h: 'Report a bug', supC2p: 'Something broken? Open an issue, it takes a minute.',
       supC3h: 'Contribute', supC3p: 'Code, plugins, translations: start from the contributing guide.',
-      supC4h: '⭐ Star on GitHub', supC4p: 'The easiest way to help others find it. Tell a friend too.',
+      supC4h: 'Star on GitHub', supC4p: 'The easiest way to help others find it. Tell a friend too.',
       changelog: 'Changelog', releases: 'Releases', issues: 'Report an issue',
       helpLink: "Can't open the app? See how to allow it.",
       glH: 'First launch: allowing the app',
@@ -578,11 +491,12 @@
     it: {
       title: 'Notcholino – un Notch vivo per macOS',
       desc: 'Notcholino trasforma il Notch del tuo MacBook in un hub dinamico per Live Activities, notifiche e strumenti interattivi. Gratuito e open source.',
-      tagline: 'Trasforma il Notch del tuo MacBook in un hub dinamico per Live Activities, notifiche e strumenti interattivi.',
+      skip: 'Vai al contenuto',
+      h1: 'Il notch lo riempi tu',
+      tagline: 'Musica, la tua giornata, timer e piccoli strumenti, intorno alla fotocamera del tuo Mac. Scegli tu quali.',
       download: 'Scarica', github: 'Vedi su GitHub',
       latest: 'Ultima release', prerelease: 'pre-release', allReleases: 'vedi tutte le release',
-      hint: "Anteprima interattiva: prova lo skip, apri i plugin nel Control Center, tocca i puntini o scorri con due dita. Non suona niente per davvero.",
-      allDay: 'Tutto il giorno',
+      hint: 'Il notch qui sopra funziona: clicca le funzioni, trascina la canzone. Non suona niente per davvero.',
       whatH: "Cos'è?",
       whatP: "Notcholino è un'app per il notch di macOS gratuita e open source. Estende il notch hardware con un overlay fluido che si espande al passaggio del mouse e mostra ciò che conta: la musica in riproduzione, i prossimi eventi, volume e luminosità, e altro ancora.",
       stableP: "Scarica l’ultima versione stabile di Notcholino.",
@@ -591,9 +505,9 @@
       f2h: 'In riproduzione', f2p: 'Controlla Spotify e Music e vedi tutto ciò che macOS riporta in riproduzione: YouTube, Netflix, Prime Video nel browser, Amazon Music e altro.',
       f3h: 'Calendario e Promemoria', f3p: 'Guarda i prossimi eventi e i promemoria di oggi, e aprili in Calendario.',
       f4h: 'HUD di sistema', f4p: 'Volume e luminosità mostrati nel notch.',
-      f5h: 'Impostazioni native', f5p: 'Una finestra di preferenze in stile Impostazioni di Sistema, fatta con SwiftUI.',
-      f6h: 'Control Center e plugin', f6p: 'Aggiungi pulsanti al notch con i plugin, che installi da uno store integrato.',
-      plugClh: 'Clippy', plugClp: 'Le ultime 10 cose che hai copiato, da ricopiare con un clic. Solo in memoria, mai su disco.',
+      f5h: 'Il tuo notch, il tuo ordine', f5p: 'Una finestra chiara dove trascini le funzioni nell’ordine che vuoi.',
+      f6h: 'Funzioni', f6p: 'Ogni pulsante è un bicchiere: si riempie o si svuota con il tempo, la carica, la canzone. Ne aggiungi altri dallo store integrato.',
+      plugClh: 'Clippy', plugClp: 'Le ultime 20 cose che hai copiato, da ricopiare con un clic. Solo in memoria, mai su disco.',
       plugWah: 'Watcher', plugWap: 'Un\'icona accanto al notch mentre microfono o fotocamera sono in uso, e un popup quando partono.',
       plugPih: 'Pinger', plugPip: 'Quanto risponde veloce la connessione, come numero e grafico, e se una VPN è attiva.',
       plugPkh: 'Picker', plugPkp: 'Scegli un colore da qualsiasi punto dello schermo e copialo come HEX, RGB o HSL.',
@@ -615,9 +529,9 @@
       plugH: 'Plugin',
       plugP: "La prima pagina del notch contiene i tuoi plugin, e ognuno parte con un clic. Apri <b>Impostazioni → Your notch</b> per aggiungere plugin dallo store integrato: vengono scaricati dalle release di questo repository, sempre all'ultima versione, dopo la tua conferma e un controllo del checksum.",
       plugSh: 'Scrolly', plugSp: 'Un interruttore che inverte lo scroll verticale della rotella del mouse e lascia stare il trackpad.',
-      plugHh: 'Hotter', plugHp: 'La temperatura del tuo Mac come pulsante stesso, dal verde al rosso mentre si scalda. Clicca per media o massima, e un piccolo grafico.',
-      plugBh: 'BatLife', plugBp: 'Il livello della batteria come pulsante, con salute, cicli, potenza in uso e tempo rimasto.',
-      plugTh: 'Tomato', plugTp: 'Un timer Pomodoro: scegli i minuti di lavoro e di pausa, si ripete, con un conto alla rovescia che esce dal notch e un suono.',
+      plugHh: 'Hotter', plugHp: 'La temperatura del tuo Mac sul pulsante stesso. Clicca per media o massima, e un piccolo grafico.',
+      plugBh: 'BatLife', plugBp: 'La batteria riempie il pulsante, con salute, cicli, potenza in uso e tempo rimasto.',
+      plugTh: 'Tomato', plugTp: 'Un timer Pomodoro: scegli i minuti di lavoro e di pausa, quattro giri si riempiono uno dopo l\'altro, con un suono a ogni cambio.',
       plugDh: 'Dusty', plugDp: 'Modalità pulizia: schermo nero e tastiera e trackpad bloccati da 5 a 60 secondi. ⌘⇧C la termina.',
       plugCh: 'CloseMe', plugCp: 'Sperimentale. Tiene il Mac in funzione a coperchio chiuso, con lo schermo spento.',
       plugEh: 'Espresso',
@@ -626,10 +540,7 @@
       perfH: 'Leggero sul tuo Mac',
       perfP: 'Notcholino non ti ingombra. Misurato su un MacBook Pro (Apple M5, macOS 26.6), con il notch chiuso, il mouse fermo e nessun lettore musicale aperto:',
       perfMem: 'di memoria', perfCpu: 'CPU a riposo', perfEnergy: 'impatto energetico', perfDisk: 'su disco', perfEsp: 'plugin Espresso',
-      perfNote: 'Con il notch aperto usa 47 MB e lo 0,05 % di CPU. Espresso aggiunge circa 1,5 MB mentre è acceso. Puoi misurarlo sul tuo Mac con <code>scripts/benchmark.sh</code>; i dettagli sono nel <a href=\"' + REPO + '#performance\">README</a>.',
-      ccTitle: 'Control Center',
-      esAlways: 'Sempre attivo', esLeft: 'rimasti',
-      esO: ['A tempo indefinito', '10 min', '30 min', '1 ora', '2 ore', '4 ore', '8 ore', '12 ore', 'Fino alle…', 'Disattiva'],
+      perfNote: 'Con il notch aperto usa 58 MB e lo 0,18 % di CPU; con la musica usa lo 0,23 % da chiuso e circa l’1 % da aperto. Espresso aggiunge circa 1,5 MB mentre è acceso. Puoi misurarlo sul tuo Mac con <code>scripts/benchmark.sh</code>; i dettagli sono nel <a href=\"' + REPO + '#performance\">README</a>.',
       instH: 'Installazione',
       instP1: "Richiede macOS 14 o successivo. Scarica l'ultima build dalla <a href=\"" + REPO + "/releases\">pagina delle Release</a>, apri il DMG e trascina Notcholino in Applicazioni. Poi segui la <a href=\"#first-launch\">guida al primo avvio</a> qui sotto: macOS bloccherà l'app la prima volta.",
       instBrew: 'Con Homebrew, un solo comando (salta anche l\'avviso del primo avvio):',
@@ -659,7 +570,7 @@
       supC1h: 'Chiedi o proponi un\'idea', supC1p: 'Domande e idee nelle Discussioni di GitHub.',
       supC2h: 'Segnala un bug', supC2p: 'Qualcosa non va? Apri una issue, ci vuole un minuto.',
       supC3h: 'Contribuisci', supC3p: 'Codice, plugin, traduzioni: parti dalla guida per contribuire.',
-      supC4h: '⭐ Metti una stella su GitHub', supC4p: 'Il modo più facile per aiutare gli altri a trovarlo. Dillo anche a un amico.',
+      supC4h: 'Metti una stella su GitHub', supC4p: 'Il modo più facile per aiutare gli altri a trovarlo. Dillo anche a un amico.',
       changelog: 'Changelog', releases: 'Release', issues: 'Segnala un problema',
       helpLink: "Non riesci ad aprire l'app? Guarda come autorizzarla.",
       glH: "Primo avvio: autorizzare l'app",
@@ -706,9 +617,7 @@
     renderRelease();
     updateWriteLink();
     renderReviews();
-    renderCalendar();
-    renderClock();
-    if (window.__renderEspresso) window.__renderEspresso();
+    render();
   }
 
   /* ---------- Release info ---------- */
@@ -724,7 +633,7 @@
   function setDownload(url) {
     downloadUrl = url;
     document.getElementById('download').href = url;
-    document.getElementById('event').href = url;
+    if (page === 'cal') render();
   }
   fetch('https://api.github.com/repos/Peppe37/Notcholino/releases?per_page=30')
     .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
@@ -831,385 +740,291 @@
   document.getElementById('rev-version').addEventListener('change', function (e) { revVersion = e.target.value; revShown = 6; renderReviews(); });
   document.getElementById('rev-more').addEventListener('click', function () { revShown += 6; renderReviews(); });
 
-  /* ---------- Calendar (viewer's current day) ---------- */
-  function renderCalendar() {
-    var now = new Date(), loc = lang;
-    document.getElementById('cal-dayname').textContent = new Intl.DateTimeFormat(loc, { weekday: 'long' }).format(now).toUpperCase();
-    document.getElementById('cal-daynum').textContent = now.getDate();
-    document.getElementById('cal-month').textContent = new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric' }).format(now).toUpperCase();
-
-    var grid = document.getElementById('cal-grid');
-    var html = '';
-    // Monday-first weekday initials (2024-01-01 is a Monday)
-    for (var i = 0; i < 7; i++) {
-      var d = new Date(2024, 0, 1 + i);
-      var letter = new Intl.DateTimeFormat(loc, { weekday: 'narrow' }).format(d).toUpperCase();
-      html += '<span class="wd' + (i >= 5 ? ' we' : '') + '">' + letter + '</span>';
-    }
-    var first = new Date(now.getFullYear(), now.getMonth(), 1);
-    var lead = (first.getDay() + 6) % 7;
-    var days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    for (var b = 0; b < lead; b++) html += '<span></span>';
-    for (var n = 1; n <= days; n++) html += '<span' + (n === now.getDate() ? ' class="today"' : '') + '>' + n + '</span>';
-    grid.innerHTML = html;
-  }
-  function renderClock() {
-    var el = document.getElementById('clock');
-    try { el.textContent = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date()); }
-    catch (e) { el.textContent = ''; }
-  }
-
-  /* ---------- Now Playing (fake player) ---------- */
+  /* ---------- The notch: the app's own pages, with made-up data (nothing here does anything for real) ---------- */
   var TRACKS = [
-    { t: 'Bohemian Notchsody',            a: 'Queen of the Notch',   e: '👑', c1: '#ff9f0a', c2: '#bf5af2', d: 354 },
-    { t: 'Notch You Like a Hurricane',    a: 'Scorp-notch-ions',     e: '🌪️', c1: '#64d2ff', c2: '#5e5ce6', d: 255 },
-    { t: 'Smells Like Notch Spirit',      a: 'Notchvana',            e: '🪫', c1: '#ffd60a', c2: '#30d158', d: 301 },
-    { t: 'Billie Notchean',               a: 'Michael Notchson',     e: '🕺', c1: '#ff375f', c2: '#ff9f0a', d: 294 },
-    { t: 'Shape of Notch',                a: 'Ed Notchran',          e: '📐', c1: '#30d158', c2: '#64d2ff', d: 233 },
-    { t: "Notchin' on Heaven's Door",     a: 'Bob Notchlan',         e: '🚪', c1: '#ac8e68', c2: '#ff9f0a', d: 148 },
-    { t: 'Hey Notch',                     a: 'The Notchles',         e: '🪲', c1: '#bf5af2', c2: '#ff375f', d: 431 },
-    { t: 'Hotel Notchifornia',            a: 'The Notch Eagles',     e: '🏨', c1: '#ff453a', c2: '#ffd60a', d: 391 },
-    { t: "Don't Stop Notchin'",           a: 'Notchourney',          e: '🚂', c1: '#0a84ff', c2: '#30d158', d: 250 },
-    { t: 'Another One Bites the Notch',   a: 'Queen of the Notch',   e: '🦷', c1: '#ff2d55', c2: '#5e5ce6', d: 215 },
-    { t: 'Stairway to Notchven',          a: 'Led Notchelin',        e: '🪜', c1: '#ff9f0a', c2: '#ff453a', d: 482 },
-    { t: 'Notch Around the Clock',        a: 'Bill Notchley',        e: '⏰', c1: '#64d2ff', c2: '#ff375f', d: 133 }
+    { t: 'Bohemian Notchsody',            a: 'Queen of the Notch',   c1: '#d98c3f', c2: '#5b3a78', d: 354 },
+    { t: 'Notch You Like a Hurricane',    a: 'Scorp-notch-ions',     c1: '#7fb4c4', c2: '#2d4a6b', d: 255 },
+    { t: 'Smells Like Notch Spirit',      a: 'Notchvana',            c1: '#a3c45e', c2: '#2f5d50', d: 301 },
+    { t: 'Billie Notchean',               a: 'Michael Notchson',     c1: '#e0738a', c2: '#5a2f45', d: 294 },
+    { t: 'Shape of Notch',                a: 'Ed Notchran',          c1: '#6fbf9a', c2: '#1f4f5c', d: 233 },
+    { t: "Notchin' on Heaven's Door",     a: 'Bob Notchlan',         c1: '#c9a87a', c2: '#5c4630', d: 148 },
+    { t: 'Hey Notch',                     a: 'The Notchles',         c1: '#a98bd0', c2: '#40305e', d: 431 },
+    { t: 'Hotel Notchifornia',            a: 'The Notch Eagles',     c1: '#d97a5c', c2: '#23435a', d: 391 },
+    { t: "Don't Stop Notchin'",           a: 'Notchourney',          c1: '#6d9ee0', c2: '#233a66', d: 250 },
+    { t: 'Another One Bites the Notch',   a: 'Queen of the Notch',   c1: '#e08a6a', c2: '#47344f', d: 215 },
+    { t: 'Stairway to Notchven',          a: 'Led Notchelin',        c1: '#d0b06a', c2: '#5e3b2c', d: 482 },
+    { t: 'Notch Around the Clock',        a: 'Bill Notchley',        c1: '#8fc3cf', c2: '#7a3344', d: 133 }
   ];
-  var idx = Math.floor(Math.random() * TRACKS.length);
-  var pos = 0, playing = true, shuffle = false, repeat = false, dragging = false;
-
   var $ = function (id) { return document.getElementById(id); };
-  var notch = $('notch'), pane0 = $('pane-music'), pane1 = $('pane-cal'), paneCC = $('pane-cc'), tabs = $('tabs');
+  var notch = $('notch'), box = $('n-box'), pageEl = $('n-page');
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var idx = Math.floor(Math.random() * TRACKS.length), pos = TRACKS[idx].d * 0.46, playing = true, shuffle = false, repeat = false;
+  var page = 'home';
 
-  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-
-  function renderTrack() {
-    var tr = TRACKS[idx];
-    $('np-title').textContent = tr.t;
-    $('np-artist').textContent = tr.a;
-    var art = $('art');
-    art.textContent = tr.e;
-    art.style.background = 'linear-gradient(135deg,' + tr.c1 + ',' + tr.c2 + ')';
-    pane0.style.setProperty('--c1', tr.c1);
-    pane0.style.setProperty('--c2', tr.c2);
-    renderProgress();
-  }
-  function renderProgress() {
-    var tr = TRACKS[idx], pct = Math.min(1, pos / tr.d);
-    $('fill').style.width = (pct * 100) + '%';
-    $('knob').style.left = (pct * 100) + '%';
-    $('t-pos').textContent = fmt(pos);
-    $('t-rem').textContent = '-' + fmt(tr.d - pos);
-  }
-  function renderPlaying() {
-    pane0.classList.toggle('paused', !playing);
-    $('pp-icon').innerHTML = playing ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
-    $('shuffle').classList.toggle('on', shuffle);
-    $('repeat').classList.toggle('on', repeat);
-  }
-  function go(step) {
-    if (shuffle) {
-      var n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === idx && TRACKS.length > 1);
-      idx = n;
-    } else {
-      idx = (idx + step + TRACKS.length) % TRACKS.length;
-    }
-    pos = 0;
-    renderTrack();
-  }
-  $('next').onclick = function () { go(1); };
-  $('prev').onclick = function () { if (pos > 3) { pos = 0; renderProgress(); } else go(-1); };
-  $('pp').onclick = function () { playing = !playing; renderPlaying(); };
-  $('shuffle').onclick = function () { shuffle = !shuffle; renderPlaying(); };
-  $('repeat').onclick = function () { repeat = !repeat; renderPlaying(); };
-
-  function seekFrom(e) {
-    var r = $('bar').getBoundingClientRect();
-    var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    pos = f * TRACKS[idx].d; renderProgress();
-  }
-  $('bar').addEventListener('pointerdown', function (e) { dragging = true; this.setPointerCapture(e.pointerId); seekFrom(e); e.stopPropagation(); });
-  $('bar').addEventListener('pointermove', function (e) { if (dragging) seekFrom(e); });
-  $('bar').addEventListener('pointerup', function () { dragging = false; });
-
-  setInterval(function () {
-    if (!playing || dragging) return;
-    pos += 1;
-    if (pos >= TRACKS[idx].d) { if (repeat) pos = 0; else go(1); }
-    renderProgress();
-  }, 1000);
-
-  /* ---------- Control Center: the plugins, with made-up data (nothing here does anything for real) ---------- */
-  var ES_IDS = ['indefinite', '10m', '30m', '1h', '2h', '4h', '8h', '12h', 'until'];
-  var ES_SECS = { '10m': 600, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '8h': 28800, '12h': 43200, until: 5400 };
-  var es = { id: null, end: null };
   var ICON = {
-    cup: '<path d="M5 10h11v4a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-4z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16"/><path d="M3.5 21h14"/><path d="M8.5 3.5c0 1.4 1.5 1.6 1.5 3M12 3.5c0 1.4 1.5 1.6 1.5 3"/>',
+    home: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    cup: '<path d="M5 10h11v4a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-4z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16"/><path d="M3.5 21h14"/>',
     scroll: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>',
     timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5"/>',
-    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
     clip: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M9 11h6M9 15h4"/>',
     net: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
     drop: '<path d="M16 4a2.1 2.1 0 0 1 3 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17l-1 3 3-1 8.5-8.5"/>',
     scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h5"/>',
-    lockd: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     desk: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 14h18M8 20h8"/>',
-    laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>'
+    hand: '<path d="M7 12V7a1.5 1.5 0 0 1 3 0v4M10 11V5a1.5 1.5 0 0 1 3 0v6M13 11V6a1.5 1.5 0 0 1 3 0v7M16 9a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2-3.500a1.500 1.500 0 0 1 2.500-1.500L7 14"/>',
+    bat: '<rect x="3" y="7.500" width="16" height="9" rx="2.500"/><path d="M21.500 11v2M6 10.500h8v3H6z"/>',
+    temp: '<path d="M10 13.500V5a2 2 0 0 1 4 0v8.500a4 4 0 1 1-4 0zM12 9v8"/>'
   };
-  function secOpts(list, unit) { return list.map(function (n) { return { id: String(n), title: n + ' ' + unit }; }); }
-  var P = [
-    { id: 'espresso', name: 'Espresso', icon: 'cup', tint: '#ff9f0a', kind: 'menu' },
-    { id: 'scrolly', name: 'Scrolly', icon: 'scroll', tint: '#0a84ff', kind: 'toggle', on: true },
-    { id: 'hotter', name: 'Hotter', kind: 'hotter' },
-    { id: 'batlife', name: 'BatLife', kind: 'batlife' },
-    { id: 'tomato', name: 'Tomato', icon: 'timer', tint: '#ff453a', kind: 'tomato', work: 25, rest: 5,
-      flags: [['sound', 'Sound', true]] },
-    { id: 'dusty', name: 'Dusty', icon: 'spark', tint: '#64d2ff', kind: 'menu', flash: true,
-      header: 'Lock keyboard, trackpad and screen for', items: secOpts([5, 10, 15, 20, 30, 45, 60], 's') },
-    { id: 'clippy', name: 'Clippy', icon: 'clip', tint: '#ff9f0a', kind: 'menu', flash: true, lights: false,
-      header: 'Click to copy again', items: [{ id: 'a', title: 'Notes for Thursday: ship the shelf…', wide: true }, { id: 'b', title: 'https://github.com/Peppe37/Notcholino', wide: true }, { id: 'c', title: '🖼  Image 1440×900', wide: true }, { id: 'd', title: '📄  Invoice-0912.pdf', wide: true }] },
-    { id: 'pinger', name: 'Pinger', kind: 'pinger', target: '1.1.1.1' },
-    { id: 'picker', name: 'Picker', icon: 'drop', tint: '#ff9f0a', kind: 'picker', fmt: 'hex', lights: false },
-    { id: 'reader', name: 'Reader', icon: 'scan', tint: '#30d158', kind: 'toggle', on: false, auto: 1800 },
-    { id: 'devices', name: 'Devices', kind: 'devices' },
-    { id: 'quicky', name: 'Quicky', icon: 'lockd', tint: '#0a84ff', kind: 'menu', flash: true, lights: false,
-      header: 'Do it now', items: [{ id: 'lock', title: 'Lock' }, { id: 'display', title: 'Display off' }, { id: 'saver', title: 'Screen saver' }] },
-    { id: 'tidy', name: 'Tidy', icon: 'desk', tint: '#64d2ff', kind: 'toggle', on: false },
-    { id: 'closeme', name: 'CloseMe', icon: 'laptop', tint: '#bf5af2', kind: 'menu',
-      header: 'Keep running with the lid closed for', items: [{ id: '1', title: '1 hour' }, { id: '2', title: '2 hours' }, { id: '4', title: '4 hours' }, { id: '8', title: '8 hours' }, { id: '12', title: '12 hours' }] }
-  ];
-  P.forEach(function (p) { p.sel = null; p.flag = {}; (p.flags || []).forEach(function (f) { p.flag[f[0]] = f[2]; }); });
-  var byId = {}; P.forEach(function (p) { byId[p.id] = p; });
-  var open = null;                       // plugin id whose options are showing
-  var hot = { vals: [], f: false, mode: 'avg', graph: true };
-  for (var i = 0; i < 40; i++) hot.vals.push(30 + Math.sin(i / 5) * 2.5 + Math.random() * 1.5);
-  var bat = { pct: 53 };
-  var ping = { vals: [] };
-  for (var k = 0; k < 30; k++) ping.vals.push(22 + Math.random() * 14);
-  function pingColor(ms) { return ms < 60 ? '#30d158' : ms < 150 ? '#ffd60a' : ms < 300 ? '#ff9f0a' : '#ff453a'; }
-  var devLow = 62;
-  var RECENT = ['FF8800', '336699', '1F9D55'];
-  function colorText(hex, fmt) {
-    var v = parseInt(hex, 16), r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
-    if (fmt === 'rgb') return 'rgb(' + r + ', ' + g + ', ' + b + ')';
-    if (fmt === 'hsl') {
-      var rn = r / 255, gn = g / 255, bn = b / 255, mx = Math.max(rn, gn, bn), mn = Math.min(rn, gn, bn), d = mx - mn, l = (mx + mn) / 2, h = 0, s = 0;
-      if (d > 0) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === rn ? 60 * (((gn - bn) / d) % 6) : mx === gn ? 60 * ((bn - rn) / d + 2) : 60 * ((rn - gn) / d + 4); if (h < 0) h += 360; }
-      return 'hsl(' + Math.round(h) + ', ' + Math.round(s * 100) + '%, ' + Math.round(l * 100) + '%)';
-    }
-    return '#' + hex;
+  function svg(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
+  function shape(d) { return '<svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', PREV = 'M5 6h2v12H5zM19 6v12L8 12z', NEXT = 'M17 6h2v12h-2zM5 6v12l11-6z';
+  function art(i) {
+    var c = TRACKS[i], x = 110 + (i * 67) % 200, m = 60 + (i * 41) % 130;
+    return '<span class="art"><svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" fill="#e9dcc3"/><circle cx="' + x + '" cy="190" r="83" fill="' + c.c1 + '"/><path d="M' + (m - 60) + ' 280 L' + (m + 60) + ' 150 L' + (m + 170) + ' 280Z" fill="' + c.c2 + '" opacity=".7"/><rect y="262" width="400" height="138" fill="' + c.c2 + '"/></svg></span>';
   }
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function hm(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2); }
+  function clock(d) { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(d); }
 
-  function svg(path) { return '<svg viewBox="0 0 24 24">' + path + '</svg>'; }
-  function tempColor(c) { return c < 45 ? '#30d158' : c < 60 ? '#ffd60a' : c < 75 ? '#ff9f0a' : '#ff453a'; }
-  function hotLabel() {
-    var v = hot.vals, last = v[v.length - 1], c = hot.mode === 'max' ? Math.max.apply(null, v.slice(-8)) + 1.5 : last;
-    return { c: c, text: Math.round(hot.f ? c * 9 / 5 + 32 : c) + '°' };
+  /* A glass: its content twice, the second time in the color of the liquid and cut along its surface */
+  var levels = {};
+  function glass(key, inner, o) {
+    o = o || {};
+    var tag = o.tag || 'div';
+    return '<' + tag + (tag === 'button' ? ' type="button"' : '') + ' class="glass ' + (o.cls || '') + '" data-k="' + key + '" data-lv="' + (o.lv || 0) + '" data-edge="' + (o.edge || 'bottom') + '" data-move="' + (o.move === false ? 0 : 1) + '"' +
+      (o.c ? ' style="--c:' + o.c + '"' : '') + ' ' + (o.attr || '') + '><span class="g-in">' + inner + '</span><span class="g-fill" aria-hidden="true"><span class="g-in">' + inner + '</span></span></' + tag + '>';
   }
-  function tileInfo(p) {
-    if (p.kind === 'hotter') { var h = hotLabel(); return { label: h.text, color: tempColor(h.c), on: true }; }
-    if (p.kind === 'pinger') { var ms = ping.vals[ping.vals.length - 1]; return { label: Math.round(ms) + 'ms', color: pingColor(ms), on: true }; }
-    if (p.kind === 'devices') return { label: devLow + '%', color: devLow <= 20 ? '#ff453a' : devLow <= 40 ? '#ff9f0a' : '#30d158', on: true };
-    if (p.kind === 'batlife') return { label: bat.pct + '%', color: bat.pct <= 20 ? '#ff453a' : bat.pct <= 40 ? '#ff9f0a' : '#30d158', on: true };
-    var on = p.kind === 'toggle' ? p.on : p.id === 'espresso' ? !!es.id : p.lights === false ? false : (!!p.sel || !!p.flashing);
-    return { icon: p.icon, color: p.tint, on: on };
-  }
-  function renderGrid() {
-    $('cc-grid').innerHTML = P.map(function (p) {
-      var ti = tileInfo(p), inner = ti.label ? ti.label : svg(ICON[ti.icon]);
-      var style = ti.on ? ' style="background:' + ti.color + (ti.label ? '33;color:' + ti.color : '') + '"' : '';
-      return '<button type="button" class="cc-tile" data-p="' + p.id + '"><span class="cc-circle"' + style + '>' + inner + '</span><span class="cc-name">' + p.name + '</span></button>';
-    }).join('');
-    notch.classList.toggle('big', tab === 0);
-  }
-  function opt(id, title, cls, wide) {
-    var c = [cls, wide ? 'wide' : ''].filter(Boolean).join(' ');
-    return '<button type="button" data-o="' + id + '"' + (c ? ' class="' + c + '"' : '') + '>' + title + '</button>';
-  }
-  function graphSvg(v, col) {
-    v = v || hot.vals;
-    var mn = Math.min.apply(null, v) - 1, mx = Math.max.apply(null, v) + 1, w = 340, h = 34;
-    var pts = v.map(function (y, i) { return (i * w / (v.length - 1)).toFixed(1) + ',' + (h - (y - mn) / (mx - mn) * h).toFixed(1); }).join(' ');
-    col = col || tempColor(v[v.length - 1]);
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
-  }
-  function renderDetail() {
-    var p = byId[open]; if (!p) return;
-    var html = '', status = '', color = p.tint || '#ff9f0a';
-    if (p.kind === 'menu' && p.id === 'espresso') {
-      var labels = (I18N[lang] || I18N.en).esO;
-      ES_IDS.forEach(function (id, i) { html += opt(id, labels[i], es.id === id ? 'sel' : ''); });
-      if (es.id) html += opt('off', labels[9], 'off');
-      status = esStatus();
-    } else if (p.kind === 'tomato') {
-      if (p.sel) html += '<div class="cc-hdr">A new stretch starts by itself after each one</div>';
-      [['Work', 'work'], ['Break', 'rest']].forEach(function (r) {
-        html += '<div class="cc-info"><span>' + r[0] + '</span><span class="cc-step"><button type="button" data-o="' + r[1] + '-">−</button><b>' + p[r[1]] + ' min</b><button type="button" data-o="' + r[1] + '+">+</button></span></div>';
-      });
-      html += p.sel ? opt('off', 'Stop', 'off') : opt('start', 'Start', '');
-      (p.flags || []).forEach(function (f) { html += opt('flag:' + f[0], f[1], p.flag[f[0]] ? 'sel' : ''); });
-      if (p.sel) status = 'Work ' + p.work + ':00';
-    } else if (p.kind === 'menu') {
-      html += '<div class="cc-hdr">' + p.header + '</div>';
-      p.items.forEach(function (it) { html += opt(it.id, it.title, p.sel === it.id ? 'sel' : '', it.wide); });
-      (p.flags || []).forEach(function (f) { html += opt('flag:' + f[0], f[1], p.flag[f[0]] ? 'sel' : ''); });
-      if (p.sel) html += opt('off', p.id === 'tomato' ? 'Stop' : 'Turn off', 'off');
-    } else if (p.kind === 'hotter') {
-      var h = hotLabel(); color = tempColor(h.c); status = h.text + (hot.f ? 'F' : 'C');
-      if (hot.graph) html += '<div class="cc-graph">' + graphSvg() + '</div>';
-      html += opt('avg', 'Average', hot.mode === 'avg' ? 'sel' : '') + opt('max', 'Highest', hot.mode === 'max' ? 'sel' : '') +
-              opt('graph', 'Graph', hot.graph ? 'sel' : '') + opt('f', '°F', hot.f ? 'sel' : '');
-    } else if (p.kind === 'pinger') {
-      var last = ping.vals[ping.vals.length - 1]; color = pingColor(last); status = 'to ' + p.target;
-      html += '<div class="cc-graph">' + graphSvg(ping.vals, color) + '</div>';
-      var avg = ping.vals.reduce(function (a, b) { return a + b; }, 0) / ping.vals.length;
-      html += '<div class="cc-info"><span>Average</span><span>' + Math.round(avg) + ' ms</span></div><div class="cc-info"><span>Lost</span><span>0 of ' + ping.vals.length + '</span></div><div class="cc-info"><span>VPN</span><span>Off</span></div>';
-      ['1.1.1.1', '8.8.8.8', 'apple.com'].forEach(function (t) { html += opt('t:' + t, t, p.target === t ? 'sel' : ''); });
-    } else if (p.kind === 'devices') {
-      color = tileInfo(p).color; status = devLow + '%';
-      [['AirPods Pro', 'L 80% · R 75% · Case 60%'], ['Magic Mouse', '62%'], ['Keyboard K380', '45%']].forEach(function (r) {
-        html += '<div class="cc-info"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>';
-      });
-    } else if (p.kind === 'picker') {
-      html += opt('pick', 'Pick a color', '', true);
-      html += '<div class="cc-hdr">Copy as</div>';
-      ['hex', 'rgb', 'hsl'].forEach(function (f) { html += opt('fmt:' + f, f.toUpperCase(), p.fmt === f ? 'sel' : ''); });
-      html += '<div class="cc-hdr">Recent: click to copy again</div>';
-      RECENT.forEach(function (h) { html += opt('again:' + h, '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#' + h + ';margin-right:8px;vertical-align:-1px"></span>' + colorText(h, p.fmt), p.sel === h ? 'sel' : '', true); });
-    } else if (p.kind === 'batlife') {
-      status = bat.pct + '%'; color = tileInfo(p).color;
-      [['Health', '91 %'], ['Cycles', '214'], ['Power', '−8.4 W'], ['Time left', '5h 12m'], ['Temperature', '31°'], ['Charger', 'Not connected']].forEach(function (r) {
-        html += '<div class="cc-info"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>';
-      });
-    }
-    $('cc-opts').innerHTML = html;
-    $('cc-dname').textContent = p.name;
-    $('cc-icon').innerHTML = p.icon ? svg(ICON[p.icon]) : '';
-    $('cc-icon').style.color = (p.sel || (p.id === 'espresso' && es.id)) ? color : '';
-    $('cc-status2').textContent = status;
-    $('cc-status2').style.color = color;
-  }
-  function esStatus() {
-    if (!es.id) return '';
-    if (!es.end) return t('esAlways');
-    var left = Math.max(0, Math.ceil((es.end - Date.now()) / 1000));
-    var txt = left >= 3600 ? Math.floor(left / 3600) + 'h ' + Math.floor((left % 3600) / 60) + 'm'
-            : left >= 60 ? Math.floor(left / 60) + 'm' : left + 's';
-    return txt + ' ' + t('esLeft');
-  }
-  function showDetail(id) { open = id; $('cc-overview').hidden = true; $('cc-detail').hidden = false; renderDetail(); renderGrid(); }
-  function showGrid() { open = null; $('cc-detail').hidden = true; $('cc-overview').hidden = false; renderGrid(); }
-  function renderEspresso() { renderGrid(); if (open) renderDetail(); }
-
-  $('cc-grid').addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-p]'); if (!b) return;
-    var p = byId[b.getAttribute('data-p')];
-    if (p.kind === 'toggle') {
-      p.on = !p.on; renderGrid();
-      if (p.on && p.auto) setTimeout(function () { p.on = false; renderGrid(); }, p.auto);   // Reader is over once it has copied
-    } else showDetail(p.id);
-  });
-  $('cc-opts').addEventListener('click', function (e) {
-    var id = e.target.getAttribute && e.target.getAttribute('data-o'); if (!id) return;
-    var p = byId[open];
-    if (p.id === 'espresso') {
-      es = id === 'off' ? { id: null, end: null } : { id: id, end: ES_SECS[id] ? Date.now() + ES_SECS[id] * 1000 : null };
-    } else if (p.kind === 'hotter') {
-      if (id === 'avg' || id === 'max') hot.mode = id; else if (id === 'graph') hot.graph = !hot.graph; else hot.f = !hot.f;
-    } else if (p.kind === 'pinger') {
-      if (id.indexOf('t:') === 0) p.target = id.slice(2);
-    } else if (p.kind === 'picker') {
-      if (id.indexOf('fmt:') === 0) p.fmt = id.slice(4);
-      else { p.sel = id === 'pick' ? null : id.slice(6); if (p.sel) setTimeout(function () { p.sel = null; if (open === 'picker') renderDetail(); }, 1200); }
-    } else if (p.kind === 'tomato' && /^(work|rest)[+-]$/.test(id)) {
-      var key = id.slice(0, -1), lim = key === 'work' ? [1, 180] : [1, 60];
-      p[key] = Math.min(lim[1], Math.max(lim[0], p[key] + (id.slice(-1) === '+' ? 1 : -1)));
-    } else if (p.kind === 'tomato' && id === 'start') {
-      p.sel = 'on';
-    } else if (id.indexOf('flag:') === 0) {
-      var k = id.slice(5); p.flag[k] = !p.flag[k];
-    } else if (id === 'off') p.sel = null;
-    else {
-      p.sel = id;
-      if (p.flash) { p.flashing = true; setTimeout(function () { p.flashing = false; p.sel = null; renderGrid(); if (open === p.id) renderDetail(); }, 1800); }
-    }
-    renderDetail(); renderGrid();
-  });
-  $('cc-back').onclick = showGrid;
-
-  // Made-up readings that drift a little, like the real ones
-  setInterval(function () {
-    var v = hot.vals; v.push(Math.max(27, Math.min(46, v[v.length - 1] + (Math.random() - 0.5) * 2.2))); v.shift();
-    bat.pct = Math.max(20, bat.pct - (Math.random() < 0.1 ? 1 : 0));
-    ping.vals.push(Math.max(15, Math.min(60, ping.vals[ping.vals.length - 1] + (Math.random() - 0.5) * 12))); ping.vals.shift();
-    renderGrid(); if (open === 'hotter' || open === 'batlife' || open === 'pinger') renderDetail();
-  }, 3000);
-  setInterval(function () {
-    if (open === 'espresso') $('cc-status2').textContent = esStatus();
-    if (es.end && Date.now() >= es.end) { es = { id: null, end: null }; renderEspresso(); }
-  }, 1000);
-
-  window.__renderEspresso = renderEspresso;
-  renderGrid();
-
-  /* ---------- Tabs ---------- */
-  var tab = 1;  // 0 = Control Center, 1 = Now Playing, 2 = Calendar
-  function setTab(n) {
-    tab = n;
-    [paneCC, pane0, pane1].forEach(function (pane, i) {
-      pane.classList.toggle('hidden-left', i < n);
-      pane.classList.toggle('hidden-right', i > n);
+  function draw(now) {
+    pageEl.querySelectorAll('.glass').forEach(function (g) {
+      var want = +g.dataset.lv, k = g.dataset.k, cur = levels[k] === undefined ? want : levels[k];
+      cur += (want - cur) * (still ? 1 : 0.18); if (Math.abs(want - cur) < 0.0005) cur = want;
+      levels[k] = cur;
+      var w = g.offsetWidth, h = g.offsetHeight, side = g.dataset.edge === 'side', depth = side ? w : h, across = side ? h : w;
+      var fill = g.lastElementChild;
+      if (cur <= 0) { fill.style.clipPath = 'inset(100% 0 0 0)'; return; }
+      if (cur >= 1) { fill.style.clipPath = 'none'; return; }
+      var amp = g.dataset.move === '1' && !still ? Math.min(side || w > 300 ? 6 : 4, depth * Math.min(cur, 1 - cur) * 0.6) : 0, len = side ? 150 : (w > 300 ? 180 : 70), pts = [];
+      for (var i = 0; i <= 28; i++) {
+        var a = across * i / 28, s = depth * cur + amp * Math.sin(a / len * 6.283 + now / 700);
+        pts.push(side ? s.toFixed(1) + 'px ' + a.toFixed(1) + 'px' : a.toFixed(1) + 'px ' + (h - s).toFixed(1) + 'px');
+      }
+      pts.push(side ? '0 100%' : '100% 100%', side ? '0 0' : '0 100%');
+      fill.style.clipPath = 'polygon(' + pts.join(',') + ')';
     });
-    notch.classList.toggle('cal', n !== 1);
-    notch.classList.toggle('big', n === 0);
-    document.querySelectorAll('#dots button').forEach(function (b) { b.setAttribute('aria-current', String(Number(b.dataset.tab) === n)); });
   }
-  document.querySelectorAll('#dots button').forEach(function (b) { b.onclick = function () { setTab(Number(b.dataset.tab)); }; });
+  var seen = true, raf = 0;
+  function loop(now) { raf = 0; draw(now); if (seen && !still) raf = requestAnimationFrame(loop); }
+  function wake() { if (!raf) raf = requestAnimationFrame(loop); }
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) wake(); }).observe(notch);
 
-  // Drag with the mouse or swipe with a finger: left goes to the next panel, as in the app
-  var sx = null;
-  tabs.addEventListener('pointerdown', function (e) { sx = e.clientX; });
-  tabs.addEventListener('pointercancel', function () { sx = null; });
-  tabs.addEventListener('pointerup', function (e) {
-    if (sx === null) return;
-    var dx = e.clientX - sx; sx = null;
-    if (dx < -40) setTab(Math.min(2, tab + 1)); else if (dx > 40) setTab(Math.max(0, tab - 1));
+  /* The functions */
+  var es = { end: Date.now() + 160 * 60000, total: 240 }, tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [] };
+  var hot = 34, ping = 24, flash = {}, on = { scrolly: true, tidy: false, nudge: true };
+  function esMin() { return es.end ? Math.max(0, Math.ceil((es.end - Date.now()) / 60000)) : 0; }
+  function tomLv() { return tom.on ? 1 - tom.left / (tom.work ? 1500 : 300) : 0; }
+  var F = [
+    { id: 'espresso', name: 'Espresso', icon: 'cup', page: 1, st: function () { return es.end ? hm(esMin()) : 'Off'; }, lv: function () { return es.end ? esMin() / es.total : 0; }, tap: function () { es = es.end ? { end: null } : { end: Date.now() + 240 * 60000, total: 240 }; } },
+    { id: 'tomato', name: 'Tomato', icon: 'timer', page: 1, st: function () { return tom.on ? fmt(tom.left) : 'Start'; }, lv: tomLv, tap: function () { tomAct(tom.on ? 'stop' : 'start'); } },
+    { id: 'nudge', name: 'Nudge', icon: 'hand', page: 1, st: function () { return on.nudge ? 'Watching' : 'Off'; }, lv: function () { return on.nudge ? 1 : 0; }, tap: function () { on.nudge = !on.nudge; } },
+    { id: 'clippy', name: 'Clippy', icon: 'clip', st: function () { return '4 things'; }, open: 1 },
+    { id: 'batlife', name: 'BatLife', icon: 'bat', st: function () { return '64%'; }, lv: function () { return 0.64; }, open: 1, still: 1 },
+    { id: 'hotter', name: 'Hotter', icon: 'temp', st: function () { return Math.round(hot) + '°'; }, open: 1 },
+    { id: 'scrolly', name: 'Scrolly', icon: 'scroll', st: function () { return on.scrolly ? 'On' : 'Off'; }, lv: function () { return on.scrolly ? 1 : 0; }, tap: function () { on.scrolly = !on.scrolly; } },
+    { id: 'reader', name: 'Reader', icon: 'scan', st: function () { return flash.reader ? 'Copied' : 'Copy text'; }, lv: function () { return flash.reader ? 1 : 0; }, tap: function () { blink('reader'); } },
+    { id: 'picker', name: 'Picker', icon: 'drop', st: function () { return flash.picker ? '#FFCF3F' : 'Pick'; }, lv: function () { return flash.picker ? 1 : 0; }, tap: function () { blink('picker'); } },
+    { id: 'dusty', name: 'Dusty', icon: 'spark', st: function () { return flash.dusty ? 'Cleaning' : 'Clean'; }, lv: function () { return flash.dusty ? 1 : 0; }, tap: function () { blink('dusty'); } },
+    { id: 'pinger', name: 'Pinger', icon: 'net', st: function () { return Math.round(ping) + ' ms'; }, open: 1 },
+    { id: 'tidy', name: 'Tidy', icon: 'desk', st: function () { return on.tidy ? 'On' : 'Off'; }, lv: function () { return on.tidy ? 1 : 0; }, tap: function () { on.tidy = !on.tidy; } }
+  ];
+  var byId = {}; F.forEach(function (f) { byId[f.id] = f; });
+  function blink(id) { flash[id] = true; setTimeout(function () { flash[id] = false; if (page === 'home') render(); }, 1600); }
+  function tomNext() {
+    if (tom.work) { tom.done.push(new Date()); tom.work = false; tom.left = 300; }
+    else { if (tom.round === 4) { tom.round = 1; tom.done = []; } else tom.round++; tom.work = true; tom.left = 1500; }
+  }
+  function tomAct(a) {
+    if (a === 'start') tom = { on: true, round: 1, work: true, left: 1500, paused: false, done: [] };
+    else if (a === 'stop') tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [] };
+    else if (a === 'pause') tom.paused = !tom.paused; else if (a === 'skip') tomNext();
+  }
+
+  /* The day: hours from midnight */
+  function dayEvents() {
+    var now = new Date(), h = now.getHours() + now.getMinutes() / 60, start = Math.min(Math.max(h + 0.3, 8.2), 20.5);
+    return [{ n: 'Stand-up', a: 9, b: 9.5 }, { n: 'Lunch with Marta', a: 13, b: 14 }, { n: 'Dentist', a: 17, b: 18 }]
+      .filter(function (e) { return e.b < start - 0.2 || e.a > start + 1.8; })
+      .concat([{ n: 'Download Notcholino', a: start, b: start + 0.75, next: 1 }]).sort(function (x, y) { return x.a - y.a; });
+  }
+  function nextIn() { var n = new Date(), h = n.getHours() + n.getMinutes() / 60, e = dayEvents().filter(function (x) { return x.next; })[0], m = Math.round((e.a - h) * 60); return m > 0 ? 'In ' + (m < 60 ? m + ' minutes' : Math.round(m / 60) + ' hours') : 'Now is a good time'; }
+
+  var PAGES = {
+    home: function () {
+      var tr = TRACKS[idx];
+      return '<div class="h-top"><div style="position:relative">' +
+        glass('song', art(idx) + '<span style="min-width:0"><b class="trim">' + tr.t + '</b><small class="trim">' + tr.a + '</small></span>', { cls: 'song', lv: pos / tr.d, edge: 'side', c: tr.c1, move: playing, attr: 'data-go="music"' }) +
+        '<button type="button" class="round over" style="right:14px;top:30px" data-act="pp" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button></div>' +
+        glass('next', '<span>' + new Intl.DateTimeFormat('en', { weekday: 'short' }).format(new Date()) + ' ' + new Date().getDate() + '</span><span><b class="trim">Download Notcholino</b><small class="trim">' + nextIn() + '</small></span>', { cls: 'next', tag: 'button', attr: 'data-go="cal"' }) + '</div>' +
+        '<div class="tiles">' + F.map(function (f) {
+          var lv = f.lv ? f.lv() : 0;
+          return '<div class="tile">' + glass('t-' + f.id, svg(f.icon) + '<span><b class="trim">' + f.name + '</b><small class="trim">' + f.st() + '</small></span>', { tag: 'button', lv: lv, move: !f.still, attr: (f.open ? 'data-go="' : 'data-tap="') + f.id + '"' }) +
+            (f.page ? '<button type="button" class="more over" data-go="' + f.id + '" aria-label="Open ' + f.name + '" style="color:' + (lv > 0.8 ? '#1c1700' : '#f4f3ef') + '"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>' : '') + '</div>';
+        }).join('') + '</div>';
+    },
+    music: function () {
+      var tr = TRACKS[idx];
+      return '<div style="position:relative">' + glass('player', art(idx) + '<b class="trim">' + tr.t + '</b><small class="trim">' + tr.a + '</small><span class="t"><span data-pos>' + fmt(pos) + '</span><span>' + fmt(tr.d) + '</span></span>',
+        { cls: 'big player', lv: pos / tr.d, edge: 'side', c: tr.c1, move: playing, attr: 'data-drag="song" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="' + tr.d + '" aria-valuenow="' + Math.floor(pos) + '" aria-valuetext="' + fmt(pos) + ' of ' + fmt(tr.d) + '"' }) +
+        '<div class="pc over"><button type="button" class="dim" data-act="shuffle" aria-pressed="' + shuffle + '" aria-label="Shuffle"><svg class="i" viewBox="0 0 24 24"><path d="M16 4h4v4M4 19L20 4M20 16v4h-4M14 14l6 6M4 5l5 5"/></svg></button>' +
+        '<button type="button" data-act="prev" aria-label="Previous">' + shape(PREV) + '</button><button type="button" class="round" data-act="pp" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button><button type="button" data-act="next" aria-label="Next">' + shape(NEXT) + '</button>' +
+        '<button type="button" class="dim" data-act="repeat" aria-pressed="' + repeat + '" aria-label="Repeat"><svg class="i" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button></div></div>';
+    },
+    cal: function () {
+      var now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - (now.getDay() + 6) % 7);
+      var week = ''; for (var i = 0; i < 7; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i); week += '<span' + (d.toDateString() === now.toDateString() ? ' class="now"' : '') + '>' + new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d) + '<b>' + d.getDate() + '</b></span>'; }
+      var X = function (h) { return ((h - 8) / 14 * 100).toFixed(2) + '%'; }, rib = '';
+      for (var h = 8; h < 22; h += 2) rib += '<i style="left:calc(' + X(h) + ' + 8px)">' + h + '</i>';
+      dayEvents().forEach(function (e, i, all) { var room = ((all[i + 1] ? all[i + 1].a : 22) - e.a) / 14 * 100; rib += '<u style="left:' + X(e.a) + ';width:calc(' + ((e.b - e.a) / 14 * 100).toFixed(2) + '% - 2px)"></u><em class="trim" style="left:' + X(e.a) + ';max-width:calc(' + room.toFixed(2) + '% - 8px)">' + (e.next ? 'Download' : e.n) + '</em>'; });
+      return '<div class="cal-top"><div class="cal-next"><span><b class="trim">Download Notcholino</b><small class="trim">' + nextIn() + '</small></span><a class="n-btn acc" href="' + downloadUrl + '">Join</a></div><div class="week">' + week + '</div></div>' +
+        glass('day', rib, { cls: 'ribbon', edge: 'side', lv: Math.min(Math.max((now.getHours() + now.getMinutes() / 60 - 8) / 14, 0), 1) });
+    },
+    espresso: function () {
+      var m = esMin(), marks = [6, 4, 2].map(function (h) { return '<span class="h" style="top:' + (1 - h / 8) * 100 + '%">' + h + ' h</span>'; }).join('');
+      return '<div style="position:relative">' + glass('es', '<span class="top">' + svg('cup') + 'Espresso</span><span><b data-es>' + (m ? hm(m) : 'Off') + '</b><small class="trim" style="margin-top:6px" data-es2>' + esLine(m) + '</small></span>' + marks,
+        { cls: 'big es', lv: Math.min(m / 480, 1), move: m > 0, attr: 'data-drag="es" role="slider" tabindex="0" aria-label="How long to stay awake" aria-valuemin="0" aria-valuemax="480" aria-valuenow="' + m + '" aria-valuetext="' + (m ? hm(m) : 'Off') + '"' }) + '</div>';
+    },
+    tomato: function () {
+      var N = ['First', 'Second', 'Third', 'Fourth'], title = !tom.on ? 'Four rounds of 25 minutes' : tom.paused ? 'On pause' : tom.work ? N[tom.round - 1] + ' round, then a short break' : 'Break, ' + fmt(tom.left) + ' left';
+      var B = function (a, l, c) { return '<button type="button" class="n-btn ' + (c || '') + '" data-tom="' + a + '">' + l + '</button>'; }, g = '';
+      for (var n = 1; n <= 4; n++) {
+        var cur = tom.on && tom.work && n === tom.round, done = tom.done[n - 1];
+        g += glass('r' + n, '<b>' + n + '</b>' + (cur ? '<strong>' + fmt(tom.left) + '</strong><small>left</small>' : '<small>' + (done ? 'Done at ' + clock(done) : '25 min') + '</small>'), { lv: cur ? tomLv() : done ? 1 : 0, move: cur && !tom.paused });
+        if (n < 4) g += glass('b' + n, '', { cls: 'rest', c: '#8a8982', move: false, lv: !tom.on ? 0 : n < tom.round ? 1 : n === tom.round && !tom.work ? tomLv() : 0 });
+      }
+      return '<div class="p-head"><b>' + title + '</b>' + (tom.on ? (tom.paused ? B('stop', 'Stop') : B('skip', 'Skip')) + B('pause', tom.paused ? 'Resume' : 'Pause', 'ink') : B('start', 'Start', 'acc')) + '</div><div class="rounds">' + g + '</div>';
+    },
+    clippy: function () {
+      var S = function (i, s) { return '<small>' + (flash['c' + i] ? 'Copied' : s) + '</small>'; };
+      return '<div class="p-head"><b>Copied today</b></div><div class="clips"><button type="button" class="clip" data-clip="1"><span>See you at 20:00 outside the cinema, I have the tickets</span>' + S(1, 'Messages, just now') + '</button>' +
+        '<button type="button" class="clip" data-clip="2" style="width:120px;background:#e9785c"><span style="font-weight:600">#E9785C</span>' + S(2, 'Picker, 10:42') + '</button><button type="button" class="clip pic" data-clip="3" aria-label="A picture">' + art(7).replace('class="art"', '') + '</button>' +
+        '<button type="button" class="clip code" data-clip="4"><span>git switch main\ngit pull --ff-only\nnpm test</span>' + S(4, 'Terminal, 9:58') + '</button></div>';
+    },
+    nudge: function () {
+      var P = 'M56 208v-10c0-42 41-62 72-72v-18c-17-12-22-31-22-50 0-34 20-50 44-50s44 16 44 50c0 19-5 38-22 50v18c31 10 72 30 72 72v10z';
+      return '<div class="two"><svg class="bust" viewBox="0 0 300 208" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (on.nudge ? '<path class="me" d="' + P + '" style="transform:' + (flash.sit ? 'none' : 'translateY(24px) rotate(-4deg)') + '"/>' : '') + '<path d="' + P + '" fill="none" stroke="#b3b1aa" stroke-width="1.6" stroke-dasharray="5 5"/></svg><div><h4>' + (!on.nudge ? 'Nobody is watching' : flash.sit ? 'You are doing fine' : 'You are sinking a little') + '</h4><p>' + (on.nudge ? 'The dotted line is how you want to sit' : 'The picture never leaves your Mac') + '</p>' +
+        '<span style="display:flex;gap:8px"><button type="button" class="n-btn ' + (on.nudge ? '' : 'acc') + '" data-tap="nudge">' + (on.nudge ? 'Stop' : 'Start') + '</button>' + (on.nudge ? '<button type="button" class="n-btn" data-act="sit">Sit up</button>' : '') + '</span><div class="counts"><span><b>1</b>nails</span><span><b>2</b>face</span><span><b>0</b>hair</span><span><b>3</b>slouches</span></div></div></div>';
+    }
+  };
+  function generic(id) {
+    var f = byId[id], R = { batlife: [['Health', '91 %'], ['Cycles', '214'], ['Using', '8.4 W'], ['Time left', '5h 12m'], ['Temperature', '31 °C']], hotter: [['Average', Math.round(hot) + ' °C'], ['Highest', Math.round(hot + 5) + ' °C'], ['Pressure', 'Normal']], pinger: [['To', '1.1.1.1'], ['Lost', '0 of 30'], ['VPN', 'Off']] }[id];
+    return '<div class="two gen">' + glass('g-' + id, svg(f.icon) + '<span><b>' + f.st() + '</b><small>' + f.name + '</small></span>', { cls: 'big', lv: f.lv ? f.lv() : 0, move: false }) + '<dl class="rows">' + R.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div>';
+  }
+  function esLine(m) { return m ? 'Awake until ' + clock(new Date(Date.now() + m * 60000)) + '. Drag me' : 'Your Mac sleeps as usual. Drag up'; }
+
+  function render() {
+    var had = document.activeElement && pageEl.contains(document.activeElement) ? document.activeElement : null, sel = '';
+    if (had) ['data-act', 'data-tap', 'data-go', 'data-tom', 'data-clip', 'data-drag'].forEach(function (a) { if (!sel && had.hasAttribute(a)) sel = '[' + a + '="' + had.getAttribute(a) + '"]'; });
+    var clips = pageEl.querySelector('.clips'), x = clips ? clips.scrollLeft : 0;
+    pageEl.innerHTML = PAGES[page] ? PAGES[page]() : generic(page);
+    if (x && pageEl.querySelector('.clips')) pageEl.querySelector('.clips').scrollLeft = x;
+    if (sel) { var again = pageEl.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
+    $('n-top').innerHTML = [['home', 'Functions'], ['music', 'Now playing'], ['cal', 'Calendar']].map(function (p) { return '<button type="button" data-go="' + p[0] + '" aria-label="' + p[1] + '" aria-current="' + (page === p[0] || (p[0] === 'home' && byId[page] !== undefined)) + '">' + svg(p[0]) + '</button>'; }).join('');
+    size(); if (still || !raf) draw(performance.now());
+  }
+  /* Once a second: only what changed, so focus and screen readers stay where they are */
+  function refresh() {
+    var tmp = document.createElement('div'); tmp.innerHTML = PAGES[page] ? PAGES[page]() : generic(page);
+    var a = pageEl.querySelectorAll('.glass'), b = tmp.querySelectorAll('.glass');
+    if (a.length !== b.length || !a.length) return render();
+    var song = pageEl.querySelector('.song b, .player b'), song2 = tmp.querySelector('.song b, .player b');
+    if (song && song.textContent !== song2.textContent) return render();
+    for (var i = 0; i < a.length; i++) {
+      a[i].dataset.lv = b[i].dataset.lv; a[i].dataset.move = b[i].dataset.move;
+      ['aria-valuenow', 'aria-valuetext'].forEach(function (n) { if (b[i].hasAttribute(n)) a[i].setAttribute(n, b[i].getAttribute(n)); });
+      if (a[i].firstElementChild.innerHTML !== b[i].firstElementChild.innerHTML) { a[i].firstElementChild.innerHTML = b[i].firstElementChild.innerHTML; a[i].lastElementChild.innerHTML = b[i].lastElementChild.innerHTML; }
+    }
+    var h = pageEl.querySelector('.p-head b'), h2 = tmp.querySelector('.p-head b'); if (h && h.textContent !== h2.textContent) h.textContent = h2.textContent;
+    if (still) draw(0);
+  }
+  function size() {
+    var w = Math.min(784, document.documentElement.clientWidth - 8);
+    box.style.width = (w - 24) + 'px'; box.style.marginLeft = 'calc(50% - ' + (w - 24) / 2 + 'px)';
+    if (notch.classList.contains('open')) { notch.style.width = w + 'px'; notch.style.height = box.offsetHeight + 'px'; }
+  }
+  function go(p) { page = p; render(); }
+  function skip(step) {
+    if (shuffle) { var n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === idx); idx = n; } else idx = (idx + step + TRACKS.length) % TRACKS.length;
+    pos = 0;
+  }
+  notch.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act],[data-tap],[data-go],[data-tom],[data-clip]'); if (!b) return;
+    var d = b.dataset;
+    if (d.go) return go(d.go);
+    if (d.tap) byId[d.tap].tap();
+    if (d.tom) tomAct(d.tom);
+    if (d.clip) { flash['c' + d.clip] = true; setTimeout(function () { flash['c' + d.clip] = false; if (page === 'clippy') render(); }, 1200); }
+    if (d.act === 'pp') playing = !playing;
+    if (d.act === 'next') skip(1);
+    if (d.act === 'prev') { if (pos > 3) pos = 0; else skip(-1); }
+    if (d.act === 'shuffle') shuffle = !shuffle;
+    if (d.act === 'repeat') repeat = !repeat;
+    if (d.act === 'sit') { flash.sit = true; setTimeout(function () { flash.sit = false; if (page === 'nudge') render(); }, 2600); }
+    render();
   });
 
-  // Two-finger horizontal swipe on a trackpad (or shift + mouse wheel), the same gesture as in the app.
-  // One switch per swipe: the inertia that follows keeps sending events, so we wait until they stop.
-  var wheelAcc = 0, wheelLocked = false, wheelTimer = null;
+  /* Dragging the surface: along the song, or up and down for Espresso */
+  var drag = null;
+  function dragTo(e) {
+    var r = drag.getBoundingClientRect();
+    if (drag.dataset.drag === 'song') { var tr = TRACKS[idx]; pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * tr.d; drag.dataset.lv = pos / tr.d; drag.querySelectorAll('[data-pos]').forEach(function (s) { s.textContent = fmt(pos); }); }
+    else setEs(Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * 48) * 10);
+    if (still) draw(0);
+  }
+  function setEs(m) {
+    m = Math.max(0, Math.min(480, m)); es = m ? { end: Date.now() + m * 60000, total: m } : { end: null };
+    var g = pageEl.querySelector('.es'); if (!g) return;
+    g.dataset.lv = m / 480; g.setAttribute('aria-valuenow', m); g.setAttribute('aria-valuetext', m ? hm(m) : 'Off');
+    g.querySelectorAll('[data-es]').forEach(function (s) { s.textContent = m ? hm(m) : 'Off'; }); g.querySelectorAll('[data-es2]').forEach(function (s) { s.textContent = esLine(m); });
+  }
+  pageEl.addEventListener('pointerdown', function (e) { var g = e.target.closest('[data-drag]'); if (!g || e.button) return; drag = g; g.setPointerCapture(e.pointerId); dragTo(e); });
+  pageEl.addEventListener('pointermove', function (e) { if (drag) dragTo(e); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { pageEl.addEventListener(n, function () { if (drag) { drag = null; } }); });
+  pageEl.addEventListener('keydown', function (e) {
+    var k = { ArrowUp: 30, ArrowRight: 30, ArrowDown: -30, ArrowLeft: -30 }[e.key]; if (!k || !e.target.matches('[data-drag]')) return;
+    e.preventDefault();
+    if (e.target.matches('.player')) { pos = Math.max(0, Math.min(TRACKS[idx].d - 1, pos + k / 3)); return refresh(); }
+    setEs(Math.round(esMin() / 10) * 10 + k); if (still) draw(0);
+  });
+
+  /* Two fingers sideways turn the page, as in the app: once per swipe, until the inertia stops */
+  var acc = 0, locked = false, wheelTimer = null, ORDER = ['home', 'music', 'cal'];
   notch.addEventListener('wheel', function (e) {
-    var dx = e.deltaX, dy = e.deltaY;
-    if (e.shiftKey && dx === 0) { dx = dy; dy = 0; }
-    if (Math.abs(dx) <= Math.abs(dy)) return;   // vertical: let the page scroll
-    e.preventDefault();                          // and keep the browser's back/forward swipe out of it
-    clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(function () { wheelAcc = 0; wheelLocked = false; }, 150);
-    if (wheelLocked) return;
-    wheelAcc += dx;
-    if (Math.abs(wheelAcc) > 30) {
-      wheelLocked = true;
-      setTab(wheelAcc > 0 ? Math.min(2, tab + 1) : Math.max(0, tab - 1));
-    }
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.target.closest('.clips')) return;
+    e.preventDefault(); clearTimeout(wheelTimer); wheelTimer = setTimeout(function () { acc = 0; locked = false; }, 150);
+    if (locked) return; acc += e.deltaX;
+    if (Math.abs(acc) > 30) { locked = true; var at = Math.max(0, ORDER.indexOf(page)) + (acc > 0 ? 1 : -1); if (ORDER[at]) go(ORDER[at]); }
   }, { passive: false });
 
-  /* ---------- Fit to narrow screens ---------- */
-  function fit() {
-    var w = $('screen').clientWidth, s = Math.min(1, (w - 16) / 400);
-    $('screen').style.setProperty('--s', s);
-  }
-  window.addEventListener('resize', fit);
+  setInterval(function () {
+    if (document.hidden) return;
+    if (playing && !(drag && drag.dataset.drag === 'song')) { pos += 1; if (pos >= TRACKS[idx].d) { if (repeat) pos = 0; else skip(1); } }
+    if (tom.on && !tom.paused && --tom.left <= 0) tomNext();
+    hot = Math.max(28, Math.min(46, hot + (Math.random() - 0.5))); ping = Math.max(15, Math.min(60, ping + (Math.random() - 0.5) * 6));
+    if (es.end && es.end < Date.now()) es = { end: null };
+    // Nothing is drawn again under a finger or a pressed button
+    if (seen && !drag && !pageEl.querySelector(':active') && page !== 'clippy' && page !== 'cal' && page !== 'nudge') refresh();
+  }, 1000);
+  window.addEventListener('resize', size);
 
   /* ---------- Init ---------- */
   document.querySelectorAll('.lang button').forEach(function (b) {
     b.onclick = function () { lang = b.dataset.lang; safeSet('notcholino-lang', lang); applyLang(); };
   });
-  setTab(1);
-  renderTrack();
-  renderPlaying();
   applyLang();
-  fit();
-  setTimeout(function () { notch.classList.add('open'); }, 500);
+  setTimeout(function () { notch.classList.add('open'); size(); wake(); }, 400);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
 })();
 </script>
 </body>

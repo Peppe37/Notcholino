@@ -96,4 +96,16 @@ public protocol NotcholinoPlugin: NSObjectProtocol {
     @objc optional func makePanelView() -> NSView
     /// Height of that view in points, up to 200 (the default is 130). It is 352 points wide. The notch grows to hold it.
     @objc optional var panelHeight: Double { get }
+
+    // MARK: Optional: the level (added in Notcholino 1.6.0)
+
+    /// How full the plugin's glass is, from 0 to 1: time left, a charge, progress. Its button fills up to there, and so does the line
+    /// under the closed notch while `notchExtensionText` is not empty. Less than 0 means there is nothing to measure.
+    @objc optional var controlCenterLevel: Double { get }
+    /// Whether what it measures is moving now. The surface is flat while it is not (a timer on pause). Defaults to `isActive`.
+    @objc optional var controlCenterLevelMoves: Bool { get }
+    /// The plugin's whole page, drawn by itself: 720 by 208 points, instead of its options. Older apps ignore it and show the options,
+    /// so keep `menuItems()` complete. Called each time the page opens; the view leaves its window when it closes, which is when it
+    /// must stop whatever it was doing. `Level.swift` has the glass, the colors and the typeface of the notch.
+    @objc optional func makePageView() -> NSView
 }

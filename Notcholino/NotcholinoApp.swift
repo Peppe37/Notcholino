@@ -5,6 +5,13 @@ import SwiftUI
 struct NotcholinoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    init() {
+        // The typeface of the notch, for the app and for the plugins that run in it
+        if let font = Bundle.main.url(forResource: "BricolageGrotesque", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil)
+        }
+    }
+
     var body: some Scene {
         WindowGroup(id: "settings") {
             ContentView()
@@ -196,8 +203,6 @@ final class PluginManager: ObservableObject {
 
     @Published var loadedPlugins: [NotcholinoPlugin] = []
     @Published var loadErrors: [String] = []
-    /// Height of the panel of the plugin open in the notch, when it draws one of its own (0 otherwise)
-    @Published var openPanelHeight: CGFloat = 0
     @Published private(set) var hiddenButtons = Set(UserDefaults.standard.stringArray(forKey: "hiddenPluginButtons") ?? [])
 
     let pluginsDirectory: URL
@@ -250,7 +255,7 @@ final class PluginManager: ObservableObject {
     struct SideIcon: Equatable { let symbol: String; let colorHex: String }
     @Published private(set) var sideIcons: [SideIcon] = []
     /// The text of a plugin that wants the closed notch to grow a strip (a countdown), with its color
-    struct ExtensionText: Equatable { let text: String; let colorHex: String }
+    struct ExtensionText: Equatable { let text: String; let colorHex: String; var level: Double? = nil }
     @Published private(set) var extensionText: ExtensionText?
     private var sideTimer: Timer?
 
@@ -283,7 +288,9 @@ final class PluginManager: ObservableObject {
         if icons != sideIcons { sideIcons = icons }
         let ext = loadedPlugins.lazy.compactMap { p -> ExtensionText? in
             guard let text = p.notchExtensionText, !text.isEmpty else { return nil }
-            return ExtensionText(text: text, colorHex: p.notchExtensionColor ?? "")
+            // In thousandths: the line under the notch is not redrawn for less than it can show
+            let level = p.controlCenterLevel.flatMap { $0 >= 0 ? (min($0, 1) * 1000).rounded() / 1000 : nil }
+            return ExtensionText(text: text, colorHex: p.notchExtensionColor ?? "", level: level)
         }.first
         if ext != extensionText { extensionText = ext }
     }

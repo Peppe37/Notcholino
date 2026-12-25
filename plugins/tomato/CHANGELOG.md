@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0-alpha] - 2026-12-25
+
+### Added
+- A page of its own in Notcholino 1.6.0: four rounds, four glasses that fill as you work, with the time each one ended.
+- Pause and Skip.
+
+### Changed
+- The countdown is yellow for work and grey for the break, without the cup.
+
 ## [0.3.0-alpha] - 2026-10-15
 
 ### Changed

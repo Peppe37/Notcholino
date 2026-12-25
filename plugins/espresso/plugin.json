@@ -5,7 +5,7 @@
   "description": "Keep your Mac and its screen awake, indefinitely or for a set time.",
   "author": "Giuseppe",
   "icon": "cup.and.saucer.fill",
-  "version": "0.1.0-alpha",
+  "version": "0.2.0-alpha",
   "apiVersion": 1,
   "details": "Keep your Mac and its screen awake, like a coffee for your computer. Indefinitely, for 10 minutes up to 12 hours, or until a time you pick. It only holds power assertions, which macOS releases by itself when Notcholino stops.",
   "features": [
