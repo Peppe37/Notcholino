@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1-alpha] - 2026-12-25
+
+### Fixed
+- Shorter texts on its page.
+- The time left is beside the closed notch, with a line under it (Notcholino 1.6.0 and later).
+- **Notcholino could quit while CloseMe was open.** Its page asked macOS whether sleep is off while the notch was being drawn. It now asks aside, every few seconds.
+
 ## [0.3.0-alpha] - 2026-10-17
 
 ### Fixed

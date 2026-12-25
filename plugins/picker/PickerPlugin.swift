@@ -16,7 +16,7 @@ final class PickerPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: PickerPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL." }
+    var pluginDescription: String { "Copies the color of any pixel on your screen as HEX, RGB or HSL." }
 
     // MARK: State
 
@@ -48,7 +48,7 @@ final class PickerPlugin: NSObject, NotcholinoPlugin {
         var items: [[String: Any]] = [["id": "pick", "title": "Pick a color", "wide": true], ["header": "Copy as"]]
         for (id, title) in Self.formats { items.append(["id": "format:\(id)", "title": title, "checked": format == id]) }
         if !recent.isEmpty {
-            items.append(["header": "Recent: click to copy again"])
+            items.append(["header": "Recent"])
             for (i, hex) in recent.enumerated() { items.append(["id": "again:\(i)", "title": "#\(hex)   \(Self.string(forHex: hex, format: format))", "wide": true]) }
         }
         return items

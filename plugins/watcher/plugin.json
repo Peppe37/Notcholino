@@ -2,20 +2,18 @@
   "id": "watcher",
   "target": "Watcher",
   "name": "Watcher",
-  "description": "An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.",
+  "description": "Shows an icon beside the notch while the microphone or camera is in use.",
   "author": "Giuseppe",
   "icon": "eye",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
-  "details": "Know when the microphone or the camera is in use. A small icon appears beside the closed notch, orange for the microphone and green for the camera, and a popup says when it starts, with the apps that are recording when macOS names them. It never records or reads anything.",
+  "details": "Orange for the microphone, green for the camera. A message appears when either one starts, with the name of the app using the microphone when macOS gives it. Watcher has no page or button, and it never listens or looks: it only asks macOS whether they are on.",
   "features": [
-    "Icon beside the notch while in use",
-    "A popup when it starts",
-    "Names the apps using the microphone",
-    "No button: it only watches"
+    "Microphone and camera, each with its color",
+    "Names the app using the microphone"
   ],
-  "permissions": "No permission needed.",
+  "permissions": "Nothing.",
   "category": "Privacy",
   "tags": [
     "microphone",

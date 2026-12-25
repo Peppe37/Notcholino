@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.1-alpha] - 2026-12-25
+
+### Changed
+- Its page is a kitchen timer. Turn the dial, or scroll over it, to choose the minutes of work and of break. While it runs the dial goes back to zero.
+
 ## [0.4.0-alpha] - 2026-12-25
 
 ### Added

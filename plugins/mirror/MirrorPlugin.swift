@@ -16,10 +16,7 @@ final class MirrorPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: MirrorPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Look at yourself in the notch before a call. The camera is on only while you look." }
-    var pluginUsage: String {
-        "Click Mirror in the notch to see yourself, and move the pointer away to close it. The camera is on only while the mirror is open. Choose another camera below."
-    }
+    var pluginDescription: String { "Check how you look before a call, right under the camera." }
 
     // MARK: Control Center
 
@@ -39,9 +36,9 @@ final class MirrorPlugin: NSObject, NotcholinoPlugin {
 
     func settingsItems() -> [[String: Any]] {
         var items: [[String: Any]] = [
-            ["id": "flip", "title": "Flip like a mirror", "checked": flipped],
+            ["id": "flip", "title": "Mirrored", "checked": flipped],
             ["header": "Camera"],
-            ["id": "camera:", "title": "Automatic (the Mac's own)", "checked": cameraID == nil]
+            ["id": "camera:", "title": "Automatic", "checked": cameraID == nil]
         ]
         items += MirrorView.cameras().map {
             ["id": "camera:" + $0.uniqueID, "title": $0.localizedName, "checked": $0.uniqueID == cameraID]

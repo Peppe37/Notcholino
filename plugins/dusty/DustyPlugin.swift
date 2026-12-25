@@ -22,7 +22,7 @@ final class DustyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: DustyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it." }
+    var pluginDescription: String { "Locks the keyboard and trackpad and blacks out the screen while you clean them." }
 
     // MARK: State
 

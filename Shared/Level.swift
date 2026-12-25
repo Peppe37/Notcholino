@@ -7,17 +7,20 @@ import SwiftUI
 ///
 ///     Glass(level: left / total) { Text("12 min").font(Level.font(32)).frame(maxWidth: .infinity, maxHeight: .infinity) }
 public enum Level {
-    /// The liquid, and what is written on it
-    public static let accent = Color(red: 1, green: 0.812, blue: 0.247)
-    public static let onAccent = Color(red: 0.11, green: 0.09, blue: 0)
-    public static let ink = Color(red: 0.957, green: 0.953, blue: 0.937)
+    private static var theme: LevelThemes { .shared }
+    /// The liquid, and what is written on it. All of them come from the theme in use (LevelTheme.swift).
+    public static var accent: Color { theme.accent }
+    public static var onAccent: Color { theme.onAccent }
+    public static var ink: Color { theme.ink }
     public static let onInk = Color(white: 0.067)
-    public static let secondary = Color(red: 0.702, green: 0.694, blue: 0.667)
+    public static var secondary: Color { theme.secondary }
     /// An empty glass, and a button on black
-    public static let card = Color(red: 0.09, green: 0.09, blue: 0.086)
-    public static let raised = Color(red: 0.145, green: 0.145, blue: 0.137)
+    public static var card: Color { theme.card }
+    public static var raised: Color { theme.raised }
     /// Time that passed, when it is nothing to look at
-    public static let calm = Color(red: 0.227, green: 0.227, blue: 0.216)
+    public static var calm: Color { theme.calm }
+    /// What is written on a glass that is full: on lights it stays light
+    public static var onLiquid: Color { theme.current.surface == .dots ? ink : onAccent }
 
     /// Bricolage Grotesque, with digits as wide as each other. The app brings the typeface; without it this is the system's.
     public static func font(_ size: CGFloat, _ weight: Weight = .medium) -> Font { Font(nsFont(size, weight)) }
@@ -101,6 +104,8 @@ public struct Glass<Content: View>: View {
     private let fill: AnyShapeStyle?
     private let animated: Bool
     private let content: Content
+    @ObservedObject private var themes = LevelThemes.shared
+    @Environment(\.levelTheme) private var chosen
     @Environment(\.accessibilityReduceMotion) private var still
 
     public init(level: Double, edge: Edge = .bottom, moving: Bool = true, wave: CGFloat = 4, length: CGFloat = 70, radius: CGFloat = 16,
@@ -112,23 +117,193 @@ public struct Glass<Content: View>: View {
 
     public var body: some View {
         let box = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .foregroundStyle(Level.ink)
-            .background(empty)
-            .overlay {
-                ZStack {
-                    if let fill { Rectangle().fill(fill) } else { color }
-                    content.foregroundStyle(onColor)
-                }
-                    .mask(LevelShape(level: level, edge: edge, wave: moving ? wave : 0, length: length))
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+        let theme = chosen ?? themes.current
+        let surface = LiquidSurface(level: level, edge: edge, wave: moving ? wave * theme.ripple : 0, length: length, still: still,
+                                    dot: theme.surface == .dots ? theme.dot : 0, gap: theme.gap)
+        Group {
+            switch theme.surface {
+            case .liquid:
+                content
+                    .foregroundStyle(LevelTheme.color(theme.colors.ink))
+                    .background(empty)
+                    .overlay {
+                        Liquid(surface: surface, animated: animated) {
+                            ZStack {
+                                Rectangle().fill(fill ?? AnyShapeStyle(color))
+                                content.foregroundStyle(onColor)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
+            case .dots:
+                // What is written stays light, and puts out the lights around it
+                content
+                    .foregroundStyle(LevelTheme.color(theme.colors.ink))
+                    .shadow(color: empty, radius: 1.5).shadow(color: empty, radius: 1.5).shadow(color: empty, radius: 3).shadow(color: empty, radius: 3)
+                    .background {
+                        ZStack {
+                            empty
+                            DotBoard(dot: theme.dot, gap: theme.gap, part: 0.5).fill(LevelTheme.color(theme.colors.ink).opacity(0.16))
+                            Liquid(surface: surface, animated: animated) {
+                                ZStack {
+                                    empty
+                                    DotBoard(dot: theme.dot, gap: theme.gap).fill(fill ?? AnyShapeStyle(color))
+                                }
+                            }
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
             }
-            .clipShape(box)
-            .contentShape(box)
-            // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
-            .animation(still || !animated ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: (level * 20).rounded())
-            .animation(still ? nil : .easeOut(duration: 0.26), value: moving)
+        }
+        .clipShape(box)
+        .contentShape(box)
+    }
+}
+
+/// What the surface of the liquid is doing
+private struct LiquidSurface: Equatable {
+    var level: Double, edge: Edge, wave: CGFloat, length: CGFloat, still: Bool
+    /// With lights instead of liquid, a surface at rest never cuts a row of them in half
+    var dot: CGFloat = 0, gap: CGFloat = 0
+
+    func level(in depth: CGFloat) -> Double {
+        let level = min(max(self.level, 0), 1), pitch = dot + gap
+        guard dot > 0, wave == 0, level > 0, level < 1 else { return level }
+        let rows = ((depth - gap) / pitch).rounded(.down)
+        guard rows > 0 else { return level }
+        let margin = (depth - rows * pitch + gap) / 2
+        let lit = max((rows * level).rounded(), 1)
+        return min((margin + lit * pitch - gap / 2) / depth, 1)
+    }
+}
+
+/// The liquid, cut along its surface. The ripple runs along it for as long as there is one: the system's render server moves it,
+/// so the app does nothing for it, not even once a second.
+private struct Liquid<Content: View>: NSViewRepresentable {
+    let surface: LiquidSurface
+    let animated: Bool
+    let content: Content
+
+    init(surface: LiquidSurface, animated: Bool, @ViewBuilder content: () -> Content) {
+        self.surface = surface; self.animated = animated; self.content = content()
+    }
+    func makeNSView(context: Context) -> LiquidView<Content> { LiquidView(content, surface: surface) }
+    func updateNSView(_ view: LiquidView<Content>, context: Context) { view.show(content, surface: surface, animated: animated) }
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LiquidView<Content>, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: .zero)
+    }
+}
+
+private final class LiquidView<Content: View>: NSView {
+    private let host: NSHostingView<Content>
+    /// Moves up and down with the level; the sheet in it moves along the surface
+    private let cut = CALayer()
+    private let sheet = CAShapeLayer()
+    private var surface: LiquidSurface
+    private var drawn: (size: CGSize, wave: CGFloat)?
+
+    init(_ content: Content, surface: LiquidSurface) {
+        host = NSHostingView(rootView: content)
+        self.surface = surface
+        super.init(frame: .zero)
+        host.sizingOptions = []
+        host.safeAreaRegions = []
+        addSubview(host)
+        wantsLayer = true
+        cut.addSublayer(sheet)
+        cut.anchorPoint = .zero; sheet.anchorPoint = .zero
+        layer?.mask = cut
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        host.frame = bounds
+        place(animated: false)
+    }
+
+    /// Animations are dropped when the view leaves its window
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        run()
+    }
+
+    func show(_ content: Content, surface: LiquidSurface, animated: Bool) {
+        host.rootView = content
+        guard surface != self.surface else { return }
+        let before = self.surface
+        self.surface = surface
+        // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
+        place(animated: animated && !surface.still && (abs(before.level - surface.level) > 0.02 || before.wave != surface.wave))
+        if (before.edge, before.length, before.still) != (surface.edge, surface.length, surface.still) { run() }
+    }
+
+    private var sideways: Bool { surface.edge == .leading }
+
+    private func place(animated: Bool) {
+        let size = bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let depth = sideways ? size.width : size.height
+        let level = surface.level(in: depth)
+        // The ripple settles near the bottom and the top, where there is no room for it. Empty is empty and full is full.
+        let wave: CGFloat = min(surface.wave, depth * CGFloat(min(level, 1 - level)) * 0.6)
+        CATransaction.begin()
+        CATransaction.setDisableActions(!animated)
+        CATransaction.setAnimationDuration(0.26)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1))
+        if drawn == nil || drawn!.size != size || abs(drawn!.wave - wave) > 0.05 {
+            let path = path(size: size, wave: wave)
+            if animated, let old = sheet.path {
+                let change = CABasicAnimation(keyPath: "path")
+                change.fromValue = old
+                sheet.add(change, forKey: "path")
+            }
+            sheet.path = path
+            drawn = (size, wave)
+        }
+        // AppKit keeps the layers of a flipped view flipped too: y goes down
+        cut.position = sideways ? CGPoint(x: size.width * level, y: 0) : CGPoint(x: 0, y: size.height * (1 - level))
+        CATransaction.commit()
+    }
+
+    /// The surface at 0 with the liquid behind it, one ripple longer than what shows: moved by one ripple, it looks the same
+    private func path(size: CGSize, wave: CGFloat) -> CGPath {
+        let across = sideways ? size.height : size.width, depth = (sideways ? size.width : size.height) + 20
+        let end = across + surface.length
+        let p = CGMutablePath()
+        func add(_ along: CGFloat, _ out: CGFloat, first: Bool = false) {
+            // Sideways the liquid is on the left of its surface, otherwise under it
+            let point = sideways ? CGPoint(x: out, y: along) : CGPoint(x: along, y: out)
+            if first { p.move(to: point) } else { p.addLine(to: point) }
+        }
+        add(0, sideways ? -depth : depth, first: true)
+        let steps = max(Int(end / 3), 2)
+        for i in 0...steps {
+            let along = end * CGFloat(i) / CGFloat(steps)
+            add(along, wave * sin(along / surface.length * 2 * .pi))
+        }
+        add(end, sideways ? -depth : depth)
+        p.closeSubpath()
+        return p
+    }
+
+    private func run() {
+        sheet.removeAnimation(forKey: "ripple")
+        guard window != nil, !surface.still, surface.length > 0 else { return }
+        let ripple = CABasicAnimation(keyPath: sideways ? "transform.translation.y" : "transform.translation.x")
+        ripple.fromValue = 0
+        ripple.toValue = -surface.length
+        ripple.duration = Double(surface.length) / 26
+        ripple.repeatCount = .infinity
+        ripple.isRemovedOnCompletion = false
+        ripple.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+        sheet.add(ripple, forKey: "ripple")
     }
 }
 

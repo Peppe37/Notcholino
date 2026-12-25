@@ -16,7 +16,7 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: TomatoPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "A Pomodoro timer: work and break minutes of your choice, repeating, with a clock under the notch and a sound." }
+    var pluginDescription: String { "A Pomodoro timer that alternates work and breaks until you stop it." }
 
     // MARK: Settings and state
 
@@ -25,8 +25,8 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
         static let rest = "plugin.tomato.breakMinutes"
         static let sound = "plugin.tomato.sound"
     }
-    private static let workRange = 1...180
-    private static let breakRange = 1...60
+    static let workRange = 1...180
+    static let breakRange = 1...60
 
     private var workMinutes: Int {
         let v = UserDefaults.standard.integer(forKey: Key.work)

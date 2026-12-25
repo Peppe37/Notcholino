@@ -11,7 +11,7 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Notchy" }
     var extensionVersion: String { Bundle(for: NotchyExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A small glass cube that lives in the notch: summaries, your day, the weather, the screen, email alerts and voice." }
+    var extensionDescription: String { "A small glass cube that summarizes, plans your day and answers you. Uses your own AI key." }
     var extensionSymbol: String { "face.smiling.inverse" }
     var isAssistant: Bool { true }
     var pageVisible: Bool { NotchySettings.shared.pageVisible }

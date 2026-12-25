@@ -62,7 +62,8 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
 - **The level**: while music plays, the closed notch shows the cover turning on one side and the time on the other; while a timer runs, the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Calendar and Reminders**: your next event, the week, the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
+- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. Dots and Platform turn a level into a board of small lights, Mono leaves the color out. [Make your own](themes/README.md): it is one file, with no code.
+- **Calendar and Reminders**: your next event, the week or the whole month (scroll to move through the days, click the name of the month to open it), the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
 - **Do Not Disturb**: a moon beside the closed notch while a Focus is on.
@@ -77,7 +78,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
 - **Light settings**: a window where you arrange your notch by dragging, plus launch at login.
 - **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
-- **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
+- **Gestures**: scroll or swipe horizontally to switch between panels, wherever the pointer is, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots
 
@@ -159,37 +160,27 @@ There are two kinds of add-on, and the store keeps them apart:
 
 Click a plugin's button to start it, and again to stop it. The dots in its corner open its options right inside the notch. Install, update and remove plugins from **Settings → Your notch**, or browse them in **Add functions**: they are downloaded from this repository's releases, always at their latest version, after you confirm and a SHA-256 check.
 
-Open **Settings → Your notch** and click an installed plugin for its instructions and settings. Every plugin starts without a keyboard shortcut. To assign one, select an action and choose **Record**. For example, Clippy can open clipboard history in the notch or copy the newest item directly. The shortcut works from other apps while Notcholino is running. Use **Clear shortcut** to remove it.
+Open **Settings → Your notch** and click an installed plugin for its settings. Every plugin starts without a keyboard shortcut. To assign one, select an action and choose **Record**. For example, Clippy can open clipboard history in the notch or copy the newest item directly. The shortcut works from other apps while Notcholino is running. Use **Clear shortcut** to remove it.
 
 | Plugin | What it does |
 | --- | --- |
-| [**Espresso**](plugins/espresso) | Keeps your Mac and its screen awake, indefinitely or for 10 minutes up to 12 hours, or until a time you pick. |
-| [**Scrolly**](plugins/scrolly) | A switch that reverses the vertical scroll of your mouse wheel, leaving the trackpad alone. Needs Accessibility. |
-| [**Hotter**](plugins/hotter) | Your Mac's temperature as the button itself, turning from green to red as it heats up. Click for average or highest, °C or °F, and a small graph. Apple silicon only. |
-| [**CloseMe**](plugins/closeme) | *Experimental.* Versions before 0.3.0 could leave sleep switched off (if it happens: `sudo pmset -a disablesleep 0`). Keeps the Mac running with the lid closed, and turns the screen brightness to zero so it doesn't overheat. Asks for your administrator password, switches itself off after at most 12 hours, when Notcholino quits, or when the battery is low. |
-| [**BatLife**](plugins/batlife) | The battery level as the button (blue while charging), with health, cycles, power in use and time left. |
-| [**Tomato**](plugins/tomato) | A Pomodoro timer: you set the minutes of work and of break, and it repeats until you stop it. The countdown grows out of the notch, and a sound plays at each switch. |
-| [**Dusty**](plugins/dusty) | Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds, so you can wipe them. ⌘⇧C ends it. Needs Accessibility. |
-
-Eight more plugins came with version 0.11.0:
-
-| Plugin | What it does |
-| --- | --- |
-| [**Clippy**](plugins/clippy) | The last 10 things you copied (text, images, files), to copy again with a click. Kept in memory only, never on disk; what password managers mark as secret is skipped. |
-| [**Watcher**](plugins/watcher) | No button: an icon beside the closed notch while the microphone or the camera is in use, and a popup when it starts, with the apps recording when macOS says which. |
-| [**Pinger**](plugins/pinger) | The latency of your connection as the button, green to red, with a graph, the packets lost and whether a VPN is on. |
-| [**Picker**](plugins/picker) | Pick a color from anywhere on the screen and copy it as HEX, RGB or HSL, with the last ones to copy again. |
-| [**Reader**](plugins/reader) | Drag over any text on the screen and it is copied to the clipboard (on-device text recognition). Needs Screen Recording. |
-| [**Devices**](plugins/devices) | The battery of your AirPods (each earbud and the case), mouse, keyboard and other Bluetooth devices. |
-| [**Quicky**](plugins/quicky) | Lock the screen, turn the display off or start the screen saver in one click. |
-| [**Tidy**](plugins/tidy) | Hide the icons on your Desktop with one click and show them again with another. Finder restarts to apply it. |
-
-Two more came with version 1.2.0, and they use the camera only while you ask them to:
-
-| Plugin | What it does |
-| --- | --- |
-| [**Mirror**](plugins/mirror) | See yourself in the notch before a call. The camera is on only while the mirror is open. |
-| [**Nudge**](plugins/nudge) | A popup and a soft sound when you bite your nails, touch your face or hair, or slouch. Choose what it tells you about, how, and after how long. Everything is looked at on your Mac. |
+| [**Espresso**](plugins/espresso) | Keeps your Mac and its screen awake for as long as you choose. |
+| [**Scrolly**](plugins/scrolly) | Reverses the scroll direction of your mouse wheel and leaves the trackpad alone. Needs Accessibility. |
+| [**Hotter**](plugins/hotter) | Your Mac's temperature, on the button. Apple silicon only. |
+| [**CloseMe**](plugins/closeme) | Keeps your Mac running with the lid closed, for as long as you choose. *Experimental:* update it if you have a version before 0.3.0, which could leave sleep switched off (`sudo pmset -a disablesleep 0` turns it back on). |
+| [**BatLife**](plugins/batlife) | Your battery's charge, health, cycles, temperature and power draw. |
+| [**Tomato**](plugins/tomato) | A Pomodoro timer that alternates work and breaks until you stop it. |
+| [**Dusty**](plugins/dusty) | Locks the keyboard and trackpad and blacks out the screen while you clean them. Needs Accessibility. |
+| [**Clippy**](plugins/clippy) | The last things you copied, each looking like what it is, ready to copy again. |
+| [**Watcher**](plugins/watcher) | Shows an icon beside the notch while the microphone or camera is in use. |
+| [**Pinger**](plugins/pinger) | How fast your connection responds, in milliseconds, and whether a VPN is on. |
+| [**Picker**](plugins/picker) | Copies the color of any pixel on your screen as HEX, RGB or HSL. |
+| [**Reader**](plugins/reader) | Copies text from anything on your screen, even when you can't select it. Needs Screen Recording. |
+| [**Devices**](plugins/devices) | Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices. |
+| [**Quicky**](plugins/quicky) | Locks the screen, turns the display off or starts the screen saver. |
+| [**Tidy**](plugins/tidy) | Hides the icons on your desktop, and brings them back. |
+| [**Mirror**](plugins/mirror) | Check how you look before a call, right under the camera. Needs the camera. |
+| [**Nudge**](plugins/nudge) | Tells you when you bite your nails, touch your face or hair, or slouch. Needs the camera. |
 
 Plugins can also show a popup under the closed notch, an icon beside it, and take a whole row for longer options: see [plugins/README.md](plugins/README.md).
 

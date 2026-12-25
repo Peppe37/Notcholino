@@ -23,8 +23,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
 def releases():
-    out = subprocess.check_output(["gh", "api", f"repos/{REPO}/releases?per_page=100"])
-    return [r for r in json.loads(out) if not r.get("draft")]
+    # Every page: a plugin that has not changed for a while is behind the first hundred releases, and would vanish from the store
+    out = subprocess.check_output(["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100"])
+    return [r for page in json.loads(out) for r in page if not r.get("draft")]
 
 
 def sha256_of(asset):
@@ -109,10 +110,20 @@ def main():
             plugins.append(entry)
         print(f"{meta['id']} {entry['version']} ({it['kind']}, {'official' if it['official'] else 'community'})")
 
+    # Themes are only data: the file in the repository is the theme, and it goes in the list as it is
+    themes = []
+    base = os.path.join(ROOT, "themes")
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        path = os.path.join(base, name, "theme.json")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                themes.append(json.load(f))
+
     out_path = os.path.join(ROOT, "docs", "plugins.json")
     with open(out_path, "w") as f:
         json.dump({"apiVersion": api_version, "plugins": plugins,
-                   **({"extensionApiVersion": ext_api_version, "extensions": extensions} if extensions else {})}, f, indent=2)
+                   **({"extensionApiVersion": ext_api_version, "extensions": extensions} if extensions else {}),
+                   **({"themes": themes} if themes else {})}, f, indent=2)
         f.write("\n")
 
 

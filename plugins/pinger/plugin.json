@@ -2,20 +2,19 @@
   "id": "pinger",
   "target": "Pinger",
   "name": "Pinger",
-  "description": "How fast your connection answers, as a number and a graph, and whether a VPN is on.",
+  "description": "How fast your connection responds, in milliseconds, and whether a VPN is on.",
   "author": "Giuseppe",
   "icon": "network",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "How fast your connection answers. The button is the latency in milliseconds, green when quick and red when slow (OFF when nothing answers). Open it for a graph of the last minutes, the average, the packets lost and whether a VPN is on.",
+  "details": "The button shows the latency, green when it is quick and red when it is slow, or OFF when nothing answers. The page adds a graph of the last few minutes, the average, lost packets and the state of your VPN. To measure it, Pinger opens one small connection every five seconds to the address you choose.",
   "features": [
-    "Latency as the button, green to red",
-    "Graph, average and lost packets",
-    "VPN on or off",
-    "Measure to 1.1.1.1, 8.8.8.8 or apple.com"
+    "Latency on the button",
+    "Average and lost packets",
+    "1.1.1.1, 8.8.8.8 or apple.com"
   ],
-  "permissions": "Opens one small connection every five seconds. No permission needed.",
+  "permissions": "Nothing.",
   "category": "Network",
   "tags": [
     "network",

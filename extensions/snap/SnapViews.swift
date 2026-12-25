@@ -102,7 +102,7 @@ struct SnapSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Grab a window by its title bar and shake it from side to side: the notch opens. Bring the pointer to the rectangle: an arrow at the left or right puts the window on that half of the screen, up or down on the top or bottom half, a corner on that quarter, and the dot in the middle makes it fill the screen. Let go to place it.")
+                Text("Take a window by its title bar and shake it. Drop it on a side of the map for half of the screen, on a corner for a quarter, or on the dot to fill it.")
                     .font(.callout).foregroundStyle(.secondary)
             } header: { Text("How it works") }
             Section {

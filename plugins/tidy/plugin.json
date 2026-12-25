@@ -2,19 +2,18 @@
   "id": "tidy",
   "target": "Tidy",
   "name": "Tidy",
-  "description": "Hide the icons on your Desktop with one click, and show them again with another.",
+  "description": "Hides the icons on your desktop, and brings them back.",
   "author": "Giuseppe",
   "icon": "menubar.dock.rectangle",
   "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "Hide the icons on your Desktop with one click, for a clean screen when you share or record it, and show them again with another. The files stay where they are. They come back by themselves when Notcholino quits.",
+  "details": "One click clears the desktop before you share or record your screen. Another brings the icons back, and so does quitting Notcholino. Your files stay where they are. Finder restarts each time, which takes about a second.",
   "features": [
-    "One switch to hide or show the icons",
-    "Files stay where they are",
-    "Icons come back when the app quits"
+    "On or off with one click",
+    "Files are never moved"
   ],
-  "permissions": "Finder restarts for a second to apply the change.",
+  "permissions": "Nothing.",
   "category": "Utilities",
   "tags": [
     "desktop",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1-alpha] - 2026-12-25
+
+### Changed
+- Shorter texts on its page.
+- The time left is beside the closed notch, with a line under it (Notcholino 1.6.0 and later).
+- The surface of its glasses moves, like the rest of Notcholino, and its page follows the theme you choose in Notcholino 1.8.0.
+
 ## [0.2.0-alpha] - 2026-12-25
 
 ### Added

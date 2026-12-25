@@ -19,7 +19,7 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: DevicesPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "The battery of your AirPods, mouse, keyboard and other Bluetooth devices." }
+    var pluginDescription: String { "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices." }
 
     // MARK: Readings
 

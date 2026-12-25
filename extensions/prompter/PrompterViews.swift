@@ -375,7 +375,7 @@ struct PrompterSettings: View {
                 }
             }
             Section {} footer: {
-                Text("Most people speak at 120 to 150 words a minute. Click the text to pause, scroll to move it by hand. If you share your whole screen, people can see the prompter: share a window instead.")
+                Text("Most people speak at 120 to 150 words a minute. The prompter is visible when you share your whole screen, and hidden when you share a window.")
                     .foregroundStyle(.secondary)
             }
         }

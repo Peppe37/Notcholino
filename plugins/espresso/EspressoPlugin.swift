@@ -16,7 +16,7 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: EspressoPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Keep your Mac and its screen awake, indefinitely or for a set time." }
+    var pluginDescription: String { "Keeps your Mac and its screen awake for as long as you choose." }
 
     // MARK: State
 
@@ -59,6 +59,12 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
         guard isActive else { return 0 }
         guard let end = endDate, length > 0 else { return 1 }
         return min(max(end.timeIntervalSinceNow / length, 0), 1)
+    }
+    /// When it has an end, the line under the closed notch shows how close it is
+    var notchExtensionText: String {
+        guard let end = endDate else { return "" }
+        let left = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
+        return left >= 3600 ? "\(left / 3600)h \((left % 3600) / 60)m" : (left >= 60 ? "\(left / 60)m" : "\(left)s")
     }
     func makePageView() -> NSView { LevelHost(rootView: EspressoPage(plugin: self)) }
 

@@ -16,9 +16,9 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: NudgePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Tells you when you bite your nails, touch your face or hair, or slouch. The camera picture never leaves your Mac." }
+    var pluginDescription: String { "Tells you when you bite your nails, touch your face or hair, or slouch." }
     var pluginUsage: String {
-        "Start Nudge from the notch, sitting the way you want to sit: it learns your posture in the first few seconds, and remembers it. A hand icon stays beside the notch while it is watching. Moved your chair or the screen? Choose Relearn."
+        "Choose Relearn after you move your chair or the screen."
     }
 
     // MARK: Settings
@@ -160,7 +160,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             l.tilt = (sitting.now.roll - sitting.good.roll) * 180 / .pi
         }
         if let problem { l.title = problem; l.line = "Nudge needs the camera to see you" }
-        else if !running { l.title = "Nobody is watching"; l.line = "The picture never leaves your Mac" }
+        else if !running { l.title = "Nudge is off"; l.line = "Sit the way you want to sit, then start" }
         else if away { l.title = "On a break"; l.line = "It starts again when the screen does" }
         else if learning { l.title = "Sit up straight"; l.line = "Learning how you want to sit" }
         else if ongoing.contains(.nails) { l.title = "Fingers at your mouth"; l.line = "Put them down for a moment" }
@@ -168,7 +168,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         else if ongoing.contains(.hair) { l.title = "Hand in your hair"; l.line = "Put it down for a moment" }
         else if ongoing.contains(.posture) { l.title = "You are sinking a little"; l.line = "The dotted line is how you want to sit" }
         else if l.drop == nil && l.knowsPosture { l.title = "Nobody here"; l.line = "It looks again when you are back" }
-        else { l.title = "You are doing fine"; l.line = l.knowsPosture ? "The dotted line is how you want to sit" : "It tells you when a hand goes up" }
+        else { l.title = "You are doing fine"; l.line = l.knowsPosture ? "The dotted line is how you want to sit" : "Watching your hands" }
         return l
     }
 

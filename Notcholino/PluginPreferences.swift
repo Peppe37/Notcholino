@@ -106,28 +106,31 @@ enum PluginPreferences {
         return active ? "On" : (idle ?? "Open")
     }
 
-    static func guide(for plugin: NotcholinoPlugin) -> String {
+    /// How full each option is when all of them are lengths of time ("5 s", "30 min", "2 hours"): the longest is a full glass.
+    /// nil when they are anything else, or too few or too many to stand in a row.
+    static func lengths(of titles: [String]) -> [Double]? {
+        guard (3...8).contains(titles.count) else { return nil }
+        let seconds = titles.compactMap { title -> Double? in
+            let parts = title.lowercased().split(separator: " ")
+            guard parts.count == 2, let n = Double(parts[0]), n > 0 else { return nil }
+            switch parts[1] {
+            case "s", "sec", "second", "seconds": return n
+            case "m", "min", "minute", "minutes": return n * 60
+            case "h", "hour", "hours": return n * 3600
+            default: return nil
+            }
+        }
+        guard seconds.count == titles.count, let longest = seconds.max() else { return nil }
+        return seconds.map { $0 / longest }
+    }
+
+    /// What you could not find out by using the plugin; nil for most of them. Settings shows it, the notch never does.
+    static func guide(for plugin: NotcholinoPlugin) -> String? {
         if let guide = plugin.pluginUsage, !guide.isEmpty { return guide }
         switch plugin.pluginIdentifier {
-        case "batlife": return "Open BatLife in the notch to see battery health, charge cycles and power. Turn on Power graph to see how power use changes."
-        case "clippy": return "Copy text, an image or a file as usual, then open Clippy in the notch. Click an item to copy it again. Clear empties the history. History stays in memory and disappears when Notcholino quits."
-        case "closeme": return "Open CloseMe and choose how long the Mac should stay awake with the lid shut. macOS may ask for your password. Choose Turn off when finished, and never put the Mac in a bag while CloseMe is active."
-        case "devices": return "Open Devices in the notch to see battery levels reported by your connected accessories. Some devices do not report a charge level."
-        case "dusty": return "Open Dusty and choose a cleaning duration to lock the keyboard and pointer. Press ⌘⇧C to end clean mode early."
-        case "espresso": return "Open Espresso and choose a duration or an end time to keep the Mac awake. To stop early, reopen Espresso and choose Turn off."
-        case "hotter": return "Open Hotter to see your Mac’s temperature. Choose an average or the highest reading, show the graph, and switch between Celsius and Fahrenheit."
-        case "picker": return "Choose Pick a color, then click a pixel on screen. Picker copies that colour in the selected format. Click a recent colour to copy it again."
-        case "pinger": return "Open Pinger to see response time and whether a VPN is active. Choose a target in Settings to change where Pinger measures latency."
-        case "quicky": return "Open Quicky and choose Lock, Display off or Screen saver. Each command runs immediately."
-        case "reader": return "Click Reader or run its shortcut, then drag over text on the screen. Reader recognises the text on your Mac and copies it. Grant Screen Recording if macOS asks."
-        case "scrolly": return "Click Scrolly to reverse the mouse wheel’s vertical direction. Click again to restore it. The trackpad is unaffected. Grant Accessibility if macOS asks."
-        case "tidy": return "Click Tidy to hide the desktop icons. Click again to show them. Tidy restores the icons when Notcholino quits."
-        case "tomato": return "Set the work and break lengths, then choose Start. Work and break alternate automatically until you choose Stop."
-        case "watcher": return "Watcher runs as soon as it is installed. Look beside the notch for the microphone or camera indicator. A popup appears when recording starts; Watcher never records anything."
-        default:
-            return plugin.controlCenterHidden == true
-                ? "This plugin runs in the background. Check its description and options for how it works."
-                : "Open this plugin in the notch. Choose an option or use its primary button."
+        case "closeme": return "A closed Mac that is running gets hot. Turn CloseMe off before you put it in a bag."
+        case "dusty": return "⌘⇧C ends it early."
+        default: return nil
         }
     }
 

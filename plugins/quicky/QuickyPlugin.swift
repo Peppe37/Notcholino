@@ -15,7 +15,7 @@ final class QuickyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: QuickyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Lock the screen, turn the display off or start the screen saver, in one click." }
+    var pluginDescription: String { "Locks the screen, turns the display off or starts the screen saver." }
 
     // MARK: Control Center
 

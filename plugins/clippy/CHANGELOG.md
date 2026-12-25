@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1-alpha] - 2026-12-25
+
+### Added
+- Web addresses have a card of their own, with the site in large. Pictures say where they come from, and several files are a small pile.
+- Choose how many things to keep, from 5 to 50, in Settings. It starts with 20.
+
+### Changed
+- Shorter texts on its page.
+- Its page follows the theme you choose in Notcholino 1.8.0.
+
 ## [0.2.0-alpha] - 2026-12-25
 
 ### Added

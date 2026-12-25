@@ -17,7 +17,7 @@ final class ScrollyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: ScrollyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Reverse the vertical scroll of your mouse wheel, without touching the trackpad." }
+    var pluginDescription: String { "Reverses the scroll direction of your mouse wheel and leaves the trackpad alone." }
 
     // MARK: State
 

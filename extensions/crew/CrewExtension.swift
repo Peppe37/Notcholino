@@ -10,7 +10,7 @@ final class CrewExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Crew" }
     var extensionVersion: String { Bundle(for: CrewExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "What your AI agents are doing, all in one place: see them work, know when they finish, answer them from the notch." }
+    var extensionDescription: String { "See what your AI agents are doing, and answer them from the notch." }
     var extensionSymbol: String { "person.3.fill" }
 
     private var store: CrewStore { .shared }

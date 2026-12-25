@@ -384,7 +384,7 @@ struct DeveloperExtensionsView: View {
                 }
             }
             if manager.developerMode {
-                Label("An extension is code that runs inside Notcholino with its permissions. Only load ones you built or trust. After turning this off, restart Notcholino to unload them.",
+                Label("Extensions run with Notcholino's permissions: load only ones you built or trust. Turning this off takes effect after a restart.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.orange)
                 HStack {
@@ -460,7 +460,7 @@ struct ExtensionManageView: View {
                     }
                     Button("Remove", role: .destructive) { PluginStore.shared.remove(identifier: id); close() }
                 }
-                Text("Removing keeps its settings and keys, so installing it again picks up where you left off.").font(.caption).foregroundStyle(.secondary)
+                Text("Its settings and keys are kept if you install it again.").font(.caption).foregroundStyle(.secondary)
             }
         } else if manager.installedVersion(of: id) != nil {
             Text("Installed. Restart Notcholino to use it.").foregroundStyle(.secondary)
@@ -485,7 +485,7 @@ struct ExtensionDetail: View {
                     // No fixedSize here: when the window asks how small this column can be it proposes a width of zero, and a text
                     // that must show all its lines then wraps one letter per line and reports a height of thousands of points,
                     // which made the whole Settings window lay out taller than the screen
-                    Text(ext.extensionDescription).font(.callout).foregroundStyle(.secondary).lineLimit(3)
+                    Text(PluginStore.shared.extensionDescription(of: ext)).font(.callout).foregroundStyle(.secondary).lineLimit(3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Toggle("", isOn: Binding(get: { manager.isEnabled(id) }, set: { manager.setEnabled($0, id) }))

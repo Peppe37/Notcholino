@@ -1,5 +1,9 @@
 # Mirror
 
+## [0.1.2] - 2026-12-25
+
+- Only the mirror, as wide as the notch (Notcholino 1.8.0). The camera and the mirroring are in Settings.
+
 ## [0.1.1] - 2026-12-23
 
 - The instructions match the new notch.

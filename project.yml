@@ -27,8 +27,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.7.0"
-        CURRENT_PROJECT_VERSION: "68"
+        MARKETING_VERSION: "1.8.0"
+        CURRENT_PROJECT_VERSION: "69"
     info:
       path: Notcholino/Info.plist
       properties:
@@ -65,7 +65,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.notchy
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NotchyExtension
-        MARKETING_VERSION: "0.3.1-alpha"
+        MARKETING_VERSION: "0.3.2-alpha"
         CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -82,7 +82,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.snap
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: SnapExtension
-        MARKETING_VERSION: "0.2.2-alpha"
+        MARKETING_VERSION: "0.2.3-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -136,7 +136,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.prompter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PrompterExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.1.1"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -172,8 +172,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.espresso
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: EspressoPlugin
-        MARKETING_VERSION: "0.2.0-alpha"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.2.1-alpha"
+        CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
   Scrolly:
@@ -223,7 +223,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.closeme
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: CloseMePlugin
-        MARKETING_VERSION: "0.3.0-alpha"
+        MARKETING_VERSION: "0.3.1-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -257,8 +257,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.tomato
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: TomatoPlugin
-        MARKETING_VERSION: "0.4.0-alpha"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.4.1-alpha"
+        CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
   Dusty:
@@ -292,7 +292,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.clippy
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: ClippyPlugin
-        MARKETING_VERSION: "0.2.0-alpha"
+        MARKETING_VERSION: "0.2.1-alpha"
         CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -343,7 +343,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.picker
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PickerPlugin
-        MARKETING_VERSION: "0.1.0-alpha"
+        MARKETING_VERSION: "0.1.1-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -429,7 +429,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.mirror
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: MirrorPlugin
-        MARKETING_VERSION: "0.1.1"
+        MARKETING_VERSION: "0.1.2"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -447,7 +447,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.nudge
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NudgePlugin
-        MARKETING_VERSION: "0.3.0-beta"
+        MARKETING_VERSION: "0.3.1-beta"
         CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

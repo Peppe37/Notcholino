@@ -20,7 +20,7 @@ final class PingerPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: PingerPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "How fast your connection answers, as a number and a graph, and whether a VPN is on." }
+    var pluginDescription: String { "How fast your connection responds, in milliseconds, and whether a VPN is on." }
 
     // MARK: State
 

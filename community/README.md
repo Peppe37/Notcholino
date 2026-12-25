@@ -4,6 +4,8 @@ Anyone can make a plugin or an extension and have it listed in the Notcholino st
 the project itself are marked **Notcholino** with a blue check; yours say **by <your name>** and carry a "Made by the community"
 notice. Nobody else can use the name of the project.
 
+A theme is one file of data and is simpler to share: see [themes](../themes/README.md).
+
 ## How it stays safe
 
 A plugin or an extension runs *inside* Notcholino, with the app's permissions. So nothing reaches a user's Mac unless:

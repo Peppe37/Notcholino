@@ -5,7 +5,7 @@ on:
   pull_request: # Required on main: always report the check, including for docs and app PRs.
   push:
     branches: [main]
-    paths: [plugins/**, extensions/**, community/**, project.yml, scripts/**]
+    paths: [plugins/**, themes/**, extensions/**, community/**, project.yml, scripts/**]
 
 permissions:
   contents: read

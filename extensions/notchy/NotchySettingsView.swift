@@ -36,7 +36,7 @@ struct NotchySettingsView: View {
             NotchyCube(mood: settings.enabled ? .calm : .sleepy, size: 52)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Notchy").font(.headline)
-                Text("A small glass cube that lives in the notch. It helps with files and your day when you ask, and keeps you company without getting in the way.")
+                Text("A small glass cube that helps with files and your day.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -65,7 +65,7 @@ private struct GeneralTab: View {
                     Divider()
                     ForEach(["Italiano", "English", "Español", "Français", "Deutsch", "Português", "Nederlands", "Polski", "Română", "Українська", "Русский", "Türkçe", "العربية", "हिन्दी", "日本語", "한국어", "中文"], id: \.self) { Text($0).tag($0) }
                 }
-            } footer: { Text("Notchy always answers in writing, in a short note under the notch. Move to the notch to read it in full.") }
+            } footer: { Text("Answers appear in writing under the notch. Point at it to read them in full.") }
 
             Section {
                 Text("Right-click selected text, or a file in Finder → Services → Send to Notchy.")
@@ -92,7 +92,7 @@ private struct AITab: View {
                     KeyRow(provider: provider, saved: savedKeys.contains(provider.id)) { await refreshKeys() }
                 }
             } header: { Text("Keys") } footer: {
-                Text("Keys are kept in the macOS Keychain, one for each provider, and are only sent to that provider. Notchy never reads them in the background.")
+                Text("Keys are kept in the macOS Keychain and sent only to their own provider.")
             }
         }
         .formStyle(.grouped)
@@ -168,7 +168,7 @@ private struct VoiceTab: View {
             }
 
             Section {
-                Text("“Look at the screen” (on Notchy's page) reads the text on the screen on your Mac first and sends only that text when there is enough of it. A picture goes to the provider chosen for images only when there is little text. It needs Screen Recording.")
+                Text("“Look at the screen” reads the text on your Mac and sends only that. When there is little text, it sends a picture to the provider you chose for images. It needs Screen Recording.")
                     .font(.callout).foregroundStyle(.secondary)
             } header: { Text("Screen") }
         }
@@ -187,11 +187,11 @@ private struct DayTab: View {
     var body: some View {
         Form {
             Section {
-                Text("Plan my day and your spoken questions about the day use only the calendars ticked in Settings → Calendar (not the ones shown in Calendar.app), plus the reminders the notch shows. Only titles and times are sent: never places, notes or people.")
+                Text("Notchy sees the calendars ticked in Settings → Calendar and the reminders in the notch. It sends their titles and times, never places, notes or people.")
                     .font(.callout).foregroundStyle(.secondary)
                 TextField("My city", text: $settings.homeCity, prompt: Text("For the weather when you do not say where"))
             } header: { Text("Your day") } footer: {
-                Text("Ask Notchy about the weather (“che tempo fa a Roma domani?”) and it looks it up on Open-Meteo, a free service with no account. Only the name of the place is sent.")
+                Text("The weather comes from Open-Meteo, which receives only the name of the place.")
             }
 
             VoiceCommandsSection()
@@ -226,7 +226,7 @@ private struct DayTab: View {
                     }
                 }
             } header: { Text("Email") } footer: {
-                Text("Works with the accounts in Mail (Gmail, iCloud, Microsoft). Mail only receives email while it is open, so Notchy can open it hidden for you. It looks every few minutes (not when Notchy is Silent) and only compares the sender with your list: no email is sent anywhere. macOS asks once to let Notcholino control Mail.")
+                Text("Notchy checks the accounts in Mail every few minutes, except when it is Silent, and compares only the sender with your list. No email is sent anywhere. Mail has to be open, so Notchy can open it hidden.")
             }
         }
         .formStyle(.grouped)
@@ -392,7 +392,7 @@ private struct VoiceCommandsSection: View {
                 }
             }
         } header: { Text("Add by voice") } footer: {
-            Text("Say it clearly, in any language: “aggiungi al calendario dentista martedì alle 15”, “ricordami di chiamare Marco domani alle 10”, “annotati: comprare il latte”, “remind me to call Anna on Friday”. Notchy puts it in Calendar, Reminders or Notes and shows what it added, with Undo. It only adds something when you ask for it outright; otherwise it just answers.")
+            Text("For example “remind me to call Anna on Friday” or “add dentist on Tuesday at 3”, in any language. Notchy adds it to Calendar, Reminders or Notes, with Undo.")
         }
         .task {
             // Names of the calendars and lists, if the access is already there (looking never asks)

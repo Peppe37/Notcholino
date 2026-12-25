@@ -125,8 +125,8 @@
   .es { cursor:ns-resize; touch-action:none; } .es .g-in { padding:18px 24px; display:flex; flex-direction:column; justify-content:space-between; } .es b { font-size:72px; line-height:1; font-weight:500; letter-spacing:-.03em; } .es small { font-size:16px; }
   .es .h { position:absolute; right:20px; font-size:13px; transform:translateY(-50%); } .es .top { display:flex; gap:8px; font-weight:600; font-size:16px; align-items:center; }
   .p-head { display:flex; align-items:center; gap:8px; height:48px; margin-bottom:10px; } .p-head b { font-size:26px; font-weight:600; letter-spacing:-.01em; margin-right:auto; min-width:0; }
-  .rounds { display:flex; justify-content:space-between; } .rounds .glass { width:136px; height:150px; } .rounds .rest { width:20px; border-radius:8px; }
-  .rounds .g-in { padding:14px; display:flex; flex-direction:column; } .rounds b { font-weight:600; margin-bottom:auto; } .rounds strong { font-size:32px; font-weight:500; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .rounds small { font-size:14px; }
+  .deck-t { height:208px; display:flex; gap:24px; background:var(--n-card,#171716); border-radius:16px; overflow:hidden; } .dial { width:400px; height:208px; flex:none; } .dial[data-drag] { cursor:grab; touch-action:none; } .dial[data-drag]:active { cursor:grabbing; }
+  .deck-t > div { padding:20px 20px 20px 0; display:flex; flex-direction:column; min-width:0; } .deck-t b { font-size:64px; line-height:1; font-weight:500; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .deck-t p { margin:8px 0 auto; font-size:16px; color:var(--n-soft); } .deck-t span { display:flex; gap:8px; }
   .clips { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; border-radius:14px; } .clips::-webkit-scrollbar { display:none; }
   .clip { flex:none; width:190px; height:150px; border:0; border-radius:14px; padding:14px; text-align:left; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; font-size:17px; font-weight:500; line-height:1.25; background:var(--n-ink); color:var(--ink); } .clip small { font-size:12px; }
   .clip.code { width:220px; background:var(--n-raised); color:var(--n-ink); } .clip.code span { font:12px/1.55 ui-monospace, Menlo, monospace; white-space:pre; } .clip.pic { width:150px; padding:0; overflow:hidden; } .clip.pic svg { width:100%; height:100%; }
@@ -191,7 +191,7 @@
     .player .art { width:72px; height:72px; left:16px; top:16px; } .player .g-in { padding:16px; } .player b { font-size:22px; margin-left:88px; } .player small { margin-left:88px; } .pc { left:50px; right:50px; gap:0; } .pc .dim { display:none; }
     .week span:not(.now) { display:none; } .cal-top b { font-size:20px; } .ribbon em { font-size:12px; }
     .es b { font-size:52px; } .es .h { display:none; } .p-head b { font-size:18px; line-height:1.15; } .n-btn { padding:0 11px; font-size:14px; }
-    .rounds { gap:6px; } .rounds .rest { display:none; } .rounds .glass { flex:1; width:auto; } .rounds .g-in { padding:10px; } .rounds strong { font-size:19px; } .rounds small { font-size:12px; }
+    .deck-t { gap:12px; } .dial { width:190px; margin-left:-24px; } .deck-t b { font-size:34px; } .deck-t p { font-size:14px; } .deck-t span { gap:6px; flex-wrap:wrap; }
     .two { grid-template-columns:110px 1fr; gap:14px; } .two.gen { grid-template-columns:120px 1fr; } .two h4 { font-size:18px; } .two p { font-size:14px; } .counts { grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } .counts b { font-size:20px; } .counts span { padding:4px 10px; } .gen .g-in b { font-size:32px; } .rows { font-size:14px; }
     .grid { grid-template-columns:1fr; gap:22px; } .cards { gap:10px; } .rev-top { grid-template-columns:1fr; } .lead { font-size:20px; }
   }
@@ -243,10 +243,11 @@
     <div class="grid">
       <div><h3 data-i18n="f1h">Dynamic Notch</h3><p data-i18n="f1p">A native overlay that blends with the hardware notch, with multi-monitor support.</p></div>
       <div><h3 data-i18n="f2h">Now Playing</h3><p data-i18n="f2p">Control Spotify and Music, and see anything macOS reports as playing: YouTube, Netflix, Prime Video in a browser, Amazon Music and more.</p></div>
-      <div><h3 data-i18n="f3h">Calendar &amp; Reminders</h3><p data-i18n="f3p">See upcoming events and the reminders due today, and jump to them in Calendar.</p></div>
+      <div><h3 data-i18n="f3h">Calendar &amp; Reminders</h3><p data-i18n="f3p">See upcoming events and the reminders due today, and scroll through the days, the weeks or the whole month.</p></div>
       <div><h3 data-i18n="f4h">System HUD</h3><p data-i18n="f4p">Volume and brightness feedback shown in the notch.</p></div>
       <div><h3 data-i18n="f5h">Your notch, your order</h3><p data-i18n="f5p">A light window where you drag your functions into the order you like.</p></div>
       <div><h3 data-i18n="f6h">Functions</h3><p data-i18n="f6p">Every button is a glass: it fills or drains with the time, the charge, the song. Add more from the built-in store.</p></div>
+      <div><h3 data-i18n="f13h">Themes</h3><p data-i18n="f13p">Change the colors of the notch and what its levels are made of. Dots and Platform turn a level into a board of small lights, Mono leaves the color out.</p></div>
       <div><h3 data-i18n="f8h">Shelf</h3><p data-i18n="f8p">Drag a screenshot, a recording or any file toward the notch: it keeps it for you, without saving it on the Desktop, until you drag it somewhere.</p></div>
       <div><h3 data-i18n="f9h">Popups &amp; Do Not Disturb</h3><p data-i18n="f9p">A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.</p></div>
       <div><h3 data-i18n="f11h">Notchy</h3><p data-i18n="f11p">A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.</p></div>
@@ -301,11 +302,11 @@
       <div><h3 data-i18n="plugSh">Scrolly</h3><p data-i18n="plugSp">A switch that reverses the vertical scroll of your mouse wheel and leaves the trackpad alone.</p></div>
       <div><h3 data-i18n="plugHh">Hotter</h3><p data-i18n="plugHp">Your Mac's temperature on the button itself. Click for average or highest, and a small graph.</p></div>
       <div><h3 data-i18n="plugBh">BatLife</h3><p data-i18n="plugBp">The battery fills the button, with health, cycles, power in use and time left.</p></div>
-      <div><h3 data-i18n="plugTh">Tomato</h3><p data-i18n="plugTp">A Pomodoro timer: you choose the work and break minutes, four rounds fill up one after the other, with a sound at each switch.</p></div>
+      <div><h3 data-i18n="plugTh">Tomato</h3><p data-i18n="plugTp">A Pomodoro timer: turn the dial to the minutes you want and press Start. Work and breaks alternate, with a sound at each switch.</p></div>
       <div><h3 data-i18n="plugDh">Dusty</h3><p data-i18n="plugDp">Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.</p></div>
       <div><h3 data-i18n="plugCh">CloseMe</h3><p data-i18n="plugCp">Experimental. Keep the Mac running with the lid closed, with the screen off.</p></div>
       <div><h3 data-i18n="plugEh">Espresso</h3><p data-i18n="plugEp">Keeps your Mac and its screen awake, indefinitely or for 10 minutes up to 12 hours, or until a time you pick. Try it in the preview above.</p></div>
-      <div><h3 data-i18n="plugClh">Clippy</h3><p data-i18n="plugClp">The last 20 things you copied, to copy again with a click. Kept in memory only, never on disk.</p></div>
+      <div><h3 data-i18n="plugClh">Clippy</h3><p data-i18n="plugClp">The last things you copied, each looking like what it is: text, links, colors, code, pictures, files. Kept in memory, never on disk.</p></div>
       <div><h3 data-i18n="plugWah">Watcher</h3><p data-i18n="plugWap">An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.</p></div>
       <div><h3 data-i18n="plugPih">Pinger</h3><p data-i18n="plugPip">How fast your connection answers, as a number and a graph, and whether a VPN is on.</p></div>
       <div><h3 data-i18n="plugPkh">Picker</h3><p data-i18n="plugPkp">Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.</p></div>
@@ -408,11 +409,11 @@
       featH: 'Features',
       f1h: 'Dynamic Notch', f1p: 'An overlay that blends with the hardware notch, with multi-monitor support.',
       f2h: 'Now Playing', f2p: 'Control Spotify and Music, and see anything macOS reports as playing: YouTube, Netflix, Prime Video in a browser, Amazon Music and more.',
-      f3h: 'Calendar & Reminders', f3p: 'See upcoming events and the reminders due today, and jump to them in Calendar.',
+      f3h: 'Calendar & Reminders', f3p: 'See upcoming events and the reminders due today, and scroll through the days, the weeks or the whole month.',
       f4h: 'System HUD', f4p: 'Volume and brightness feedback shown in the notch.',
       f5h: 'Your notch, your order', f5p: 'A light window where you drag your functions into the order you like.',
       f6h: 'Functions', f6p: 'Every button is a glass: it fills or drains with the time, the charge, the song. Add more from the built-in store.',
-      plugClh: 'Clippy', plugClp: 'The last 20 things you copied, to copy again with a click. Kept in memory only, never on disk.',
+      plugClh: 'Clippy', plugClp: 'The last things you copied, each looking like what it is: text, links, colors, code, pictures, files. Kept in memory, never on disk.',
       plugWah: 'Watcher', plugWap: 'An icon beside the notch while the microphone or the camera is in use, and a popup when it starts.',
       plugPih: 'Pinger', plugPip: 'How fast your connection answers, as a number and a graph, and whether a VPN is on.',
       plugPkh: 'Picker', plugPkp: 'Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.',
@@ -429,6 +430,7 @@
       f11h: 'Notchy', f11p: 'A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.',
       f12h: 'Updates in one click', f12p: 'When a new version is out, one button downloads it, checks it and restarts the app, keeping your permissions.',
       f9h: 'Popups & Do Not Disturb', f9p: 'A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.',
+      f13h: 'Themes', f13p: 'Change the colors of the notch and what its levels are made of. Dots and Platform turn a level into a board of small lights, Mono leaves the color out.',
       f10h: 'Join meetings', f10p: 'Calendar events with a Zoom, Meet or Teams link get a Join button.',
       f7h: 'Raycast', f7p: 'Raycast integration is in the works.',
       plugH: 'Plugins',
@@ -436,7 +438,7 @@
       plugSh: 'Scrolly', plugSp: 'A switch that reverses the vertical scroll of your mouse wheel and leaves the trackpad alone.',
       plugHh: 'Hotter', plugHp: "Your Mac's temperature on the button itself. Click for average or highest, and a small graph.",
       plugBh: 'BatLife', plugBp: 'The battery fills the button, with health, cycles, power in use and time left.',
-      plugTh: 'Tomato', plugTp: 'A Pomodoro timer: you choose the work and break minutes, four rounds fill up one after the other, with a sound at each switch.',
+      plugTh: 'Tomato', plugTp: 'A Pomodoro timer: turn the dial to the minutes you want and press Start. Work and breaks alternate, with a sound at each switch.',
       plugDh: 'Dusty', plugDp: 'Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.',
       plugCh: 'CloseMe', plugCp: 'Experimental. Keep the Mac running with the lid closed, with the screen off.',
       plugEh: 'Espresso',
@@ -503,11 +505,11 @@
       featH: 'Funzionalità',
       f1h: 'Notch dinamico', f1p: "Un overlay nativo che si fonde con il notch hardware, con supporto multi-monitor.",
       f2h: 'In riproduzione', f2p: 'Controlla Spotify e Music e vedi tutto ciò che macOS riporta in riproduzione: YouTube, Netflix, Prime Video nel browser, Amazon Music e altro.',
-      f3h: 'Calendario e Promemoria', f3p: 'Guarda i prossimi eventi e i promemoria di oggi, e aprili in Calendario.',
+      f3h: 'Calendario e Promemoria', f3p: 'Guarda i prossimi eventi e i promemoria di oggi, e scorri tra i giorni, le settimane o il mese intero.',
       f4h: 'HUD di sistema', f4p: 'Volume e luminosità mostrati nel notch.',
       f5h: 'Il tuo notch, il tuo ordine', f5p: 'Una finestra chiara dove trascini le funzioni nell’ordine che vuoi.',
       f6h: 'Funzioni', f6p: 'Ogni pulsante è un bicchiere: si riempie o si svuota con il tempo, la carica, la canzone. Ne aggiungi altri dallo store integrato.',
-      plugClh: 'Clippy', plugClp: 'Le ultime 20 cose che hai copiato, da ricopiare con un clic. Solo in memoria, mai su disco.',
+      plugClh: 'Clippy', plugClp: 'Le ultime cose che hai copiato, ognuna con il suo aspetto: testi, link, colori, codice, immagini, file. In memoria, mai su disco.',
       plugWah: 'Watcher', plugWap: 'Un\'icona accanto al notch mentre microfono o fotocamera sono in uso, e un popup quando partono.',
       plugPih: 'Pinger', plugPip: 'Quanto risponde veloce la connessione, come numero e grafico, e se una VPN è attiva.',
       plugPkh: 'Picker', plugPkp: 'Scegli un colore da qualsiasi punto dello schermo e copialo come HEX, RGB o HSL.',
@@ -524,6 +526,7 @@
       f11h: 'Notchy', f11p: 'Un piccolo cubo di vetro che vive nel notch. Tasto destro su un testo o un file, invialo a Notchy e ricevi un riassunto breve; chiedigli di pianificare la giornata. Usi la tua chiave AI (Anthropic, Gemini, OpenAI, Ollama). Ancora presto, spento di default.',
       f12h: 'Aggiornamenti con un clic', f12p: 'Quando esce una versione nuova, un pulsante la scarica, la controlla e riavvia l\'app, mantenendo i permessi.',
       f9h: 'Popup e Non disturbare', f9p: 'Un piccolo messaggio sotto il notch quando si collegano AirPods, caricatore o dischi, e una luna accanto al notch quando un Focus è attivo.',
+      f13h: 'Temi', f13p: 'Cambia i colori del notch e di che cosa sono fatti i livelli. Dots e Platform trasformano un livello in una tavola di piccole luci, Mono toglie il colore.',
       f10h: 'Entra nelle riunioni', f10p: 'Gli eventi del calendario con un link Zoom, Meet o Teams hanno un pulsante Entra.',
       f7h: 'Raycast', f7p: "L'integrazione con Raycast è in arrivo.",
       plugH: 'Plugin',
@@ -531,7 +534,7 @@
       plugSh: 'Scrolly', plugSp: 'Un interruttore che inverte lo scroll verticale della rotella del mouse e lascia stare il trackpad.',
       plugHh: 'Hotter', plugHp: 'La temperatura del tuo Mac sul pulsante stesso. Clicca per media o massima, e un piccolo grafico.',
       plugBh: 'BatLife', plugBp: 'La batteria riempie il pulsante, con salute, cicli, potenza in uso e tempo rimasto.',
-      plugTh: 'Tomato', plugTp: 'Un timer Pomodoro: scegli i minuti di lavoro e di pausa, quattro giri si riempiono uno dopo l\'altro, con un suono a ogni cambio.',
+      plugTh: 'Tomato', plugTp: 'Un timer Pomodoro: gira la manopola sui minuti che vuoi e premi Start. Lavoro e pause si alternano, con un suono a ogni cambio.',
       plugDh: 'Dusty', plugDp: 'Modalità pulizia: schermo nero e tastiera e trackpad bloccati da 5 a 60 secondi. ⌘⇧C la termina.',
       plugCh: 'CloseMe', plugCp: 'Sperimentale. Tiene il Mac in funzione a coperchio chiuso, con lo schermo spento.',
       plugEh: 'Espresso',
@@ -821,10 +824,10 @@
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) wake(); }).observe(notch);
 
   /* The functions */
-  var es = { end: Date.now() + 160 * 60000, total: 240 }, tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [] };
+  var es = { end: Date.now() + 160 * 60000, total: 240 }, tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [], min: 25 };
   var hot = 34, ping = 24, flash = {}, on = { scrolly: true, tidy: false, nudge: true };
   function esMin() { return es.end ? Math.max(0, Math.ceil((es.end - Date.now()) / 60000)) : 0; }
-  function tomLv() { return tom.on ? 1 - tom.left / (tom.work ? 1500 : 300) : 0; }
+  function tomLv() { return tom.on ? 1 - tom.left / (tom.work ? tom.min * 60 : 300) : 0; }
   var F = [
     { id: 'espresso', name: 'Espresso', icon: 'cup', page: 1, st: function () { return es.end ? hm(esMin()) : 'Off'; }, lv: function () { return es.end ? esMin() / es.total : 0; }, tap: function () { es = es.end ? { end: null } : { end: Date.now() + 240 * 60000, total: 240 }; } },
     { id: 'tomato', name: 'Tomato', icon: 'timer', page: 1, st: function () { return tom.on ? fmt(tom.left) : 'Start'; }, lv: tomLv, tap: function () { tomAct(tom.on ? 'stop' : 'start'); } },
@@ -843,11 +846,11 @@
   function blink(id) { flash[id] = true; setTimeout(function () { flash[id] = false; if (page === 'home') render(); }, 1600); }
   function tomNext() {
     if (tom.work) { tom.done.push(new Date()); tom.work = false; tom.left = 300; }
-    else { if (tom.round === 4) { tom.round = 1; tom.done = []; } else tom.round++; tom.work = true; tom.left = 1500; }
+    else { if (tom.round === 4) { tom.round = 1; tom.done = []; } else tom.round++; tom.work = true; tom.left = tom.min * 60; }
   }
   function tomAct(a) {
-    if (a === 'start') tom = { on: true, round: 1, work: true, left: 1500, paused: false, done: [] };
-    else if (a === 'stop') tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [] };
+    if (a === 'start') tom = { on: true, round: 1, work: true, left: tom.min * 60, paused: false, done: [], min: tom.min };
+    else if (a === 'stop') tom = { on: false, round: 1, work: true, left: tom.min * 60, paused: false, done: [], min: tom.min };
     else if (a === 'pause') tom.paused = !tom.paused; else if (a === 'skip') tomNext();
   }
 
@@ -896,14 +899,10 @@
         { cls: 'big es', lv: Math.min(m / 480, 1), move: m > 0, attr: 'data-drag="es" role="slider" tabindex="0" aria-label="How long to stay awake" aria-valuemin="0" aria-valuemax="480" aria-valuenow="' + m + '" aria-valuetext="' + (m ? hm(m) : 'Off') + '"' }) + '</div>';
     },
     tomato: function () {
-      var N = ['First', 'Second', 'Third', 'Fourth'], title = !tom.on ? 'Four rounds of 25 minutes' : tom.paused ? 'On pause' : tom.work ? N[tom.round - 1] + ' round, then a short break' : 'Break, ' + fmt(tom.left) + ' left';
-      var B = function (a, l, c) { return '<button type="button" class="n-btn ' + (c || '') + '" data-tom="' + a + '">' + l + '</button>'; }, g = '';
-      for (var n = 1; n <= 4; n++) {
-        var cur = tom.on && tom.work && n === tom.round, done = tom.done[n - 1];
-        g += glass('r' + n, '<b>' + n + '</b>' + (cur ? '<strong>' + fmt(tom.left) + '</strong><small>left</small>' : '<small>' + (done ? 'Done at ' + clock(done) : '25 min') + '</small>'), { lv: cur ? tomLv() : done ? 1 : 0, move: cur && !tom.paused });
-        if (n < 4) g += glass('b' + n, '', { cls: 'rest', c: '#8a8982', move: false, lv: !tom.on ? 0 : n < tom.round ? 1 : n === tom.round && !tom.work ? tomLv() : 0 });
-      }
-      return '<div class="p-head"><b>' + title + '</b>' + (tom.on ? (tom.paused ? B('stop', 'Stop') : B('skip', 'Skip')) + B('pause', tom.paused ? 'Resume' : 'Pause', 'ink') : B('start', 'Start', 'acc')) + '</div><div class="rounds">' + g + '</div>';
+      var N = ['First', 'Second', 'Third', 'Fourth'], line = !tom.on ? 'Work, then 5 min of break' : (tom.work ? N[tom.round - 1] + ' round of four' : 'Break') + (tom.paused ? ', paused' : '');
+      var B = function (a, l, c) { return '<button type="button" class="n-btn ' + (c || '') + '" data-tom="' + a + '">' + l + '</button>'; };
+      return '<div class="deck-t"><svg class="dial" preserveAspectRatio="xMidYMax meet" viewBox="0 0 400 208"' + (tom.on ? ' aria-hidden="true"' : ' data-drag="tom" role="slider" tabindex="0" aria-label="Minutes of work" aria-valuemin="1" aria-valuemax="60" aria-valuenow="' + tom.min + '"') + '>' + dial() + '</svg>' +
+        '<div><b data-tm>' + (tom.on ? fmt(tom.left) : tom.min + ' min') + '</b><p>' + line + '</p><span>' + (tom.on ? B('pause', tom.paused ? 'Resume' : 'Pause', 'ink') + B('skip', 'Skip') + B('stop', 'Stop') : B('start', 'Start', 'acc')) + '</span></div></div>';
     },
     clippy: function () {
       var S = function (i, s) { return '<small>' + (flash['c' + i] ? 'Copied' : s) + '</small>'; };
@@ -913,10 +912,24 @@
     },
     nudge: function () {
       var P = 'M56 208v-10c0-42 41-62 72-72v-18c-17-12-22-31-22-50 0-34 20-50 44-50s44 16 44 50c0 19-5 38-22 50v18c31 10 72 30 72 72v10z';
-      return '<div class="two"><svg class="bust" viewBox="0 0 300 208" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (on.nudge ? '<path class="me" d="' + P + '" style="transform:' + (flash.sit ? 'none' : 'translateY(24px) rotate(-4deg)') + '"/>' : '') + '<path d="' + P + '" fill="none" stroke="#b3b1aa" stroke-width="1.6" stroke-dasharray="5 5"/></svg><div><h4>' + (!on.nudge ? 'Nobody is watching' : flash.sit ? 'You are doing fine' : 'You are sinking a little') + '</h4><p>' + (on.nudge ? 'The dotted line is how you want to sit' : 'The picture never leaves your Mac') + '</p>' +
+      return '<div class="two"><svg class="bust" viewBox="0 0 300 208" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (on.nudge ? '<path class="me" d="' + P + '" style="transform:' + (flash.sit ? 'none' : 'translateY(24px) rotate(-4deg)') + '"/>' : '') + '<path d="' + P + '" fill="none" stroke="#b3b1aa" stroke-width="1.6" stroke-dasharray="5 5"/></svg><div><h4>' + (!on.nudge ? 'Nudge is off' : flash.sit ? 'You are doing fine' : 'You are sinking a little') + '</h4><p>' + (on.nudge ? 'The dotted line is how you want to sit' : 'Sit the way you want to sit, then start') + '</p>' +
         '<span style="display:flex;gap:8px"><button type="button" class="n-btn ' + (on.nudge ? '' : 'acc') + '" data-tap="nudge">' + (on.nudge ? 'Stop' : 'Start') + '</button>' + (on.nudge ? '<button type="button" class="n-btn" data-act="sit">Sit up</button>' : '') + '</span><div class="counts"><span><b>1</b>nails</span><span><b>2</b>face</span><span><b>0</b>hair</span><span><b>3</b>slouches</span></div></div></div>';
     }
   };
+  /* The kitchen timer: the minute under the mark is the one that counts */
+  function dial() {
+    var v = tom.on ? tom.left / 60 : tom.min, rest = tom.on && !tom.work, ink = rest ? '#1a1a18' : '#4a0e07', t = '';
+    for (var m = Math.max(0, Math.floor(v) - 17); m <= v + 18; m++) {
+      var r = ' transform="rotate(' + ((m - v) * 6).toFixed(2) + ')"';
+      t += '<path d="M0-150V' + (m % 5 ? -140 : -132) + '" stroke="' + ink + '" stroke-width="2.5"' + r + '/>' + (m % 5 ? '' : '<text y="-110" text-anchor="middle" font-size="20" font-weight="600" fill="' + ink + '"' + r + '>' + m + '</text>');
+    }
+    return '<g transform="translate(200 194)"><circle r="164" fill="' + (rest ? '#9a9890' : '#e2523a') + '"/>' + t + '<circle r="78" fill="' + (rest ? '#85837c' : '#cf4129') + '"/></g><path d="M192 8h16l-8 20z" fill="#f4f2ec"/>';
+  }
+  function setTom(m) {
+    tom.min = Math.max(1, Math.min(60, m)); tom.left = Math.round(tom.min) * 60;
+    var g = pageEl.querySelector('.dial'); if (!g) return;
+    g.innerHTML = dial(); g.setAttribute('aria-valuenow', Math.round(tom.min)); pageEl.querySelector('[data-tm]').textContent = Math.round(tom.min) + ' min';
+  }
   function generic(id) {
     var f = byId[id], R = { batlife: [['Health', '91 %'], ['Cycles', '214'], ['Using', '8.4 W'], ['Time left', '5h 12m'], ['Temperature', '31 °C']], hotter: [['Average', Math.round(hot) + ' °C'], ['Highest', Math.round(hot + 5) + ' °C'], ['Pressure', 'Normal']], pinger: [['To', '1.1.1.1'], ['Lost', '0 of 30'], ['VPN', 'Off']] }[id];
     return '<div class="two gen">' + glass('g-' + id, svg(f.icon) + '<span><b>' + f.st() + '</b><small>' + f.name + '</small></span>', { cls: 'big', lv: f.lv ? f.lv() : 0, move: false }) + '<dl class="rows">' + R.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div>';
@@ -975,9 +988,10 @@
   });
 
   /* Dragging the surface: along the song, or up and down for Espresso */
-  var drag = null;
+  var drag = null, turn = null;
   function dragTo(e) {
     var r = drag.getBoundingClientRect();
+    if (drag.dataset.drag === 'tom') { var an = Math.atan2(e.clientX - r.left - r.width / 2, Math.max(r.top + r.height * 0.93 - e.clientY, 1)) * 180 / Math.PI; if (turn !== null) setTom(tom.min - (an - turn) / 6); turn = an; return; }
     if (drag.dataset.drag === 'song') { var tr = TRACKS[idx]; pos = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * tr.d; drag.dataset.lv = pos / tr.d; drag.querySelectorAll('[data-pos]').forEach(function (s) { s.textContent = fmt(pos); }); }
     else setEs(Math.round(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)) * 48) * 10);
     if (still) draw(0);
@@ -990,11 +1004,12 @@
   }
   pageEl.addEventListener('pointerdown', function (e) { var g = e.target.closest('[data-drag]'); if (!g || e.button) return; drag = g; g.setPointerCapture(e.pointerId); dragTo(e); });
   pageEl.addEventListener('pointermove', function (e) { if (drag) dragTo(e); });
-  ['pointerup', 'pointercancel'].forEach(function (n) { pageEl.addEventListener(n, function () { if (drag) { drag = null; } }); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { pageEl.addEventListener(n, function () { if (drag) { drag = null; if (turn !== null) { turn = null; setTom(Math.round(tom.min)); } } }); });
   pageEl.addEventListener('keydown', function (e) {
     var k = { ArrowUp: 30, ArrowRight: 30, ArrowDown: -30, ArrowLeft: -30 }[e.key]; if (!k || !e.target.matches('[data-drag]')) return;
     e.preventDefault();
     if (e.target.matches('.player')) { pos = Math.max(0, Math.min(TRACKS[idx].d - 1, pos + k / 3)); return refresh(); }
+    if (e.target.matches('.dial')) return setTom(tom.min + k / 30);
     setEs(Math.round(esMin() / 10) * 10 + k); if (still) draw(0);
   });
 

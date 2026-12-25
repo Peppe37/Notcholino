@@ -1,5 +1,9 @@
 # Snap
 
+## [0.2.3-alpha] - 2026-12-25
+
+- Shorter texts in Settings.
+
 ## [0.2.2-alpha] - 2026-10-20
 
 - A small **Shake it!** under the notch when you pick up a window (it can be turned off in the settings), so it is clear what opens it.

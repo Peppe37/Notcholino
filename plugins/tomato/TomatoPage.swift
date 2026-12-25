@@ -1,77 +1,185 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// Four rounds of work, four glasses. The thin ones between them are the breaks.
+/// A kitchen timer. Turn its dial to choose the minutes; while it runs the dial comes back to zero by itself.
 struct TomatoPage: View {
     let plugin: TomatoPlugin
     @State private var refresh = 0
+    /// Which of the two lengths the dial sets
+    @State private var choosesBreak = false
+    /// The minutes under the pointer while the dial turns, with the part of a minute that is not one yet
+    @State private var turning: Double?
+    @State private var lastAngle: Double?
+    @State private var wheel: Double = 0
 
     private static let names = ["First", "Second", "Third", "Fourth"]
+    private static let dialSize = CGSize(width: 400, height: 208)
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let _ = refresh
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(title).font(Level.font(26, .semibold)).kerning(-0.3).foregroundStyle(Level.ink).lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 16)
-                    if !plugin.isActive {
-                        button("Start", "start", .accent)
-                    } else {
-                        if plugin.isPaused { button("Stop", "stop") } else { button("Skip", "skip") }
-                        button(plugin.isPaused ? "Resume" : "Pause", "pause", .ink)
-                    }
-                }
-                .frame(height: 48)
-                HStack(spacing: 0) {
-                    ForEach(1...TomatoPlugin.rounds, id: \.self) { n in
-                        glass(n)
-                        if n < TomatoPlugin.rounds {
-                            Spacer(minLength: 0)
-                            Glass(level: rest(after: n), moving: false, radius: 8, color: Color(red: 0.541, green: 0.537, blue: 0.51)) {
-                                Color.clear.frame(width: 20, height: 150)
-                            }
-                            .accessibilityHidden(true)
-                            Spacer(minLength: 0)
+            HStack(spacing: 24) {
+                dial
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(reading).font(Level.font(64)).kerning(-1.3).foregroundStyle(Level.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(line).font(Level.font(16)).foregroundStyle(Level.secondary).lineLimit(2)
+                    Spacer(minLength: 8)
+                    HStack(spacing: 8) {
+                        if plugin.isActive {
+                            button(plugin.isPaused ? "Resume" : "Pause", "pause", .ink)
+                            button("Skip", "skip")
+                            button("Stop", "stop")
+                        } else {
+                            button("Start", "start", .accent)
+                            choice("Work", rest: false)
+                            choice("Break", rest: true)
                         }
                     }
                 }
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Level.card)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
-    private var title: String {
-        guard plugin.isActive else { return "Four rounds of \(plugin.minutesOfWork) minutes" }
-        if plugin.isPaused { return plugin.isWorking ? "\(Self.names[plugin.round - 1]) round, on pause" : "Break, on pause" }
-        if plugin.isWorking { return "\(Self.names[plugin.round - 1]) round, then a short break" }
-        let left = TomatoPlugin.clock(plugin.left)
-        return plugin.round == TomatoPlugin.rounds ? "All four done, \(left) of break" : "Break, \(left) left"
+    // MARK: Words
+
+    private var resting: Bool { plugin.isActive ? !plugin.isWorking : choosesBreak }
+    private var chosen: Int { choosesBreak ? plugin.minutesOfBreak : plugin.minutesOfWork }
+    private var reading: String {
+        plugin.isActive ? TomatoPlugin.clock(plugin.left) : "\(turning.map { Int($0.rounded()) } ?? chosen) min"
+    }
+    private var line: String {
+        guard plugin.isActive else { return choosesBreak ? "Break, after \(plugin.minutesOfWork) min of work" : "Work, then \(plugin.minutesOfBreak) min of break" }
+        let name = plugin.isWorking ? "\(Self.names[plugin.round - 1]) round of four" : (plugin.round == TomatoPlugin.rounds ? "Break, all four done" : "Break")
+        return plugin.isPaused ? "\(name), paused" : name
     }
 
     private func button(_ title: String, _ id: String, _ kind: LevelButtonStyle.Kind = .plain) -> some View {
         Button(title) { plugin.performMenuAction(id); refresh += 1 }.buttonStyle(LevelButtonStyle(kind))
     }
 
-    private func rest(after n: Int) -> Double {
-        guard plugin.isActive else { return 0 }
-        if n < plugin.round { return 1 }
-        return n == plugin.round && !plugin.isWorking ? plugin.controlCenterLevel : 0
+    private func choice(_ title: String, rest: Bool) -> some View {
+        Button(title) { choosesBreak = rest; turning = nil }
+            .buttonStyle(LevelButtonStyle(choosesBreak == rest ? .ink : .plain))
+            .accessibilityHint("The dial sets this")
+            .accessibilityAddTraits(choosesBreak == rest ? .isSelected : [])
     }
 
-    private func glass(_ n: Int) -> some View {
-        let now = plugin.isActive && plugin.isWorking && n == plugin.round
-        let done = plugin.doneAt.indices.contains(n - 1) ? plugin.doneAt[n - 1] : nil
-        return Glass(level: now ? plugin.controlCenterLevel : (done != nil ? 1 : 0), moving: now && !plugin.isPaused, length: 90) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(n)").font(Level.font(16, .semibold))
-                Spacer(minLength: 0)
-                if now { Text(TomatoPlugin.clock(plugin.left)).font(Level.font(32)).kerning(-0.6).lineLimit(1).minimumScaleFactor(0.7) }
-                Text(now ? "left" : (done.map { "Done at \($0.formatted(date: .omitted, time: .shortened))" } ?? "\(plugin.minutesOfWork) min"))
-                    .font(Level.font(14)).lineLimit(1).minimumScaleFactor(0.8)
+    // MARK: The dial
+
+    private var dial: some View {
+        let value = plugin.isActive ? plugin.left / 60 : (turning ?? Double(chosen))
+        return ZStack {
+            TomatoDial(minutes: value, resting: resting)
+            Canvas { context, size in
+                var mark = Path()
+                mark.move(to: CGPoint(x: size.width / 2 - 8, y: 8))
+                mark.addLine(to: CGPoint(x: size.width / 2 + 8, y: 8))
+                mark.addLine(to: CGPoint(x: size.width / 2, y: 28))
+                mark.closeSubpath()
+                context.fill(mark, with: .color(Level.ink))
             }
-            .padding(14)
-            .frame(width: 136, height: 150, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        .frame(width: Self.dialSize.width, height: Self.dialSize.height)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 1).onChanged { drag($0) }.onEnded { _ in letGo() }, including: plugin.isActive ? .none : .all)
+        .background(DialWheel { turned($0) })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(resting ? "Minutes of break" : "Minutes of work")
+        .accessibilityValue(reading)
+        .accessibilityAdjustableAction { way in if !plugin.isActive { set(Double(chosen + (way == .increment ? 1 : -1))); letGo() } }
+    }
+
+    private func drag(_ value: DragGesture.Value) {
+        func angle(_ p: CGPoint) -> Double { atan2(p.x - TomatoDial.center.x, max(TomatoDial.center.y - p.y, 1)) * 180 / .pi }
+        let now = angle(value.location), before = lastAngle ?? angle(value.startLocation)
+        lastAngle = now
+        set((turning ?? Double(chosen)) - (now - before) / TomatoDial.degrees)
+    }
+
+    /// The wheel of the mouse, or two fingers up and down
+    private func turned(_ minutes: Double) {
+        guard !plugin.isActive else { return }
+        wheel += minutes
+        let whole = wheel.rounded(.towardZero)
+        guard whole != 0 else { return }
+        wheel -= whole
+        set(Double(chosen) + whole)
+        turning = nil
+    }
+
+    private func set(_ minutes: Double) {
+        let range = choosesBreak ? TomatoPlugin.breakRange : TomatoPlugin.workRange
+        let kept = min(max(minutes, Double(range.lowerBound)), Double(range.upperBound))
+        let whole = Int(kept.rounded())
+        turning = kept
+        if whole != chosen {
+            plugin.performMenuAction("\(choosesBreak ? "break" : "work")=\(whole)")
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            refresh += 1
+        }
+    }
+
+    private func letGo() { turning = nil; lastAngle = nil }
+}
+
+/// The disc with its minutes: the one under the mark is the one that counts
+private struct TomatoDial: View {
+    let minutes: Double
+    let resting: Bool
+
+    static let center = CGPoint(x: 200, y: 194)
+    static let degrees = 6.0
+
+    var body: some View {
+        Canvas { context, _ in
+            let c = Self.center
+            func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) }
+            let face = resting ? Color(red: 0.604, green: 0.596, blue: 0.565) : Color(red: 0.886, green: 0.322, blue: 0.227)
+            let hub = resting ? Color(red: 0.52, green: 0.514, blue: 0.486) : Color(red: 0.812, green: 0.255, blue: 0.161)
+            let ink = resting ? Color(white: 0.1) : Color(red: 0.29, green: 0.055, blue: 0.027)
+            context.fill(disc(164), with: .color(face))
+            for m in max(0, Int(minutes) - 17)...(Int(minutes) + 18) where m <= 180 {
+                var turned = context
+                turned.translateBy(x: c.x, y: c.y)
+                turned.rotate(by: .degrees((Double(m) - minutes) * Self.degrees))
+                var tick = Path()
+                tick.move(to: CGPoint(x: 0, y: -150)); tick.addLine(to: CGPoint(x: 0, y: m % 5 == 0 ? -132 : -140))
+                turned.stroke(tick, with: .color(ink.opacity(m % 5 == 0 ? 1 : 0.7)), lineWidth: 2.5)
+                if m % 5 == 0 { turned.draw(Text("\(m)").font(Level.font(20, .semibold)).foregroundColor(ink), at: CGPoint(x: 0, y: -117)) }
+            }
+            context.fill(disc(78), with: .color(hub))
+        }
+    }
+}
+
+/// Scrolling over the dial turns it. The notch gives a hosted view no scroll events of its own, so they are read on their way in.
+private struct DialWheel: NSViewRepresentable {
+    let turn: (Double) -> Void
+
+    func makeNSView(context: Context) -> Reader { Reader() }
+    func updateNSView(_ view: Reader, context: Context) { view.turn = turn }
+
+    final class Reader: NSView {
+        var turn: ((Double) -> Void)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, event.window === self.window, self.bounds.contains(self.convert(event.locationInWindow, from: nil)),
+                      abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return event }
+                // The coasting after the fingers left would run past the minute you wanted
+                if event.momentumPhase.isEmpty { self.turn?(event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 10 : (event.scrollingDeltaY > 0 ? 1 : -1)) }
+                return nil
+            }
+        }
+        deinit { if let monitor { NSEvent.removeMonitor(monitor) } }
     }
 }

@@ -31,7 +31,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: CloseMePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Close the lid and keep the Mac running. The screen goes dark so it doesn't overheat." }
+    var pluginDescription: String { "Keeps your Mac running with the lid closed, for as long as you choose." }
 
     // MARK: State
 
@@ -102,6 +102,19 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         }
     }
 
+    /// The options are read while the notch is being drawn: asking macOS there would hold it up, so it is asked aside and remembered
+    private var sleepIsOff = false
+    private var lastCheck = Date.distantPast
+
+    private func checkSleep() {
+        guard Date().timeIntervalSince(lastCheck) > 3 else { return }
+        lastCheck = Date()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let off = Self.sleepIsDisabled()
+            DispatchQueue.main.async { [weak self] in self?.sleepIsOff = off }
+        }
+    }
+
     // MARK: Control Center
 
     var isActive: Bool { active }
@@ -117,15 +130,27 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         return left >= 3600 ? "\(left / 3600)h \((left % 3600) / 60)m left" : "\(max(left / 60, 1))m left"
     }
 
+    /// The glass drains, and so does the line under the closed notch
+    var controlCenterLevel: Double {
+        guard active, let end = endDate, let d = Self.durations.first(where: { $0.id == selected }) else { return 0 }
+        return min(max(end.timeIntervalSinceNow / d.seconds, 0), 1)
+    }
+    var notchExtensionText: String {
+        guard active, let end = endDate else { return "" }
+        let left = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
+        return left >= 3600 ? "\(left / 3600)h \((left % 3600) / 60)m" : "\(max(left / 60, 1))m"
+    }
+
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
-        if !active && !waitingForPassword && Self.sleepIsDisabled() {
-            items.append(["header": "Sleep is switched off on this Mac (SleepDisabled). If CloseMe is off, this is a leftover."])
-            items.append(["id": "restore", "title": "Restore sleep (needs your password)", "wide": true])
+        checkSleep()
+        if !active && !waitingForPassword && sleepIsOff {
+            items.append(["header": "Sleep is still off on this Mac"])
+            items.append(["id": "restore", "title": "Restore sleep", "wide": true])
         }
         items.append(["header": active
-            ? "Your Mac keeps running with the lid closed. Never put it in a bag like this."
-            : "Keep running with the lid closed for. While on, it changes a macOS setting that is restored when you stop it or quit Notcholino."])
+            ? "Running with the lid closed. Turn it off before you put the Mac in a bag."
+            : "Keep running with the lid closed for"])
         for d in Self.durations {
             items.append(["id": d.id, "title": d.title, "checked": selected == d.id])
         }

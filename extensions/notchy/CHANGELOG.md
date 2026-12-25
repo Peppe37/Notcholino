@@ -1,5 +1,9 @@
 # Notchy
 
+## [0.3.2-alpha] - 2026-12-25
+
+- Shorter texts in Settings.
+
 ## [0.3.1-alpha] - 2026-11-18
 
 - Notchy handles only its own voice shortcut, so plugin shortcuts can work alongside it.

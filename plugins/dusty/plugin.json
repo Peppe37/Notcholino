@@ -2,20 +2,19 @@
   "id": "dusty",
   "target": "Dusty",
   "name": "Dusty",
-  "description": "Clean mode: black screen and a locked keyboard and trackpad for 5 to 60 seconds. ⌘⇧C ends it.",
+  "description": "Locks the keyboard and trackpad and blacks out the screen while you clean them.",
   "author": "Giuseppe",
   "icon": "sparkles",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.9.0",
-  "details": "A clean mode for wiping the keyboard and the trackpad without pressing anything by mistake. Pick 5 to 60 seconds: the screen goes black and the keyboard, trackpad and mouse stop answering. ⌘⇧C ends it at once.",
+  "details": "Choose from 5 to 60 seconds. The screen goes black, so dust and smudges show, and the keyboard, trackpad and mouse stop responding until the time is up. Press ⌘⇧C to finish early.",
   "features": [
-    "5 to 60 seconds of black screen",
-    "Keyboard, trackpad and mouse locked",
-    "⌘⇧C always ends it",
-    "Refuses to start if it can't lock the keyboard"
+    "5 to 60 seconds",
+    "Countdown on the black screen",
+    "Won't start unless it can lock the keyboard"
   ],
-  "permissions": "Needs the Accessibility permission, to be able to ignore the keyboard and the pointer.",
+  "permissions": "Accessibility, to block the keyboard and the pointer.",
   "category": "Utilities",
   "tags": [
     "clean",

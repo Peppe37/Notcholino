@@ -228,6 +228,20 @@ final class CalendarManager: ObservableObject {
         }
     }
 
+    /// The days with something in them, from the start of a day on
+    func busyDays(from start: Date, days: Int) -> Set<Date> {
+        let cal = Calendar.current
+        let calendars = store.calendars(for: .event).filter { selectedCalendarIDs.contains($0.calendarIdentifier) }
+        guard hasAccess, !calendars.isEmpty, let end = cal.date(byAdding: .day, value: days, to: start) else { return [] }
+        var busy: Set<Date> = []
+        for event in store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: calendars)) {
+            var day = cal.startOfDay(for: max(event.startDate, start))
+            // What ends at midnight is not on the next day
+            repeat { busy.insert(day); day = cal.date(byAdding: .day, value: 1, to: day) ?? end } while day < min(event.endDate, end)
+        }
+        return busy
+    }
+
     func formatTime(_ date: Date) -> String {
         let f = DateFormatter()
         f.timeStyle = .short

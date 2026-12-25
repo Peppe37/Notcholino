@@ -39,7 +39,7 @@ struct ClippyPage: View {
                 }
                 .frame(height: 48)
                 if shown.isEmpty {
-                    Text(all.isEmpty ? "What you copy from now on shows up here. It is kept in memory only." : "Nothing like that")
+                    Text(all.isEmpty ? "What you copy will show up here" : "Nothing like that")
                         .font(Level.font(16)).foregroundStyle(Level.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Level.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -119,6 +119,14 @@ private struct ClipCard: View {
                 card(width: 120, back: Color(red: r, green: g, blue: b), ink: ClipKind.needsDarkText(r, g, b) ? Level.onInk : Level.ink) {
                     Text(short).font(Level.font(17, .semibold)).minimumScaleFactor(0.6).lineLimit(2)
                 }
+            case .link(let site, let rest):
+                card(width: 190, back: Level.accent, ink: Level.onAccent) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Image(systemName: "link").font(.system(size: 14, weight: .semibold)).frame(height: 18)
+                        Text(site).font(Level.font(17, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        if !rest.isEmpty { Text(rest).font(Level.font(12)).lineLimit(2).truncationMode(.middle) }
+                    }
+                }
             case .code:
                 card(width: 220, back: Level.raised, ink: Level.ink, quiet: Level.secondary) {
                     Text(short).font(.system(size: 12, design: .monospaced)).lineSpacing(3).lineLimit(5)
@@ -131,10 +139,9 @@ private struct ClipCard: View {
         case .image(let image, let label):
             ZStack(alignment: .bottomLeading) {
                 Image(nsImage: image).resizable().scaledToFill().frame(width: imageWidth(image), height: 150)
-                if copied {
-                    Text("Copied").font(Level.font(12, .semibold)).foregroundStyle(Level.onInk)
-                        .padding(.horizontal, 8).frame(height: 24).background(Level.ink, in: RoundedRectangle(cornerRadius: 8)).padding(8)
-                }
+                Text(caption).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.onInk : .white).lineLimit(1).truncationMode(.middle)
+                    .padding(.horizontal, 8).frame(height: 24)
+                    .background(copied ? Level.ink : .black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(8)
             }
             .frame(width: imageWidth(image), height: 150)
             .background(Level.raised)
@@ -143,9 +150,14 @@ private struct ClipCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(label), \(caption)")
         case .files(let urls):
-            card(width: 150, back: Level.raised, ink: Level.ink, quiet: Level.secondary) {
+            card(width: 150, back: Level.card, ink: Level.ink, quiet: Level.secondary) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: urls[0].path)).resizable().frame(width: 48, height: 48)
+                    // Several files are a small pile
+                    HStack(spacing: -20) {
+                        ForEach(Array(urls.prefix(2).enumerated()), id: \.offset) { i, url in
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 48, height: 48).zIndex(Double(-i))
+                        }
+                    }
                     Text(clip.entry.title).font(Level.font(14, .semibold)).lineLimit(2).truncationMode(.middle)
                 }
             }

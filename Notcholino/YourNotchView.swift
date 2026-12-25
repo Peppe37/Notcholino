@@ -9,6 +9,7 @@ final class SettingsRouter: ObservableObject {
     enum Page: String, CaseIterable, Identifiable {
         case notch = "Your notch"
         case add = "Add functions"
+        case themes = "Themes"
         case levels = "Volume and brightness"
         case alerts = "Devices and Focus"
         case displays = "Displays and hiding"
@@ -19,6 +20,7 @@ final class SettingsRouter: ObservableObject {
             switch self {
             case .notch:    return "square.grid.2x2"
             case .add:      return "plus.app"
+            case .themes:   return "paintpalette"
             case .levels:   return "speaker.wave.2"
             case .alerts:   return "airpodspro"
             case .displays: return "display"
@@ -84,7 +86,7 @@ struct YourNotchView: View {
     private var installed: [NotchFunction] {
         Self.own.filter(isOn)
             + plugins.loadedPlugins.map { p in
-                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: p.pluginDescription, kind: .plugin(p.pluginIdentifier))
+                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: store.description(of: p), kind: .plugin(p.pluginIdentifier))
             }
             + extensions.loaded.filter { extensions.storeIDs.contains($0.extensionIdentifier) || extensions.developerMode }.map { x in
                 NotchFunction(id: "x:" + x.extensionIdentifier, name: x.extensionName, icon: ExtensionManager.symbol(of: x), note: extensions.isEnabled(x.extensionIdentifier) ? x.extensionDescription : "Switched off", kind: .page(x.extensionIdentifier))

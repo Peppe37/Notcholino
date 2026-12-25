@@ -10,7 +10,7 @@ final class VikunjaExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Vikunja" }
     var extensionVersion: String { Bundle(for: VikunjaExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "See your Vikunja Kanban boards and move or add tasks from the notch." }
+    var extensionDescription: String { "Your Vikunja Kanban boards in the notch." }
     var extensionSymbol: String { "rectangle.split.3x1" }
 
     func makePageView() -> NSView {

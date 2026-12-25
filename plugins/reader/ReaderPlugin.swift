@@ -20,7 +20,7 @@ final class ReaderPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: ReaderPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Copy the text out of any part of your screen: drag over it and it is in your clipboard." }
+    var pluginDescription: String { "Copies text from anything on your screen, even when you can't select it." }
 
     // MARK: State
 

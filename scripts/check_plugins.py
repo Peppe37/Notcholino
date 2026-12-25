@@ -93,6 +93,43 @@ for it in store_items.items():
             if f.endswith((".dylib", ".a", ".so", ".o")) or (os.access(os.path.join(dirpath, f), os.X_OK) and not f.endswith((".swift", ".md", ".json", ".png", ".jpg", ".jpeg", ".webp"))):
                 fail(label, f"{os.path.relpath(os.path.join(dirpath, f), folder)}: binaries and executable files are not allowed")
 
+# Themes: only colors and sizes, and always readable
+def luminance(color):
+    channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    a, b = sorted((luminance(a), luminance(b)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+THEME_KEYS = {"id", "name", "description", "author", "version", "minAppVersion", "surface", "wave", "dotSize", "dotGap", "colors"}
+THEME_COLORS = {"accent", "onAccent", "ink", "secondary", "card", "raised", "calm"}
+themes_dir = os.path.join(ROOT, "themes")
+themes = [d for d in sorted(os.listdir(themes_dir)) if os.path.isdir(os.path.join(themes_dir, d))] if os.path.isdir(themes_dir) else []
+for name in themes:
+    label = f"themes/{name}"
+    if os.listdir(os.path.join(themes_dir, name)) != ["theme.json"]: fail(label, "holds one file, theme.json")
+    try:
+        t = json.load(open(os.path.join(themes_dir, name, "theme.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        fail(label, "theme.json is missing or not valid JSON"); continue
+    if t.get("id") != name or name == "liquid" or not re.fullmatch(r"[a-z][a-z0-9]{1,23}", name): fail(label, "id: the folder name, 2 to 24 lowercase letters and digits, and not \"liquid\"")
+    for key in ("name", "description", "author", "version", "minAppVersion"):
+        if not t.get(key): fail(label, f"theme.json needs \"{key}\"")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", str(t.get("version", ""))): fail(label, "version must look like 1.0.0")
+    if len(t.get("description", "")) > 90: fail(label, "description: one line, under 90 characters")
+    if t.get("surface") not in ("liquid", "dots"): fail(label, "surface: \"liquid\" or \"dots\"")
+    if set(t) - THEME_KEYS: fail(label, f"unknown keys {sorted(set(t) - THEME_KEYS)}")
+    c = t.get("colors") or {}
+    if set(c) != THEME_COLORS or any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(v)) for v in c.values()):
+        fail(label, f"colors: exactly {sorted(THEME_COLORS)}, each like #FF8A2A"); continue
+    for front, back, least in (("ink", "card", 7), ("ink", "raised", 7), ("secondary", "card", 4.5), ("onAccent", "accent", 4.5), ("accent", "card", 3), ("ink", "calm", 3)):
+        got = contrast(c[front], c[back])
+        if got < least: fail(label, f"{front} on {back} has a contrast of {got:.1f}, it needs {least}")
+
 # The generated targets of the community items must be the ones in the repository
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_community_targets
@@ -102,4 +139,4 @@ if gen_community_targets.render() != targets:
 print()
 if errors:
     print(f"{len(errors)} problem(s)"); sys.exit(1)
-print(f"{count} plugins and extensions checked: all good")
+print(f"{count} plugins and extensions, {len(themes)} theme(s) checked: all good")

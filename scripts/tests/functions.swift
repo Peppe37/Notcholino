@@ -48,6 +48,10 @@ final class Button: Fake { func controlCenterButtonTapped() { on.toggle() } }
         check(level(-1, "82%", false) == 0.82, "then the percentage it shows")
         check(level(-1, "", true) == 1 && level(nil, "", false) == 0, "otherwise full while it is on")
         check(level(-1, "42°", true) == 0, "a reading that is no percentage has no level")
+        let lengths = PluginPreferences.lengths
+        check(lengths(["15 s", "30 s", "60 s"]) == [0.25, 0.5, 1], "lengths of time fill in proportion")
+        check(lengths(["30 min", "1 hour", "2 hours"]) == [0.25, 0.5, 1], "whatever their unit")
+        check(lengths(["Average", "Highest", "Graph"]) == nil && lengths(["5 s", "10 s"]) == nil, "anything else stays a button")
         exit(failed == 0 ? 0 : 1)
     }
 }

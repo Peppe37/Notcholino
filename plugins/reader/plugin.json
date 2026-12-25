@@ -2,20 +2,18 @@
   "id": "reader",
   "target": "Reader",
   "name": "Reader",
-  "description": "Copy the text out of any part of your screen: drag over it and it is in your clipboard.",
+  "description": "Copies text from anything on your screen, even when you can't select it.",
   "author": "Giuseppe",
   "icon": "text.viewfinder",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
-  "details": "Copy the text out of anything you can see: an image, a video, a PDF, a window that doesn't let you select. Click the button, drag over the text and it is in your clipboard, read on your Mac with the built-in text recognition. The picture is deleted at once and nothing leaves your Mac.",
+  "details": "Click Reader and drag over the text: in an image, a paused video, a scanned PDF. The words are copied, ready to paste. macOS recognizes them on your Mac, and the picture is deleted straight away.",
   "features": [
-    "Copy text from any part of the screen",
-    "On-device text recognition",
-    "Nothing is sent anywhere",
-    "A popup says how many words it found"
+    "Images, video, PDFs and any window",
+    "Tells you how many words it copied"
   ],
-  "permissions": "macOS asks for Screen Recording the first time.",
+  "permissions": "Screen Recording, asked the first time.",
   "category": "Productivity",
   "tags": [
     "ocr",
