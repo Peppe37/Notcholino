@@ -28,6 +28,14 @@ public struct LevelTheme: Codable, Equatable, Identifiable {
     public static let liquid = LevelTheme(id: "liquid", name: "Liquid", description: "Glasses that fill, with a surface that moves.", author: "Notcholino",
                                           version: "1.0.0", surface: .liquid, colors: Colors())
 
+    /// Whether a file someone wrote has what a theme needs
+    public var isSound: Bool {
+        let c = colors
+        func fits(_ text: String, _ pattern: String) -> Bool { text.range(of: "\\A" + pattern + "\\z", options: .regularExpression) != nil }
+        return id != Self.liquid.id && fits(id, "[a-z][a-z0-9]{1,23}") && !name.isEmpty
+            && [c.accent, c.onAccent, c.ink, c.secondary, c.card, c.raised, c.calm].allSatisfy { fits($0, "#[0-9A-Fa-f]{6}") }
+    }
+
     var ripple: CGFloat { CGFloat(min(max(wave ?? 1, 0), 2)) }
     var dot: CGFloat { CGFloat(min(max(dotSize ?? 4, 2), 12)) }
     var gap: CGFloat { CGFloat(min(max(dotGap ?? 4, 1), 12)) }

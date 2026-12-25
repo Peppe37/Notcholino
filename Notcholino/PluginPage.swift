@@ -15,8 +15,6 @@ struct PluginOptionsView: View {
     /// What the plugin offers. It is asked for between one drawing and the next, never during one: a plugin that runs a command to answer
     /// would let the page be drawn again inside itself, and that ends the app.
     @State private var menu: [[String: Any]]?
-    /// A plugin that only draws a panel has its preferences beside it: what you may want to change while you look at it
-    @State private var besidePanel = false
 
     var body: some View {
         // Re-read plugin state every second (countdowns, active state)
@@ -27,14 +25,6 @@ struct PluginOptionsView: View {
         .frame(height: NotchStyle.pageHeight, alignment: .topLeading)
         .pageMargins()
         .task(id: "\(selectedID ?? "") \(refresh)") {
-            if let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }),
-               plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)), plugin.menuItems().isEmpty {
-                let preferences = PluginPreferences.settings(for: plugin)
-                besidePanel = !preferences.isEmpty
-                menu = preferences
-                return
-            }
-            besidePanel = false
             while !Task.isCancelled {
                 guard let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) else { return }
                 if !plugin.responds(to: #selector(NotcholinoPlugin.makePageView)) { menu = plugin.menuItems() }
@@ -56,11 +46,13 @@ struct PluginOptionsView: View {
         } else {
             HStack(alignment: .top, spacing: 24) {
                 if plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)) {
-                    let alone = menu?.isEmpty == true
-                    PluginOwnView(closing: closing) { plugin.makePanelView?() ?? NSView() }
-                        .id(besidePanel ? refresh : 0)   // a changed preference shows at once
-                        .frame(width: alone ? nil : 352, height: min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200))
-                    if !alone { options(plugin, columns: besidePanel ? 2 : 3) }
+                    // A plugin that only draws a panel, like Mirror, has the page to itself: its preferences are in Settings
+                    if let menu {
+                        PluginOwnView(closing: closing) { plugin.makePanelView?() ?? NSView() }
+                            .frame(width: menu.isEmpty ? nil : 352,
+                                   height: menu.isEmpty ? NotchStyle.pageHeight : min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200))
+                        if !menu.isEmpty { options(plugin, columns: 3) }
+                    }
                 } else if let only = onlyAction(of: plugin) {
                     // One thing to do, or a switch: the whole page is its glass
                     glass(plugin, width: nil).overlay(alignment: .bottomTrailing) {

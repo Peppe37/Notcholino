@@ -2,7 +2,7 @@
 
 ## [0.1.2] - 2026-12-25
 
-- The camera and the mirroring can be changed next to the picture, in the notch. The instructions are gone from the page.
+- Only the mirror, as wide as the notch (Notcholino 1.8.0). The camera and the mirroring are in Settings.
 
 ## [0.1.1] - 2026-12-23
 

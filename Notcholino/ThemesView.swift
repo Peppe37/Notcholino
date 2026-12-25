@@ -13,6 +13,13 @@ final class ThemeShelf: ObservableObject {
     }
 
     func add(_ theme: LevelTheme) { keep(owned.filter { $0.id != theme.id } + [theme]) }
+    /// A theme from a file: someone's own, before it is in the store or without ever being there
+    func open(_ file: URL) throws -> LevelTheme {
+        let theme = try JSONDecoder().decode(LevelTheme.self, from: Data(contentsOf: file))
+        guard theme.isSound else { throw CocoaError(.fileReadCorruptFile) }
+        add(theme)
+        return theme
+    }
     func remove(_ theme: LevelTheme) {
         if LevelThemes.shared.current.id == theme.id { LevelThemes.use(.liquid) }
         keep(owned.filter { $0.id != theme.id })
@@ -37,12 +44,19 @@ struct ThemesView: View {
     @ObservedObject private var store = PluginStore.shared
     @ObservedObject private var themes = LevelThemes.shared
 
+    @State private var fileProblem: String?
+
     private var others: [LevelTheme] { store.themes.filter { t in t.id != LevelTheme.liquid.id && !shelf.owned.contains { $0.id == t.id } } }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Text("A theme changes the colors of the notch and how its levels are drawn.").foregroundStyle(.secondary)
+                HStack(spacing: 16) {
+                    Button("Open a theme file…", action: openFile)
+                    Link("Make your own", destination: URL(string: "https://github.com/Peppe37/Notcholino/blob/main/themes/README.md")!)
+                }
+                if let fileProblem { Text(fileProblem).font(.callout).foregroundStyle(.orange) }
                 section("On this Mac", [.liquid] + shelf.owned)
                 section("In the store", others)
                 if store.isLoading, store.themes.isEmpty { ProgressView().controlSize(.small) }
@@ -89,6 +103,18 @@ struct ThemesView: View {
             }
         }
         .contextMenu { if owned, theme.id != LevelTheme.liquid.id { Button("Remove \(theme.name)") { shelf.remove(theme) } } }
+    }
+
+    private func openFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        do {
+            LevelThemes.use(try shelf.open(file))
+            fileProblem = nil
+        } catch {
+            fileProblem = "\(file.lastPathComponent) is not a theme. Check it against the guide: every color like #FF8A2A, and an id of its own."
+        }
     }
 
     private func shelfAdd(_ theme: LevelTheme, owned: Bool) {

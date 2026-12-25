@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.8.0] - 2026-12-25
 
 ### Added
-- **Themes**, in Settings: a theme changes the colors of the notch and what its levels are made of. Take new ones from the store: **Dots** and **Platform**, where a level is a board of small lights, and **Mono**, without color. [How to make one](themes/README.md).
+- **Themes**, in Settings: a theme changes the colors of the notch and what its levels are made of. Take new ones from the store: **Dots** and **Platform**, where a level is a board of small lights, and **Mono**, without color. Anyone can [make one](themes/README.md), try it with **Open a theme file** and share it in the store.
 - **The turntable fills the page**: a large record, with an arm that crosses it as the song goes by. A button on the music page switches to it and back.
 - A new page for every plugin that had only a column of buttons: readings in large, the past as a landscape, lengths of time as glasses to choose from, colors as themselves.
 - The wave moves: along the song while it plays, and on every glass with something running. It stops with the song, and with Reduce Motion.
@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The line under the closed notch is for everything with an end that a plugin counts down, such as Tomato, Espresso and CloseMe, and never for the song. With more than one, it shows the last you started, and the cover of the song stays beside it.
-- The pages in the notch no longer explain themselves. A plugin that only turns something on is one large glass with its button, and Mirror has the choice of the camera beside the picture.
+- The pages in the notch no longer explain themselves. A plugin that only turns something on is one large glass with its button, and Mirror is only a mirror, as wide as the notch.
 - The texts of the store and of Settings are rewritten: shorter, with permissions and limits where you decide to install.
 
 ### Fixed

@@ -13,4 +13,6 @@ A theme changes the colors of the notch and what its levels are made of. People 
 
 While a song plays its card still takes the colors of the cover.
 
-To add one, open a pull request with its folder and run `python3 scripts/check_plugins.py`: it also checks that the text can be read. Raise `version` when you change it, and everyone who has it gets the new one.
+To try yours, choose **Open a theme file** in **Settings → Themes**. Open the file again after each change.
+
+To put it in the store under your name, write it in `author`, run `python3 scripts/check_plugins.py`, which also checks that the text can be read, and open a pull request with its folder. It appears in the store once it is merged. Raise `version` when you change it, and everyone who has it gets the new one.
