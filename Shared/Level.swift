@@ -116,19 +116,150 @@ public struct Glass<Content: View>: View {
             .foregroundStyle(Level.ink)
             .background(empty)
             .overlay {
-                ZStack {
-                    if let fill { Rectangle().fill(fill) } else { color }
-                    content.foregroundStyle(onColor)
+                Liquid(surface: .init(level: level, edge: edge, wave: moving ? wave : 0, length: length, still: still), animated: animated) {
+                    ZStack {
+                        if let fill { Rectangle().fill(fill) } else { color }
+                        content.foregroundStyle(onColor)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                    .mask(LevelShape(level: level, edge: edge, wave: moving ? wave : 0, length: length))
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .clipShape(box)
             .contentShape(box)
-            // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
-            .animation(still || !animated ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: (level * 20).rounded())
-            .animation(still ? nil : .easeOut(duration: 0.26), value: moving)
+    }
+}
+
+/// What the surface of the liquid is doing
+private struct LiquidSurface: Equatable {
+    var level: Double, edge: Edge, wave: CGFloat, length: CGFloat, still: Bool
+}
+
+/// The liquid, cut along its surface. The ripple runs along it for as long as there is one: the system's render server moves it,
+/// so the app does nothing for it, not even once a second.
+private struct Liquid<Content: View>: NSViewRepresentable {
+    let surface: LiquidSurface
+    let animated: Bool
+    let content: Content
+
+    init(surface: LiquidSurface, animated: Bool, @ViewBuilder content: () -> Content) {
+        self.surface = surface; self.animated = animated; self.content = content()
+    }
+    func makeNSView(context: Context) -> LiquidView<Content> { LiquidView(content, surface: surface) }
+    func updateNSView(_ view: LiquidView<Content>, context: Context) { view.show(content, surface: surface, animated: animated) }
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LiquidView<Content>, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: .zero)
+    }
+}
+
+private final class LiquidView<Content: View>: NSView {
+    private let host: NSHostingView<Content>
+    /// Moves up and down with the level; the sheet in it moves along the surface
+    private let cut = CALayer()
+    private let sheet = CAShapeLayer()
+    private var surface: LiquidSurface
+    private var drawn: (size: CGSize, wave: CGFloat)?
+
+    init(_ content: Content, surface: LiquidSurface) {
+        host = NSHostingView(rootView: content)
+        self.surface = surface
+        super.init(frame: .zero)
+        host.sizingOptions = []
+        host.safeAreaRegions = []
+        addSubview(host)
+        wantsLayer = true
+        cut.addSublayer(sheet)
+        cut.anchorPoint = .zero; sheet.anchorPoint = .zero
+        layer?.mask = cut
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        host.frame = bounds
+        place(animated: false)
+    }
+
+    /// Animations are dropped when the view leaves its window
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        run()
+    }
+
+    func show(_ content: Content, surface: LiquidSurface, animated: Bool) {
+        host.rootView = content
+        guard surface != self.surface else { return }
+        let before = self.surface
+        self.surface = surface
+        // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
+        place(animated: animated && !surface.still && (abs(before.level - surface.level) > 0.02 || before.wave != surface.wave))
+        if (before.edge, before.length, before.still) != (surface.edge, surface.length, surface.still) { run() }
+    }
+
+    private var sideways: Bool { surface.edge == .leading }
+
+    private func place(animated: Bool) {
+        let size = bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let depth = sideways ? size.width : size.height
+        let level = min(max(surface.level, 0), 1)
+        // The ripple settles near the bottom and the top, where there is no room for it. Empty is empty and full is full.
+        let wave = min(surface.wave, depth * min(level, 1 - level) * 0.6)
+        CATransaction.begin()
+        CATransaction.setDisableActions(!animated)
+        CATransaction.setAnimationDuration(0.26)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1))
+        if drawn == nil || drawn!.size != size || abs(drawn!.wave - wave) > 0.05 {
+            let path = path(size: size, wave: wave)
+            if animated, let old = sheet.path {
+                let change = CABasicAnimation(keyPath: "path")
+                change.fromValue = old
+                sheet.add(change, forKey: "path")
+            }
+            sheet.path = path
+            drawn = (size, wave)
+        }
+        // AppKit keeps the layers of a flipped view flipped too: y goes down
+        cut.position = sideways ? CGPoint(x: size.width * level, y: 0) : CGPoint(x: 0, y: size.height * (1 - level))
+        CATransaction.commit()
+    }
+
+    /// The surface at 0 with the liquid behind it, one ripple longer than what shows: moved by one ripple, it looks the same
+    private func path(size: CGSize, wave: CGFloat) -> CGPath {
+        let across = sideways ? size.height : size.width, depth = (sideways ? size.width : size.height) + 20
+        let end = across + surface.length
+        let p = CGMutablePath()
+        func add(_ along: CGFloat, _ out: CGFloat, first: Bool = false) {
+            // Sideways the liquid is on the left of its surface, otherwise under it
+            let point = sideways ? CGPoint(x: out, y: along) : CGPoint(x: along, y: out)
+            if first { p.move(to: point) } else { p.addLine(to: point) }
+        }
+        add(0, sideways ? -depth : depth, first: true)
+        let steps = max(Int(end / 3), 2)
+        for i in 0...steps {
+            let along = end * CGFloat(i) / CGFloat(steps)
+            add(along, wave * sin(along / surface.length * 2 * .pi))
+        }
+        add(end, sideways ? -depth : depth)
+        p.closeSubpath()
+        return p
+    }
+
+    private func run() {
+        sheet.removeAnimation(forKey: "ripple")
+        guard window != nil, !surface.still, surface.length > 0 else { return }
+        let ripple = CABasicAnimation(keyPath: sideways ? "transform.translation.y" : "transform.translation.x")
+        ripple.fromValue = 0
+        ripple.toValue = -surface.length
+        ripple.duration = Double(surface.length) / 26
+        ripple.repeatCount = .infinity
+        ripple.isRemovedOnCompletion = false
+        ripple.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+        sheet.add(ripple, forKey: "ripple")
     }
 }
 

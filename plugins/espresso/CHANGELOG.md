@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1-alpha] - 2026-12-25
+
+### Changed
+- The surface of its glasses moves, like the rest of Notcholino.
+
 ## [0.2.0-alpha] - 2026-12-25
 
 ### Added

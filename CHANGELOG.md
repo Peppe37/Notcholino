@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-25
+
+### Added
+- The wave moves: along the song while it plays, and on every glass with something running. It stops with the song, and with Reduce Motion.
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
