@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-25
+
+### Added
+- The song can fill the notch with a gradient made from the colors of its cover. Choose between that and one color in **Settings → Your notch → Music → Look**.
+- **Turntable**, in the same place: the cover becomes a record that turns while the song plays and stops where it was, with its arm.
+- Move in the song from the first page too: drag on its card. A click still opens the player.
+
+### Changed
+- The closed notch shows the cover, turning, on one side and the time on the other while music plays. The line along the edge is now only for timers.
+
+### Fixed
+- After moving in a song, the level no longer jumps back to where it was, and it follows the pointer without lagging behind.
+
 ## [1.6.0] - 2026-12-25
 
 ### Added

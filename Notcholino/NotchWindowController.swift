@@ -553,7 +553,10 @@ struct NotchContentView: View {
     private var pillW: CGFloat {
         let base = baseW + CGFloat(tuningW) + flare * 2
         // Room for the time on the right, and the same on the left so the notch stays centered
-        let time: CGFloat = live.map { $0.text.isEmpty ? 0 : (CGFloat($0.text.count) * 8 + 26) * 2 } ?? 0
+        let time: CGFloat = live.map {
+            let text = $0.text.isEmpty ? 0 : CGFloat($0.text.count) * 8 + 26
+            return max(text, $0.level == nil ? coverSize + 22 : 0) * 2
+        } ?? 0
         return base + time + iconWing * 2
     }
 
@@ -586,8 +589,9 @@ struct NotchContentView: View {
         return hoverExpands || isSystemHudActive
     }
 
-    /// Something is running: its time beside the closed notch, and its level along the bottom edge
-    private struct Live: Equatable { var text: String; var level: Double; var color: Color }
+    /// Something is running: its time beside the closed notch. A timer has its level along the bottom edge; a song has none,
+    /// and its cover turns on the other side.
+    private struct Live: Equatable { var text: String; var level: Double?; var color = Level.accent }
     private var live: Live? {
         guard !isExpanded, !isHidden else { return nil }
         // A timer was started on purpose, so it comes before the song
@@ -595,10 +599,12 @@ struct NotchContentView: View {
             return Live(text: ext.text, level: level, color: Color(hex: ext.colorHex) ?? Level.accent)
         }
         guard isPlayingCompact else { return nil }
-        return Live(text: music.trackDuration > 0 ? music.formatTime(music.trackPosition) : "", level: music.level, color: music.songColor.fill)
+        return Live(text: music.trackDuration > 0 ? music.formatTime(music.trackPosition) : "")
     }
     /// How much of the line shows under the black
     private let lineH: CGFloat = 5
+    private var coverSize: CGFloat { min(pillH - 10, 24) }
+    private var liveH: CGFloat { live?.level == nil ? 0 : lineH }
 
     /// What grows under the closed notch (a popup, or a plugin's countdown), as part of the notch itself
     private var notchExtension: NotchExtension? {
@@ -614,7 +620,7 @@ struct NotchContentView: View {
         // a long text shrinks and is cut to fit, the notch never widens for it
         return pillW
     }
-    private var curH: CGFloat { isExpanded ? expandH : pillH + (live == nil ? 0 : lineH) + (notchExtension?.height ?? 0) }
+    private var curH: CGFloat { isExpanded ? expandH : pillH + liveH + (notchExtension?.height ?? 0) }
 
     var body: some View {
         notchBody
@@ -683,7 +689,7 @@ struct NotchContentView: View {
                     } else if live != nil || notchExtension != nil {
                         VStack(spacing: 0) {
                             if let live {
-                                liveContent(live).frame(width: pillW, height: pillH + lineH)
+                                liveContent(live).frame(width: pillW, height: pillH + liveH)
                             } else {
                                 Color.clear.frame(height: pillH)
                             }
@@ -977,14 +983,21 @@ struct NotchContentView: View {
     private func liveContent(_ live: Live) -> some View {
         ZStack(alignment: .top) {
             // The line is what the black leaves uncovered at the bottom
-            live.color
-                .mask(LevelShape(level: live.level, edge: .leading, wave: 0))
-                // It moves by less than a point a second: an animation for each step would keep the Mac busy for nothing
-                .padding(.horizontal, flare)
-            UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8, style: .continuous)
-                .fill(.black)
-                .frame(height: pillH)
-                .padding(.horizontal, flare)
+            if let level = live.level {
+                live.color
+                    .mask(LevelShape(level: level, edge: .leading, wave: 0))
+                    // It moves by less than a point a second: an animation for each step would keep the Mac busy for nothing
+                    .padding(.horizontal, flare)
+                UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8, style: .continuous)
+                    .fill(.black)
+                    .frame(height: pillH)
+                    .padding(.horizontal, flare)
+            } else {
+                SpinningCover(image: music.albumArt, size: coverSize, playing: music.isPlaying)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: pillH)
+                    .padding(.leading, flare + 10)
+            }
             Text(live.text)
                 .font(Level.font(14, .semibold))
                 .foregroundStyle(Level.ink)

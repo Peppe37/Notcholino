@@ -374,6 +374,8 @@ struct NowPlayingSettingsView: View {
     @AppStorage("npSystemDetect")      private var systemDetect = true
     @AppStorage("npLeftAccessory")     private var leftAccessory = "shuffle"
     @AppStorage("npRightAccessory")    private var rightAccessory = "repeat"
+    @AppStorage("npGradient")          private var gradient = true
+    @AppStorage("npRecord")            private var record = false
     @AppStorage("spotifyClientID")     private var spotifyClientID = ""
     @ObservedObject private var spotify = SpotifyAuth.shared
 
@@ -388,6 +390,17 @@ struct NowPlayingSettingsView: View {
                     .onChange(of: systemDetect) { _ in SystemNowPlayingMonitor.shared.apply() }
             } footer: {
                 Text("Besides Spotify and Apple Music, show whatever macOS reports as playing: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only available for Spotify and Apple Music.")
+            }
+
+            Section("Look") {
+                Picker("Color of the song", selection: $gradient) {
+                    Text("Colors of the cover").tag(true)
+                    Text("One color").tag(false)
+                }
+                Picker("Cover", selection: $record) {
+                    Text("Square").tag(false)
+                    Text("Turntable").tag(true)
+                }
             }
 
             Section("Music Player") {

@@ -42,6 +42,37 @@ extension MusicManager {
         return trackDuration > 0 ? min(max(trackPosition / trackDuration, 0), 1) : 1
     }
     var songColor: SongColor { SongColor(primaryColor) }
+    /// The liquid in the colors of the cover, along the whole song: the further it goes, the more of them show.
+    /// Nothing for a cover in black and white.
+    var songGradient: AnyShapeStyle? {
+        guard let first = coverHues.first else { return nil }
+        func pale(_ hue: Double) -> Color { Color(hue: hue, saturation: 0.18, brightness: 1) }
+        var colors: [Color] = []
+        for (i, c) in coverHues.enumerated() {
+            if i > 0 {
+                let apart = abs(c.hue - coverHues[i - 1].hue)
+                // Colors facing each other mix into grey: they meet in a light one instead
+                if min(apart, 1 - apart) > 0.25 { colors.append(pale(coverHues[i - 1].hue)) }
+            }
+            colors.append(SongColor(Color(hue: c.hue, saturation: c.saturation, brightness: c.brightness)).fill)
+        }
+        // One color alone goes to a paler shade of itself
+        if colors.count == 1 { colors.append(pale(first.hue)) }
+        return AnyShapeStyle(LinearGradient(gradient: Gradient(colors: colors), startPoint: .leading, endPoint: .trailing))
+    }
+    var canSeek: Bool { hasTrack && trackDuration > 0 }
+}
+
+extension View {
+    /// Drag anywhere to move in the song. Absolute, like the surface itself: the song goes where the pointer is.
+    func dragsSong(_ music: MusicManager, width: CGFloat, dragged: GestureState<Double?>) -> some View {
+        func share(_ value: DragGesture.Value) -> Double { min(max(value.location.x / max(width, 1), 0), 1) }
+        return simultaneousGesture(
+            DragGesture(minimumDistance: 4)
+                .updating(dragged) { value, state, _ in state = share(value) }
+                .onEnded { if music.canSeek { music.seek(to: share($0) * music.trackDuration) } },
+            including: music.canSeek ? .all : .subviews)
+    }
 }
 
 /// The cover of what is playing, or a note where there is none
@@ -72,22 +103,21 @@ struct NowPlayingNotchView: View {
     @AppStorage("npRightAccessory") private var rightAccessory = "repeat"
     @ObservedObject private var spotify = SpotifyAuth.shared
     @ObservedObject private var permissions = PermissionsManager.shared
-    /// Where the finger is, from 0 to 1, while it drags
-    @State private var dragged: Double?
+    @AppStorage("npGradient") private var gradient = true
+    @AppStorage("npRecord")   private var record = false
+    /// Where the pointer is, from 0 to 1, while it drags
+    @GestureState private var dragged: Double?
 
-    private var canSeek: Bool { music.hasTrack && music.trackDuration > 0 }
+    private var canSeek: Bool { music.canSeek }
     private var position: Double { dragged.map { $0 * music.trackDuration } ?? music.trackPosition }
 
     var body: some View {
         let look = music.songColor
         GeometryReader { geo in
-            Glass(level: dragged ?? music.level, edge: .leading, moving: music.isPlaying, wave: 6, length: 110, color: look.fill, onColor: look.on) {
+            Glass(level: dragged ?? music.level, edge: .leading, moving: music.isPlaying, wave: 6, length: 110, color: look.fill, onColor: look.on,
+                  fill: gradient ? music.songGradient : nil, animated: dragged == nil) {
                 HStack(spacing: 24) {
-                    Button(action: openPlayer) { CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 168, radius: 12) }
-                        .buttonStyle(PressStyle())
-                        .disabled(!music.hasTrack)
-                        .help("Open the player")
-                        .accessibilityLabel("Open the player")
+                    Color.clear.frame(width: record ? 190 : 168, height: 168)
                     VStack(alignment: .leading, spacing: 0) {
                         words
                         Spacer(minLength: 0)
@@ -98,7 +128,9 @@ struct NowPlayingNotchView: View {
                 .padding(20)
                 .frame(width: geo.size.width, height: geo.size.height)
             }
-            .simultaneousGesture(canSeek ? seek(width: geo.size.width) : nil)
+            // The glass draws what is in it twice: a record that turns is on top of it, once
+            .overlay(alignment: .leading) { cover.padding(.leading, 20) }
+            .dragsSong(music, width: geo.size.width, dragged: $dragged)
         }
         .frame(height: NotchStyle.pageHeight)
         .pageMargins()
@@ -153,14 +185,20 @@ struct NowPlayingNotchView: View {
         .padding(.bottom, -8)
     }
 
-    /// Absolute, like the surface itself: the song goes where the pointer is
-    private func seek(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 4)
-            .onChanged { dragged = min(max($0.location.x / width, 0), 1) }
-            .onEnded {
-                music.seek(to: min(max($0.location.x / width, 0), 1) * music.trackDuration)
-                dragged = nil
+    private var cover: some View {
+        Button(action: openPlayer) {
+            if record, music.hasTrack {
+                SpinningCover(image: music.albumArt, size: 168, playing: music.isPlaying, style: .record)
+                    .contentShape(Circle())
+                    .overlay(alignment: .topTrailing) { Tonearm(playing: music.isPlaying, size: 168).offset(x: 24, y: -4) }
+            } else {
+                CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 168, radius: 12)
             }
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!music.hasTrack)
+        .help("Open the player")
+        .accessibilityLabel("Open the player")
     }
 
     private func control(_ icon: String, _ name: String, _ size: CGFloat, on: Bool = true, action: @escaping () -> Void) -> some View {
