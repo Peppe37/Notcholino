@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The wave moves: along the song while it plays, and on every glass with something running. It stops with the song, and with Reduce Motion.
+- The calendar goes everywhere: arrows for the weeks, scroll up and down for the days (on the week, for the weeks), a button back to today, and a dot under the days with something in them. Click the name of the month to open the whole month, with the events of the day beside it.
+
+### Fixed
+- Two fingers sideways turn the page also on Notchy's answers, on any list that scrolls, and after writing in a text field.
 
 ## [1.7.0] - 2026-12-25
 

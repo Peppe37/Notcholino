@@ -61,23 +61,18 @@ final class NotchHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
+    /// Up and down, where nothing under the pointer scrolls: the calendar moves by it. (Sideways never gets here: see NotchPanel.)
     override func scrollWheel(with event: NSEvent) {
-        NotificationCenter.default.post(
-            name: .notchScrollWheel,
-            object: notchID,
-            userInfo: [
-                "dx": event.scrollingDeltaX,
-                "dy": event.scrollingDeltaY,
-                "phase": event.phase.rawValue,
-                "momentum": event.momentumPhase.rawValue,
-                "inverted": event.isDirectionInvertedFromDevice
-            ]
-        )
+        guard event.momentumPhase.isEmpty else { return }
+        NotificationCenter.default.post(name: .notchScrolledVertically, object: notchID, userInfo: [
+            "dy": event.scrollingDeltaY, "began": event.phase.contains(.began), "wheel": event.phase.isEmpty
+        ])
     }
 }
 
 extension Notification.Name {
     static let notchScrollWheel = Notification.Name("notchScrollWheel")
+    static let notchScrolledVertically = Notification.Name("notchScrolledVertically")
     static let notchLayoutChanged = Notification.Name("notchLayoutChanged")
     static let notchMouseLeft = Notification.Name("notchMouseLeft")
     static let notchMouseEntered = Notification.Name("notchMouseEntered")
@@ -94,6 +89,33 @@ extension Notification.Name {
 /// A borderless panel refuses the keyboard unless told otherwise, and extensions have text to type in
 final class NotchPanel: NSPanel {
     override var canBecomeKey: Bool { true }
+
+    var notchID = UUID()
+    private var sorter = SwipeSorter()
+    private var held: [NSEvent] = []
+
+    /// Decides who a two-finger gesture is for before any view sees it
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .scrollWheel else { return super.sendEvent(event) }
+        let phase: SwipeSorter.Phase = !event.momentumPhase.isEmpty ? .momentum
+            : event.phase.isEmpty ? .wheel
+            : event.phase.contains(.mayBegin) ? .resting
+            : event.phase.contains(.began) ? .began
+            : event.phase.contains(.ended) || event.phase.contains(.cancelled) ? .ended : .changed
+        if phase == .began { held = [] }
+        switch sorter.sort(phase, dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) {
+        case .hold: held.append(event)
+        case .drop: held = []
+        case .content(let first):
+            if first { held.forEach { super.sendEvent($0) }; held = [] }
+            super.sendEvent(event)
+        case .page(let dx, let first):
+            held = []
+            NotificationCenter.default.post(name: .notchScrollWheel, object: notchID, userInfo: [
+                "dx": CGFloat(dx), "first": first, "wheel": phase == .wheel, "inverted": event.isDirectionInvertedFromDevice
+            ])
+        }
+    }
 
     /// Esc while typing in the notch: the keyboard goes back to the app that had it
     override func cancelOperation(_ sender: Any?) { giveKeyboardBack() }
@@ -147,6 +169,7 @@ class NotchWindowController: NSWindowController {
         panel.becomesKeyOnlyIfNeeded = true
 
         super.init(window: panel)
+        panel.notchID = notchID
 
         var notchWidth: CGFloat = 162      // a typical one, for Macs without a notch
         if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
@@ -664,7 +687,7 @@ struct NotchContentView: View {
                                 VStack(spacing: 0) {
                                     NotchBar(left: barLeft, right: barRight, shown: shownTab == .plugin ? .home : shownTab,
                                              middle: barMiddle, height: barH, select: select)
-                                        .disabled(pageIsLocked && !typing)
+                                        .disabled(pageIsLocked)
                                     if let tab = shownTab {
                                         tabContent(tab)
                                             .id(tab)
@@ -825,12 +848,9 @@ struct NotchContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .notchScrollWheel)) { notif in
                 guard (notif.object as? UUID) == notchID, isExpanded, tabsNavigable, !pageIsLocked,
                       let info = notif.userInfo,
-                      let dx = info["dx"] as? CGFloat,
-                      let dy = info["dy"] as? CGFloat else { return }
-                handleScroll(dx: dx, dy: dy,
-                             phase: NSEvent.Phase(rawValue: info["phase"] as? UInt ?? 0),
-                             momentum: NSEvent.Phase(rawValue: info["momentum"] as? UInt ?? 0),
-                             inverted: info["inverted"] as? Bool ?? true)
+                      let dx = info["dx"] as? CGFloat else { return }
+                handleSwipe(dx: dx, first: info["first"] as? Bool ?? false, wheel: info["wheel"] as? Bool ?? false,
+                            inverted: info["inverted"] as? Bool ?? true)
             }
 
             Spacer()
@@ -887,13 +907,15 @@ struct NotchContentView: View {
         guard let from = shownTab.flatMap({ tabs.firstIndex(of: $0) }),
               let to = tabs.firstIndex(of: tab), from != to else { return }
         goingForward = to > from
+        // The text field goes away with its page: the keyboard goes back to the app that had it
+        if typing { (NSApp.keyWindow as? NotchPanel)?.giveKeyboardBack() }
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { activeTab = tab }
     }
 
     /// Move one panel forward (+1) or back (-1) among the enabled ones
     /// An extension has opened the notch for itself (Snap, while a window is being dragged): swiping or scrolling sideways must not
     /// change the page under it. Only while that page is showing.
-    private var pageIsLocked: Bool { forcedOpen || lingerForcedID != nil || typing }
+    private var pageIsLocked: Bool { forcedOpen || lingerForcedID != nil }
 
     private func step(_ delta: Int) {
         guard !pageIsLocked else { return }
@@ -903,34 +925,20 @@ struct NotchContentView: View {
         if n != i { select(tabs[n]) }
     }
 
-    private func handleScroll(dx: CGFloat, dy: CGFloat, phase: NSEvent.Phase, momentum: NSEvent.Phase, inverted: Bool) {
-        if !momentum.isEmpty { return }   // ignore inertia after the fingers lift
+    private func handleSwipe(dx: CGFloat, first: Bool, wheel: Bool, inverted: Bool) {
         // Direction of the fingers, whatever the "natural scrolling" setting; the app setting can reverse it
         let finger = (inverted ? dx : -dx) * (invertScroll ? -1 : 1)
-
-        if phase.isEmpty {
-            // Mouse wheel: no gesture phases, so debounce
-            guard abs(dx) > abs(dy), abs(dx) > 0,
-                  Date().timeIntervalSince(lastScrollSwitch) > 0.3 else { return }
+        if wheel {
+            // No gesture to follow, so debounce
+            guard dx != 0, Date().timeIntervalSince(lastScrollSwitch) > 0.3 else { return }
             lastScrollSwitch = Date()
-            step(finger < 0 ? 1 : -1)
-            return
+            return step(finger < 0 ? 1 : -1)
         }
-
-        if phase.contains(.began) || phase.contains(.mayBegin) {
-            scrollAcc = 0
-            scrollHandled = false
-        }
-        if abs(dx) > abs(dy) {
-            scrollAcc += finger
-            if !scrollHandled && abs(scrollAcc) > 24 {
-                scrollHandled = true
-                step(scrollAcc < 0 ? 1 : -1)
-            }
-        }
-        if phase.contains(.ended) || phase.contains(.cancelled) {
-            scrollAcc = 0
-            scrollHandled = false
+        if first { scrollAcc = 0; scrollHandled = false }
+        scrollAcc += finger
+        if !scrollHandled, abs(scrollAcc) > 24 {
+            scrollHandled = true
+            step(scrollAcc < 0 ? 1 : -1)
         }
     }
 

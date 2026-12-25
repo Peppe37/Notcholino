@@ -17,6 +17,7 @@ t hiding Notcholino/NotchHiding.swift
 t functions Notcholino/PluginPreferences.swift Shared/NotcholinoPluginAPI.swift ExtensionAPI/NotcholinoExtensionAPI.swift
 t ribbon Notcholino/DayRibbon.swift
 t song Notcholino/SeekHold.swift Notcholino/CoverPalette.swift
+t swipes Notcholino/SwipeSorter.swift
 t clips plugins/clippy/ClipKind.swift
 t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift

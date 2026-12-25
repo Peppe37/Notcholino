@@ -2,12 +2,18 @@
 import EventKit
 import SwiftUI
 
-/// The day fills up as it goes by. Above it, what comes next and the week.
+/// The day fills up as it goes by. Above it, what comes next and the week. The name of the month opens the whole month.
+/// Scrolling up and down goes from day to day; on the week, from week to week.
 struct CalendarNotchView: View {
     @EnvironmentObject var calMgr: CalendarManager
     @ObservedObject private var permissions = PermissionsManager.shared
-    /// Another day of the week, looked at for a moment (nil is today)
+    /// Another day, looked at for a moment (nil is today)
     @State private var picked: Date?
+    @State private var showsMonth = false
+    @State private var busy: Set<Date> = []
+    @State private var onWeek = false
+    @State private var scrolled: CGFloat = 0
+    @State private var lastWheel = Date.distantPast
 
     private var cal: Calendar { .current }
 
@@ -17,18 +23,165 @@ struct CalendarNotchView: View {
             let day = picked ?? now
             let today = cal.isDate(day, inSameDayAs: now)
             let events = today ? calMgr.todayEvents : calMgr.events(on: day)
-            VStack(spacing: 0) {
-                HStack(spacing: 16) {
-                    header(events: events, now: now, day: day, today: today)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    week(now: now, day: day)
+            let span = showsMonth ? MonthGrid.span(of: day, calendar: cal) : (first: cal.dateInterval(of: .weekOfYear, for: day)?.start ?? day, days: 7)
+            Group {
+                if showsMonth {
+                    HStack(alignment: .top, spacing: 24) {
+                        agenda(events, now: now, day: day, today: today).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        VStack(spacing: 4) {
+                            mover(day: day, today: today)
+                            month(now: now, day: day, span: span)
+                        }
+                        .frame(width: 336)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        HStack(alignment: .top, spacing: 16) {
+                            header(events: events, now: now, day: day, today: today)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            VStack(spacing: 4) {
+                                mover(day: day, today: today)
+                                week(now: now, day: day, start: span.first)
+                            }
+                            .frame(width: 308)
+                            .onHover { onWeek = $0 }
+                        }
+                        .frame(height: 104)
+                        ribbon(events.filter { !$0.isAllDay }, now: now, day: day, today: today)
+                    }
                 }
-                .frame(height: 104)
-                ribbon(events.filter { !$0.isAllDay }, now: now, day: day, today: today)
             }
+            .task(id: [span.first, calMgr.hasAccess ? .distantFuture : .distantPast, cal.startOfDay(for: now)]) { busy = calMgr.busyDays(from: span.first, days: span.days) }
+            .onReceive(calMgr.$todayEvents.dropFirst()) { _ in busy = calMgr.busyDays(from: span.first, days: span.days) }
         }
         .frame(height: NotchStyle.pageHeight)
         .pageMargins()
+        .onReceive(NotificationCenter.default.publisher(for: .notchScrolledVertically)) { note in
+            guard let dy = note.userInfo?["dy"] as? CGFloat, dy != 0 else { return }
+            if note.userInfo?["wheel"] as? Bool == true {
+                guard Date().timeIntervalSince(lastWheel) > 0.12 else { return }
+                lastWheel = Date()
+                return scroll(dy < 0 ? 1 : -1)
+            }
+            if note.userInfo?["began"] as? Bool == true { scrolled = 0 }
+            scrolled += dy
+            let step: CGFloat = showsMonth || onWeek ? 60 : 36
+            while abs(scrolled) >= step {
+                scroll(scrolled < 0 ? 1 : -1)
+                scrolled -= scrolled < 0 ? -step : step
+            }
+        }
+    }
+
+    // MARK: Moving
+
+    private func go(_ unit: Calendar.Component, _ by: Int) {
+        guard let date = cal.date(byAdding: unit, value: by, to: picked ?? Date()) else { return }
+        pick(date)
+    }
+    private func pick(_ date: Date) { picked = cal.isDateInToday(date) ? nil : date }
+    private func scroll(_ by: Int) { go(showsMonth ? .month : (onWeek ? .weekOfYear : .day), by) }
+
+    /// The month, with the arrows that go through weeks (or months, when it is open) and the way back to today
+    private func mover(day: Date, today: Bool) -> some View {
+        HStack(spacing: 0) {
+            Button { withAnimation(.easeOut(duration: 0.18)) { showsMonth.toggle() } } label: {
+                HStack(spacing: 6) {
+                    Text(day.formatted(.dateTime.month(.wide).year())).font(Level.font(14, .semibold))
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).rotationEffect(.degrees(showsMonth ? 180 : 0))
+                }
+                .foregroundStyle(Level.ink).padding(.leading, 12).padding(.trailing, 8).frame(height: 30).contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .help(showsMonth ? "Back to the week" : "Show the month")
+            Spacer(minLength: 0)
+            if !today {
+                Button("Today") { picked = nil }.buttonStyle(LevelButtonStyle(.plain, height: 26)).fixedSize().padding(.trailing, 4)
+            }
+            arrow("chevron.left", showsMonth ? "Previous month" : "Previous week") { go(showsMonth ? .month : .weekOfYear, -1) }
+            arrow("chevron.right", showsMonth ? "Next month" : "Next week") { go(showsMonth ? .month : .weekOfYear, 1) }
+        }
+        .frame(height: 30)
+    }
+
+    private func arrow(_ icon: String, _ name: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(Level.ink).frame(width: 34, height: 30).contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle()).help(name).accessibilityLabel(name)
+    }
+
+    // MARK: The month
+
+    private func month(now: Date, day: Date, span: (first: Date, days: Int)) -> some View {
+        let rows = span.days / 7
+        let height: CGFloat = (NotchStyle.pageHeight - 34 - 18) / CGFloat(rows)
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    Text((cal.date(byAdding: .day, value: i, to: span.first) ?? now).formatted(.dateTime.weekday(.abbreviated)))
+                        .font(Level.font(12, .regular)).foregroundStyle(Level.secondary).frame(width: 48, height: 18)
+                }
+            }
+            ForEach(0..<rows, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { i in
+                        let date = cal.date(byAdding: .day, value: row * 7 + i, to: span.first) ?? now
+                        let shown = cal.isDate(date, inSameDayAs: day), isToday = cal.isDate(date, inSameDayAs: now)
+                        Button { pick(date) } label: {
+                            VStack(spacing: 1) {
+                                Text(date.formatted(.dateTime.day())).font(Level.font(14, .semibold))
+                                dot(date, on: shown)
+                            }
+                            .foregroundStyle(shown ? Level.onInk : (isToday ? Level.accent : Level.ink))
+                            .frame(width: 44, height: height - 1)
+                            .background(shown ? Level.ink : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .opacity(shown || cal.isDate(date, equalTo: day, toGranularity: .month) ? 1 : 0.45)
+                            .frame(width: 48, height: height)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .accessibilityAddTraits(shown ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
+
+    /// Something is on that day
+    private func dot(_ date: Date, on: Bool) -> some View {
+        Circle().fill(on ? Level.onInk : Level.accent).frame(width: 4, height: 4).opacity(busy.contains(cal.startOfDay(for: date)) ? 1 : 0)
+    }
+
+    /// Everything on the chosen day, beside the month
+    private func agenda(_ events: [EKEvent], now: Date, day: Date, today: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            title(today ? "Today" : day.formatted(.dateTime.weekday(.wide).day())).frame(height: 34)
+            if !calMgr.hasAccess {
+                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow the calendar") { permissions.requestCalendar() }
+            } else if events.isEmpty {
+                Text("Nothing planned").font(Level.font(16)).foregroundStyle(Level.secondary)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(events.enumerated()), id: \.offset) { _, event in
+                            Button { calMgr.openCalendar(at: event.startDate) } label: {
+                                HStack(spacing: 12) {
+                                    Text(event.isAllDay ? "All day" : calMgr.formatTime(event.startDate))
+                                        .foregroundStyle(Level.secondary).frame(width: 64, alignment: .leading)
+                                    Text(event.title ?? "Event").foregroundStyle(event.endDate < now ? Level.secondary : Level.ink)
+                                    Spacer(minLength: 0)
+                                }
+                                .font(Level.font(14)).lineLimit(1).frame(height: 32).contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
+                            .help("Open in Calendar")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: What comes next
@@ -116,19 +269,19 @@ struct CalendarNotchView: View {
 
     // MARK: The week
 
-    private func week(now: Date, day: Date) -> some View {
-        let start = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? now
-        return HStack(spacing: 0) {
+    private func week(now: Date, day: Date, start: Date) -> some View {
+        HStack(spacing: 0) {
             ForEach(0..<7, id: \.self) { i in
                 let date = cal.date(byAdding: .day, value: i, to: start) ?? now
                 let shown = cal.isDate(date, inSameDayAs: day), isToday = cal.isDate(date, inSameDayAs: now)
-                Button { picked = isToday ? nil : date } label: {
+                Button { pick(date) } label: {
                     VStack(spacing: 0) {
                         Text(date.formatted(.dateTime.weekday(.abbreviated))).font(Level.font(12, .regular))
                         Text(date.formatted(.dateTime.day())).font(Level.font(18, .semibold))
+                        dot(date, on: shown).padding(.top, 1)
                     }
                     .foregroundStyle(shown ? Level.onInk : (isToday ? Level.accent : Level.secondary))
-                    .frame(width: 44, height: 56)
+                    .frame(width: 44, height: 58)
                     .background(shown ? Level.ink : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .contentShape(Rectangle())
                 }
@@ -200,5 +353,14 @@ struct CalendarNotchView: View {
             if let room { Text(title).font(Level.font(13, .semibold)).lineLimit(1).frame(width: room, alignment: .leading) }
         }
         .offset(x: item.start * width + 6, y: 34)
+    }
+}
+
+/// The weeks that hold a month
+enum MonthGrid {
+    static func span(of day: Date, calendar cal: Calendar) -> (first: Date, days: Int) {
+        guard let month = cal.dateInterval(of: .month, for: day), let first = cal.dateInterval(of: .weekOfYear, for: month.start)?.start,
+              let lead = cal.dateComponents([.day], from: first, to: month.end).day else { return (day, 35) }
+        return (first, (lead + 6) / 7 * 7)
     }
 }
