@@ -252,7 +252,7 @@ private final class LiquidView<Content: View>: NSView {
         let depth = sideways ? size.width : size.height
         let level = surface.level(in: depth)
         // The ripple settles near the bottom and the top, where there is no room for it. Empty is empty and full is full.
-        let wave = min(surface.wave, depth * min(level, 1 - level) * 0.6)
+        let wave: CGFloat = min(surface.wave, depth * CGFloat(min(level, 1 - level)) * 0.6)
         CATransaction.begin()
         CATransaction.setDisableActions(!animated)
         CATransaction.setAnimationDuration(0.26)

@@ -136,7 +136,7 @@ enum PluginPreferences {
         case "hotter": return "Open Hotter to see your Mac’s temperature. Choose an average or the highest reading, show the graph, and switch between Celsius and Fahrenheit."
         case "picker": return "Choose Pick a color, then click a pixel on screen. Picker copies that colour in the selected format. Click a recent colour to copy it again."
         case "pinger": return "Open Pinger to see response time and whether a VPN is active. Choose a target in Settings to change where Pinger measures latency."
-        case "quicky": return "Open Quicky and choose Lock, Display off or Screen saver. Each command runs immediately."
+        case "quicky": return "Lock the Mac, turn its display off or start the screen saver. Each one happens at once."
         case "reader": return "Click Reader or run its shortcut, then drag over text on the screen. Reader recognises the text on your Mac and copies it. Grant Screen Recording if macOS asks."
         case "scrolly": return "Click Scrolly to reverse the mouse wheel’s vertical direction. Click again to restore it. The trackpad is unaffected. Grant Accessibility if macOS asks."
         case "tidy": return "Click Tidy to hide the desktop icons. Click again to show them. Tidy restores the icons when Notcholino quits."

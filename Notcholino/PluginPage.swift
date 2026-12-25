@@ -89,14 +89,25 @@ struct PluginOptionsView: View {
                 Color.clear
             } else if groups.isEmpty {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(PluginPreferences.guide(for: plugin)).font(hasPanel ? Level.font(14) : Level.font(22, .semibold)).foregroundStyle(hasPanel ? Level.secondary : Level.ink)
-                        .lineLimit(4).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+                    guide(plugin, hasPanel: hasPanel)
                     if let quick = PluginShortcutAction.quick(for: plugin) {
                         Button(quick.idle != "Off" ? quick.idle : plugin.isActive ? "Turn off" : "Turn on") { quick.perform(on: plugin, open: { _ in }); refreshSoon() }
                             .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
                     } else if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
                         Button(plugin.isActive ? "Turn off" : "Turn on") { plugin.controlCenterButtonTapped?(); refreshSoon() }
                             .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
+                    }
+                }
+                .frame(maxHeight: .infinity)
+            } else if groups.count == 1, groups[0].isFewActions {
+                // One to four things to do and nothing to read: say what it is for, and make them easy to hit
+                VStack(alignment: .leading, spacing: 16) {
+                    guide(plugin, hasPanel: hasPanel)
+                    HStack(spacing: 8) {
+                        ForEach(groups[0].items, id: \.id) { item in
+                            Button(item.title) { plugin.performMenuAction(item.id); refreshSoon() }
+                                .buttonStyle(LevelButtonStyle(groups[0].items.count == 1 && !item.destructive ? .accent : .plain, height: 44))
+                        }
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -109,13 +120,19 @@ struct PluginOptionsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func guide(_ plugin: NotcholinoPlugin, hasPanel: Bool) -> some View {
+        Text(PluginPreferences.guide(for: plugin))
+            .font(hasPanel ? Level.font(14) : Level.font(22, .semibold)).foregroundStyle(hasPanel ? Level.secondary : Level.ink)
+            .lineLimit(4).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+    }
+
     private func stack(_ groups: [OptionGroup], _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in section(group, plugin, columns) }
         }
     }
 
-    private static let factHeight: CGFloat = 58, graphHeight: CGFloat = 96, glassHeight: CGFloat = 96, chipHeight: CGFloat = 36
+    private static let factHeight: CGFloat = 56, graphHeight: CGFloat = 64, glassHeight: CGFloat = 96, chipHeight: CGFloat = 36
 
     private func height(of group: OptionGroup, columns: Int) -> CGFloat {
         var parts: [CGFloat] = []
@@ -192,16 +209,18 @@ struct PluginOptionsView: View {
         }
     }
 
-    /// A reading, large enough to be read from where you sit
+    /// A reading, large enough to be read from where you sit. A percentage is also a level.
     private func fact(_ info: InfoRow) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(info.value).font(Level.font(20, .semibold)).foregroundStyle(Level.ink).minimumScaleFactor(0.55)
-            Text(info.label).font(Level.font(12)).foregroundStyle(Level.secondary)
+        let level = PluginPreferences.level(own: nil, reading: info.value, active: false)
+        let long = info.value.count > 12
+        return Glass(level: level, moving: false, radius: 14, color: Level.calm, onColor: Level.ink) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(info.value.replacingOccurrences(of: " · ", with: ", ")).font(Level.font(long ? 15 : 20, .semibold)).lineLimit(long ? 2 : 1).minimumScaleFactor(0.7)
+                Text(info.label).font(Level.font(12)).lineLimit(1).opacity(0.75)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: Self.factHeight, maxHeight: .infinity, alignment: .leading)
         }
-        .lineLimit(1)
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: Self.factHeight, maxHeight: .infinity, alignment: .leading)
-        .background(Level.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .help("\(info.label): \(info.value)")
         .accessibilityElement(children: .combine)
     }
@@ -234,6 +253,9 @@ struct PluginOptionsView: View {
         var infos: [InfoRow] = []; var steppers: [StepperItem] = []
         /// How full each option is, when they are lengths of time to choose from
         var lengths: [Double]? { PluginPreferences.lengths(of: chips.filter { !$0.destructive }.map(\.title)) }
+        var isFewActions: Bool {
+            header == nil && graph == nil && infos.isEmpty && steppers.isEmpty && (1...4).contains(items.count) && items.allSatisfy { !$0.checked && !$0.wide }
+        }
         var chips: [Option] { items.filter { !$0.wide } }
         /// The chips that are not glasses: what stops it stands apart from the lengths it can run for
         var plain: [Option] { lengths == nil ? chips : chips.filter(\.destructive) }
