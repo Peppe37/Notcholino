@@ -33,8 +33,8 @@
 </p>
 
 <p align="center">
-  <a href="https://notcholino.giulapi.dev/assets/notcholino-demo.mp4"><img src="docs/assets/notcholino-demo.gif" alt="Notcholino demo: music, plugins, a timer that grows out of the notch, and the Shelf" width="640"></a><br>
-  <sub>Click for the full 50-second video</sub>
+  <a href="https://notcholino.giulapi.dev"><img src="docs/assets/shots/control-center.png" alt="The first page of the notch: a song, the next event, and the functions as glasses that fill" width="720"></a><br>
+  <sub>Try it on <a href="https://notcholino.giulapi.dev">the website</a>: the notch there works</sub>
 </p>
 
 ---
@@ -58,15 +58,15 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 ## Features
 
 - **Dynamic notch**: a native overlay that blends with the hardware notch and expands when you move the pointer to it. Works on the main display or on all displays.
-- **Now Playing**: control Spotify and Apple Music from the notch. Album art, scrubbable progress bar, seek, shuffle and repeat, an animated waveform, and colors extracted from the artwork. Click the song to bring the player to the front. A paused song stays on screen, and the controls always go to the player you see when both are open.
+- **Now Playing**: control Spotify and Apple Music from the notch. The page is the song: it fills in the color of the cover as it plays, and you drag anywhere to move. Shuffle and repeat too. Click the song to bring the player to the front. A paused song stays on screen, and the controls always go to the player you see when both are open.
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
-- **Compact music mode**: while music plays, the collapsed notch shows the album art and a live waveform.
+- **The level**: while music plays or a timer runs, the closed notch shows the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Calendar and Reminders**: today's date, the next event with its calendar color and location, a month view, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
+- **Calendar and Reminders**: your next event, the week, the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
 - **Do Not Disturb**: a moon beside the closed notch while a Focus is on.
-- **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel, green from ten minutes before the start.
+- **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel.
 - **Permission buttons**: wherever something needs a permission (Calendar, Reminders, controlling Spotify or Music, Accessibility, Bluetooth, Focus status, your Spotify account), the notch shows an **Authorize** button, and **Settings → General → Permissions** lists them all.
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
 - **Notchy** (an extension you add from Settings, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
@@ -75,21 +75,20 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Crew** (an extension): what your AI agents are doing, all in one place. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work; your own scripts can join with one line.
 - **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
 - **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
-- **Native settings**: a System Settings–style preferences window built with SwiftUI, plus launch at login.
+- **Light settings**: a window where you arrange your notch by dragging, plus launch at login.
 - **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
 - **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots
 
-*From the interactive preview on [the website](https://notcholino.giulapi.dev/), with made-up data.*
+*Made-up data.*
 
 <p align="center">
-  <img src="docs/assets/shots/hotter.png" alt="Hotter: temperature graph" width="420">
+  <img src="docs/assets/shots/song.png" alt="A song filling its page in the color of the cover" width="640">
 </p>
 <p align="center">
-  <img src="docs/assets/shots/control-center.png" alt="The Control Center panel with seven plugin buttons" width="640">
+  <img src="docs/assets/shots/espresso.png" alt="Espresso: drag the surface to choose how long the Mac stays awake" width="640">
 </p>
-
 
 ## Install
 
