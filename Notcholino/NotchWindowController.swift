@@ -979,7 +979,7 @@ struct NotchContentView: View {
             // The line is what the black leaves uncovered at the bottom
             live.color
                 .mask(LevelShape(level: live.level, edge: .leading, wave: 0))
-                .animation(.easeOut(duration: 0.26), value: live.level)
+                // It moves by less than a point a second: an animation for each step would keep the Mac busy for nothing
                 .padding(.horizontal, flare)
             UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8, style: .continuous)
                 .fill(.black)

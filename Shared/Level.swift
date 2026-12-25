@@ -119,7 +119,8 @@ public struct Glass<Content: View>: View {
             }
             .clipShape(box)
             .contentShape(box)
-            .animation(still ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: level)
+            // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
+            .animation(still ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: (level * 20).rounded())
             .animation(still ? nil : .easeOut(duration: 0.26), value: moving)
     }
 }
