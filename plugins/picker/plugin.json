@@ -2,20 +2,18 @@
   "id": "picker",
   "target": "Picker",
   "name": "Picker",
-  "description": "Pick a color from anywhere on your screen and copy it as HEX, RGB or HSL.",
+  "description": "Copies the color of any pixel on your screen as HEX, RGB or HSL.",
   "author": "Giuseppe",
   "icon": "eyedropper",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
-  "details": "A color picker for anything on your screen. Click Pick a color, point at a pixel and click: the color is copied as HEX, RGB or HSL, and the last ones stay in the options to copy again.",
+  "details": "Choose Pick a color, move the loupe over a pixel and click. The color is copied in the format you prefer, and the last eight stay on the page to copy again.",
   "features": [
-    "Pick from anywhere on the screen",
     "HEX, RGB or HSL",
-    "The last 8 colors to copy again",
-    "A popup confirms the copy"
+    "The last eight colors"
   ],
-  "permissions": "No permission needed.",
+  "permissions": "Nothing.",
   "category": "Productivity",
   "tags": [
     "color",

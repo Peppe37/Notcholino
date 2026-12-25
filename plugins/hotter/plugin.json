@@ -2,20 +2,19 @@
   "id": "hotter",
   "target": "Hotter",
   "name": "Hotter",
-  "description": "The temperature of your Mac in the notch, with a color that turns red as it heats up.",
+  "description": "Your Mac's temperature, on the button.",
   "author": "Giuseppe",
   "icon": "thermometer.medium",
   "version": "0.1.2-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "The temperature of your Mac, as the button itself: green when cool, red as it heats up. Open it for the average or the highest reading, °C or °F, and a graph of the last minutes. Apple silicon only.",
+  "details": "The button shows the temperature and turns from green to red as it climbs. Choose between the average of all sensors and the hottest one, in Celsius or Fahrenheit, and turn on the graph for the last few minutes. It works on Macs with Apple silicon.",
   "features": [
-    "Temperature as the button, green to red",
-    "Average or highest sensor",
-    "°C or °F",
-    "Graph of the last minutes"
+    "Average or hottest sensor",
+    "Celsius or Fahrenheit",
+    "Graph of the last few minutes"
   ],
-  "permissions": "Reads the temperature sensors. No permission needed.",
+  "permissions": "Nothing. It reads the Mac's own sensors.",
   "category": "System",
   "tags": [
     "temperature",

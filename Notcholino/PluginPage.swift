@@ -15,6 +15,8 @@ struct PluginOptionsView: View {
     /// What the plugin offers. It is asked for between one drawing and the next, never during one: a plugin that runs a command to answer
     /// would let the page be drawn again inside itself, and that ends the app.
     @State private var menu: [[String: Any]]?
+    /// A plugin that only draws a panel has its preferences beside it: what you may want to change while you look at it
+    @State private var besidePanel = false
 
     var body: some View {
         // Re-read plugin state every second (countdowns, active state)
@@ -25,6 +27,14 @@ struct PluginOptionsView: View {
         .frame(height: NotchStyle.pageHeight, alignment: .topLeading)
         .pageMargins()
         .task(id: "\(selectedID ?? "") \(refresh)") {
+            if let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }),
+               plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)), plugin.menuItems().isEmpty {
+                let preferences = PluginPreferences.settings(for: plugin)
+                besidePanel = !preferences.isEmpty
+                menu = preferences
+                return
+            }
+            besidePanel = false
             while !Task.isCancelled {
                 guard let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) else { return }
                 if !plugin.responds(to: #selector(NotcholinoPlugin.makePageView)) { menu = plugin.menuItems() }
@@ -46,9 +56,19 @@ struct PluginOptionsView: View {
         } else {
             HStack(alignment: .top, spacing: 24) {
                 if plugin.responds(to: #selector(NotcholinoPlugin.makePanelView)) {
+                    let alone = menu?.isEmpty == true
                     PluginOwnView(closing: closing) { plugin.makePanelView?() ?? NSView() }
-                        .frame(width: 352, height: min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200))
-                    options(plugin, columns: 3)
+                        .id(besidePanel ? refresh : 0)   // a changed preference shows at once
+                        .frame(width: alone ? nil : 352, height: min(max(CGFloat(plugin.panelHeight ?? 130), 40), 200))
+                    if !alone { options(plugin, columns: besidePanel ? 2 : 3) }
+                } else if let only = onlyAction(of: plugin) {
+                    // One thing to do, or a switch: the whole page is its glass
+                    glass(plugin, width: nil).overlay(alignment: .bottomTrailing) {
+                        if let act = only.act {
+                            Button(only.title) { act(); refreshSoon() }
+                                .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44)).padding(16)
+                        }
+                    }
                 } else {
                     glass(plugin)
                     options(plugin, columns: 4)
@@ -58,7 +78,7 @@ struct PluginOptionsView: View {
     }
 
     /// Any plugin at a glance: its glass, with its reading or its state on it
-    private func glass(_ plugin: NotcholinoPlugin) -> some View {
+    private func glass(_ plugin: NotcholinoPlugin, width: CGFloat? = 200) -> some View {
         let look = FunctionLook(plugin)
         return Glass(level: look.level, moving: look.moving, wave: 5, length: 110) {
             VStack(alignment: .leading, spacing: 0) {
@@ -73,44 +93,49 @@ struct PluginOptionsView: View {
                 }
             }
             .padding(16)
-            .frame(width: 200, height: NotchStyle.pageHeight, alignment: .leading)
+            .frame(width: width, height: NotchStyle.pageHeight, alignment: .leading)
+            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The single thing a plugin offers, when it offers no more than that; `act` is nil for one that only watches
+    private func onlyAction(of plugin: NotcholinoPlugin) -> (title: String, act: (() -> Void)?)? {
+        guard let menu else { return nil }
+        let groups = groups(of: menu)
+        if groups.isEmpty {
+            let onOff = plugin.isActive ? "Turn off" : "Turn on"
+            if let quick = PluginShortcutAction.quick(for: plugin) {
+                return (quick.idle != "Off" ? quick.idle : onOff, { quick.perform(on: plugin, open: { _ in }) })
+            }
+            return (onOff, plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) ? { plugin.controlCenterButtonTapped?() } : nil)
+        }
+        guard groups.count == 1, groups[0].isFewActions, groups[0].items.count == 1, let item = groups[0].items.first else { return nil }
+        return (item.title, { plugin.performMenuAction(item.id) })
     }
 
     /// What the plugin offers, drawn by what it is: readings as large figures, a history as a landscape, durations as glasses each as
     /// full as it is long, colors as themselves. It fills the page when there is room, and scrolls when there is not.
     @ViewBuilder private func options(_ plugin: NotcholinoPlugin, columns: Int) -> some View {
         let groups = groups(of: menu ?? [])
-        let hasPanel = plugin.responds(to: #selector(NotcholinoPlugin.makePanelView))
         let least = groups.map { height(of: $0, columns: columns, across: across(groups)) }.reduce(0, +) + 10 * CGFloat(max(groups.count - 1, 0))
         Group {
             if menu == nil {
                 Color.clear
-            } else if groups.isEmpty {
-                VStack(alignment: .leading, spacing: 16) {
-                    guide(plugin, hasPanel: hasPanel)
-                    if let quick = PluginShortcutAction.quick(for: plugin) {
-                        Button(quick.idle != "Off" ? quick.idle : plugin.isActive ? "Turn off" : "Turn on") { quick.perform(on: plugin, open: { _ in }); refreshSoon() }
-                            .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
-                    } else if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
-                        Button(plugin.isActive ? "Turn off" : "Turn on") { plugin.controlCenterButtonTapped?(); refreshSoon() }
-                            .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
-                    }
-                }
-                .frame(maxHeight: .infinity)
             } else if groups.count == 1, groups[0].isFewActions {
-                // One to four things to do and nothing to read: say what it is for, and make them easy to hit
-                VStack(alignment: .leading, spacing: 16) {
-                    guide(plugin, hasPanel: hasPanel)
-                    HStack(spacing: 8) {
-                        ForEach(groups[0].items, id: \.id) { item in
-                            Button(item.title) { plugin.performMenuAction(item.id); refreshSoon() }
-                                .buttonStyle(LevelButtonStyle(groups[0].items.count == 1 && !item.destructive ? .accent : .plain, height: 44))
+                // Two to four things to do: each a card as tall as the page
+                HStack(spacing: 8) {
+                    ForEach(groups[0].items, id: \.id) { item in
+                        Button { plugin.performMenuAction(item.id); refreshSoon() } label: {
+                            Text(item.title).font(Level.font(20, .semibold)).lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                                .foregroundStyle(Level.ink).padding(16)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                                .background(Level.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(PressStyle())
                     }
                 }
-                .frame(maxHeight: .infinity)
             } else if least <= NotchStyle.pageHeight {
                 stack(groups, plugin, columns)
             } else {
@@ -118,12 +143,6 @@ struct PluginOptionsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func guide(_ plugin: NotcholinoPlugin, hasPanel: Bool) -> some View {
-        Text(PluginPreferences.guide(for: plugin))
-            .font(hasPanel ? Level.font(14) : Level.font(22, .semibold)).foregroundStyle(hasPanel ? Level.secondary : Level.ink)
-            .lineLimit(4).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
     }
 
     private func stack(_ groups: [OptionGroup], _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {

@@ -17,7 +17,7 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: BatLifePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Battery level, health, cycles, power and time left, from your Mac's battery." }
+    var pluginDescription: String { "Your battery's charge, health, cycles, temperature and power draw." }
 
     // MARK: Readings
 

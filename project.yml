@@ -65,7 +65,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.notchy
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NotchyExtension
-        MARKETING_VERSION: "0.3.1-alpha"
+        MARKETING_VERSION: "0.3.2-alpha"
         CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -82,7 +82,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.snap
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: SnapExtension
-        MARKETING_VERSION: "0.2.2-alpha"
+        MARKETING_VERSION: "0.2.3-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -136,7 +136,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.prompter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PrompterExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.1.1"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -343,7 +343,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.picker
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PickerPlugin
-        MARKETING_VERSION: "0.1.0-alpha"
+        MARKETING_VERSION: "0.1.1-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -429,7 +429,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.mirror
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: MirrorPlugin
-        MARKETING_VERSION: "0.1.1"
+        MARKETING_VERSION: "0.1.2"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

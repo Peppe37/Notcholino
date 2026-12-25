@@ -4,6 +4,7 @@ import Foundation
 /// What a copied text is, so it can look like it
 enum ClipKind: Equatable {
     case color(red: Double, green: Double, blue: Double)
+    case link(site: String, rest: String)
     case code
     case words
 
@@ -13,7 +14,17 @@ enum ClipKind: Equatable {
     init(_ text: String, from app: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let rgb = Self.color(t) { self = .color(red: rgb.0, green: rgb.1, blue: rgb.2); return }
+        if let link = Self.link(t) { self = .link(site: link.0, rest: link.1); return }
         self = Self.coders.contains(app.lowercased()) || Self.looksLikeCode(t) ? .code : .words
+    }
+
+    /// A web address alone: its site, and what comes after it
+    static func link(_ t: String) -> (String, String)? {
+        guard t.count < 2000, !t.contains(where: \.isWhitespace), let url = URL(string: t), ["http", "https"].contains(url.scheme?.lowercased()),
+              let host = url.host(), host.contains(".") || host == "localhost" else { return nil }
+        let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let rest = (url.path() + (url.query().map { "?" + $0 } ?? "")).removingPercentEncoding ?? url.path()
+        return (site, rest == "/" ? "" : rest)
     }
 
     /// "#E9785C", "#abc", "rgb(233, 120, 92)"

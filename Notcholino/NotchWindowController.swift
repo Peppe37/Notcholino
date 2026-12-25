@@ -1003,7 +1003,9 @@ struct NotchContentView: View {
                     .fill(.black)
                     .frame(height: pillH)
                     .padding(.horizontal, flare)
-            } else {
+            }
+            // A song playing meanwhile keeps its cover
+            if live.level == nil || isPlayingCompact {
                 SpinningCover(image: music.albumArt, size: coverSize, playing: music.isPlaying)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: pillH)

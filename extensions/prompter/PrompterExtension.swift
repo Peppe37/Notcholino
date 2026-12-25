@@ -10,7 +10,7 @@ final class PrompterExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Prompter" }
     var extensionVersion: String { Bundle(for: PrompterExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A teleprompter in the notch: your text scrolls right under the camera, at the speed you speak." }
+    var extensionDescription: String { "A teleprompter right under the camera, scrolling at the speed you speak." }
     var extensionSymbol: String { "text.alignleft" }
 
     func setHost(_ host: NotcholinoHost) {

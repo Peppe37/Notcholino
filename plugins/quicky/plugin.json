@@ -2,19 +2,19 @@
   "id": "quicky",
   "target": "Quicky",
   "name": "Quicky",
-  "description": "Lock the screen, turn the display off or start the screen saver, in one click.",
+  "description": "Locks the screen, turns the display off or starts the screen saver.",
   "author": "Giuseppe",
   "icon": "lock.display",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "Three things macOS hides in menus, in one click: lock the screen now, turn the display off, or start the screen saver.",
+  "details": "Three actions macOS keeps in menus and corners, one click away in the notch. Each happens as soon as you click it, and you can give your favorite a keyboard shortcut.",
   "features": [
-    "Lock the screen",
-    "Turn the display off",
-    "Start the screen saver"
+    "Lock screen",
+    "Turn display off",
+    "Start screen saver"
   ],
-  "permissions": "No permission needed.",
+  "permissions": "Nothing.",
   "category": "Utilities",
   "tags": [
     "lock",

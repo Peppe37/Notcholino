@@ -114,29 +114,72 @@ struct NowPlayingNotchView: View {
     var body: some View {
         let look = music.songColor
         GeometryReader { geo in
-            Glass(level: dragged ?? music.level, edge: .leading, moving: music.isPlaying, wave: 6, length: 110, color: look.fill, onColor: look.on,
-                  fill: gradient ? music.songGradient : nil, animated: dragged == nil) {
-                HStack(spacing: 24) {
-                    Color.clear.frame(width: record ? 190 : 168, height: 168)
-                    VStack(alignment: .leading, spacing: 0) {
-                        words
-                        Spacer(minLength: 0)
-                        if music.hasTrack { bottom }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(20)
-                .frame(width: geo.size.width, height: geo.size.height)
+            Group {
+                if record { deck } else { filled(geo.size, look) }
             }
-            // The glass draws what is in it twice: a record that turns is on top of it, once
-            .overlay(alignment: .leading) { cover.padding(.leading, 20) }
             .dragsSong(music, width: geo.size.width, dragged: $dragged)
+            .overlay(alignment: .topTrailing) { styleButton(look) }
         }
         .frame(height: NotchStyle.pageHeight)
         .pageMargins()
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Forward 15 seconds") { if canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
         .accessibilityAction(named: "Back 15 seconds") { if canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
+    }
+
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            words.padding(.trailing, 36)
+            Spacer(minLength: 0)
+            if music.hasTrack { bottom }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func filled(_ size: CGSize, _ look: SongColor) -> some View {
+        Glass(level: dragged ?? music.level, edge: .leading, moving: music.isPlaying, wave: 6, length: 110, color: look.fill, onColor: look.on,
+              fill: gradient ? music.songGradient : nil, animated: dragged == nil) {
+            HStack(spacing: 24) {
+                Color.clear.frame(width: 168, height: 168)
+                column
+            }
+            .padding(20)
+            .frame(width: size.width, height: size.height)
+        }
+        .overlay(alignment: .leading) { cover.padding(.leading, 20) }
+    }
+
+    /// The record on its turntable: the arm tells how far the song is
+    private var deck: some View {
+        HStack(spacing: 16) {
+            Button(action: openPlayer) {
+                TurntableDeck(image: music.hasTrack ? music.albumArt : nil, playing: music.isPlaying, level: music.hasTrack ? dragged ?? music.level : nil)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .disabled(!music.hasTrack)
+            .help("Open the player")
+            .accessibilityLabel("Open the player")
+            column.padding(.vertical, 20).padding(.trailing, 20)
+        }
+        .foregroundStyle(Level.ink)
+        .frame(height: NotchStyle.pageHeight)
+        .background(Level.card)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// From the song that fills the page to the turntable, and back
+    private func styleButton(_ look: SongColor) -> some View {
+        Button { record.toggle() } label: {
+            Image(systemName: record ? "square.lefthalf.filled" : "opticaldisc").font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Level.ink).frame(width: 32, height: 32)
+                .background(record ? Level.raised : .black, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .padding(14)
+        .help(record ? "Fill the page with the song" : "Turntable")
+        .accessibilityLabel(record ? "Fill the page with the song" : "Turntable")
     }
 
     @ViewBuilder private var words: some View {
@@ -187,13 +230,7 @@ struct NowPlayingNotchView: View {
 
     private var cover: some View {
         Button(action: openPlayer) {
-            if record, music.hasTrack {
-                SpinningCover(image: music.albumArt, size: 168, playing: music.isPlaying, style: .record)
-                    .contentShape(Circle())
-                    .overlay(alignment: .topTrailing) { Tonearm(playing: music.isPlaying, size: 168).offset(x: 24, y: -4) }
-            } else {
-                CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 168, radius: 12)
-            }
+            CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 168, radius: 12)
         }
         .buttonStyle(PressStyle())
         .disabled(!music.hasTrack)

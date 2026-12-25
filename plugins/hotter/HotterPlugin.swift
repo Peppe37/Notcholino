@@ -16,7 +16,7 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: HotterPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "The temperature of your Mac in the notch, with a color that turns red as it heats up." }
+    var pluginDescription: String { "Your Mac's temperature, on the button." }
 
     // MARK: Settings
 

@@ -19,7 +19,7 @@ final class TidyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: TidyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Hide the icons on your Desktop with one click, and show them again with another." }
+    var pluginDescription: String { "Hides the icons on your desktop, and brings them back." }
 
     // MARK: State
 

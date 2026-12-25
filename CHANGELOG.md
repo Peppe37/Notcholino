@@ -10,10 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.8.0] - 2026-12-25
 
 ### Added
-- **Themes**, in Settings: a theme changes the colors of the notch and what its levels are made of. Take new ones from the store. The first is **Dots**, where a level is a board of small lights that come on. [How to make one](themes/README.md).
+- **Themes**, in Settings: a theme changes the colors of the notch and what its levels are made of. Take new ones from the store: **Dots** and **Platform**, where a level is a board of small lights, and **Mono**, without color. [How to make one](themes/README.md).
+- **The turntable fills the page**: a large record, with an arm that crosses it as the song goes by. A button on the music page switches to it and back.
 - A new page for every plugin that had only a column of buttons: readings in large, the past as a landscape, lengths of time as glasses to choose from, colors as themselves.
 - The wave moves: along the song while it plays, and on every glass with something running. It stops with the song, and with Reduce Motion.
 - The calendar goes everywhere: arrows for the weeks, scroll up and down for the days (on the week, for the weeks), a button back to today, and a dot under the days with something in them. Click the name of the month to open the whole month, with the events of the day beside it.
+
+### Changed
+- The line under the closed notch is for everything with an end that a plugin counts down, such as Tomato, Espresso and CloseMe, and never for the song. With more than one, it shows the last you started, and the cover of the song stays beside it.
+- The pages in the notch no longer explain themselves. A plugin that only turns something on is one large glass with its button, and Mirror has the choice of the camera beside the picture.
+- The texts of the store and of Settings are rewritten: shorter, with permissions and limits where you decide to install.
 
 ### Fixed
 - Two fingers sideways turn the page also on Notchy's answers, on any list that scrolls, and after writing in a text field.

@@ -2,20 +2,19 @@
   "id": "devices",
   "target": "Devices",
   "name": "Devices",
-  "description": "The battery of your AirPods, mouse, keyboard and other Bluetooth devices.",
+  "description": "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices.",
   "author": "Giuseppe",
   "icon": "airpodspro",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "The battery of everything Bluetooth, in one place. The button shows the lowest one, colored by how low it is; open it for AirPods (each earbud and the case), the mouse, the keyboard, the trackpad and the controller.",
+  "details": "The button shows whichever device is lowest. Open it to see them all, with each AirPod and the case listed separately. A device appears only if it reports its battery to macOS, and some don't.",
   "features": [
-    "Lowest battery as the button",
-    "Each earbud and the case",
-    "Mouse, keyboard, trackpad, controllers",
-    "Read in the background, never slows the notch"
+    "The lowest battery on the button",
+    "Left, right and case for AirPods",
+    "Mice, keyboards, trackpads and game controllers"
   ],
-  "permissions": "Reads the Bluetooth report from macOS. No permission needed.",
+  "permissions": "Nothing. It reads the Bluetooth report from macOS.",
   "category": "System",
   "tags": [
     "bluetooth",

@@ -4,22 +4,28 @@
   "kind": "extension",
   "principalClass": "VikunjaExtension",
   "name": "Vikunja",
-  "description": "See your Vikunja Kanban boards and move or add tasks from the notch.",
+  "description": "Your Vikunja Kanban boards in the notch.",
   "author": "Giuseppe",
   "icon": "rectangle.split.3x1",
   "version": "0.1.2",
   "apiVersion": 1,
   "minAppVersion": "0.1.0",
   "category": "Productivity",
-  "tags": ["kanban", "tasks", "projects", "vikunja", "self-hosted"],
-  "details": "Connect Vikunja Cloud or your own HTTPS server in Settings → Your notch → Vikunja. Choose a Kanban board from the notch, use a card's menu to move it on boards with manual columns, or add a task to the project without opening your browser.",
-  "features": [
-    "Select a project Kanban board and browse its columns",
-    "Move tasks between manual columns and add tasks to the project",
-    "Open any task or the board in Vikunja",
-    "Test the connection and keep credentials in the macOS Keychain",
-    "Connect through Cloudflare Access with a service token"
+  "tags": [
+    "kanban",
+    "tasks",
+    "projects",
+    "vikunja",
+    "self-hosted"
   ],
-  "permissions": "Network access only to the Vikunja instance you configure. Credentials are stored in the macOS Keychain.",
-  "capabilities": ["network"]
+  "details": "Connect Vikunja Cloud or your own server over HTTPS, then choose a board. You can move cards between columns, add tasks to the project, and open any of them in Vikunja. Cards can be moved on boards with manual columns.",
+  "features": [
+    "Move and add tasks without opening the browser",
+    "Test the connection from Settings",
+    "Works behind Cloudflare Access with a service token"
+  ],
+  "permissions": "Network access to the server you set. Credentials are kept in the macOS Keychain.",
+  "capabilities": [
+    "network"
+  ]
 }

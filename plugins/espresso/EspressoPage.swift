@@ -66,7 +66,7 @@ struct EspressoPage: View {
 
     private func line(_ minutes: Int, forever: Bool, now: Date) -> String {
         if forever { return "Until you turn it off" }
-        guard minutes > 0 else { return "Your Mac sleeps as usual. Drag up to keep it awake" }
+        guard minutes > 0 else { return "Drag up to keep your Mac awake" }
         let end = dragged != nil ? now.addingTimeInterval(Double(minutes) * 60) : (plugin.end ?? now)
         return "Awake until \(end.formatted(date: .omitted, time: .shortened))"
     }

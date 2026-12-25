@@ -80,7 +80,7 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("Opening and moving around")
             } footer: {
-                Text("The top edge is a thin strip, so reaching for a browser's tabs doesn't open the notch by accident. Once open, the whole notch keeps it open. Swipe with two fingers to move between its pages.")
+                Text("With the top edge, the notch opens only when the pointer touches the edge of the screen, so reaching for a browser tab doesn't open it. Swipe with two fingers to change page.")
             }
             PermissionsSection()
             AboutSections()
@@ -121,7 +121,7 @@ struct DisplaysSettingsView: View {
             } header: {
                 Text("Closed size")
             } footer: {
-                Text("Notcholino draws its notch as wide as the one of your MacBook. If the real one looks a bit wider or narrower, move the sliders: a sample strip appears under the notch so you can match them. 0 is the measured size.")
+                Text("Adjust these if the notch looks wider or narrower than the real one. A strip appears under it while you do, to compare. 0 is the measured size.")
             }
         }
         .formStyle(.grouped)
@@ -193,7 +193,7 @@ struct HidingSection: View {
         } header: {
             Text("Hiding")
         } footer: {
-            Text("While hidden, the notch does not open when you point at it, and messages, music and icons stay out of sight. The volume and brightness bars, your keyboard shortcuts and extensions you started still show.")
+            Text("While hidden, the notch doesn't open when you point at it and shows no messages, music or icons. Volume and brightness, keyboard shortcuts and extensions you start still work.")
         }
     }
 }
@@ -218,7 +218,7 @@ struct SystemHUDAccessSection: View {
                 }
             }
         } footer: {
-            Text("To hide the system HUD, Notcholino handles the volume and brightness keys itself, which needs access in System Settings → Privacy & Security → Accessibility. Without it, the keys keep working as usual. If it looks switched on there but this still says it isn't, click Authorize: Notcholino clears the old entry left by a previous version and asks again.")
+            Text("To replace the macOS HUD, Notcholino handles the volume and brightness keys, which needs Accessibility. If System Settings shows it as on and this page doesn't, click Authorize to renew it.")
         }
     }
 }
@@ -316,7 +316,7 @@ struct DevicesSettingsView: View {
             } header: {
                 Text("Do Not Disturb")
             } footer: {
-                Text("macOS only tells apps whether a Focus is on, not which one. The moon shows for any of them.")
+                Text("The moon shows for any Focus, because macOS doesn't tell apps which one is on.")
             }
         }
         .formStyle(.grouped)
@@ -342,7 +342,7 @@ struct ShelfSettingsView: View {
             Section {
                 Toggle("Show the Shelf", isOn: $enabled)
             } footer: {
-                Text("Drag a screenshot, a recording or any file toward the notch: it opens on the Shelf and keeps the file there, without saving it on your Desktop. Drag it out again whenever you like. Its page only appears while it holds something.")
+                Text("Drag a screenshot or any file to the notch to keep it there, and drag it out when you need it. The page appears while the Shelf holds something.")
             }
 
             Section {
@@ -353,7 +353,7 @@ struct ShelfSettingsView: View {
                 }
                 .onChange(of: retention) { _ in shelf.prune() }
             } footer: {
-                Text("\"Until restart\" empties the Shelf when Notcholino starts again, which also happens after restarting the Mac.")
+                Text("\"Until restart\" empties the Shelf each time Notcholino starts.")
             }
 
             Section {
@@ -390,17 +390,17 @@ struct NowPlayingSettingsView: View {
                 Toggle("Detect any app", isOn: $systemDetect)
                     .onChange(of: systemDetect) { _ in SystemNowPlayingMonitor.shared.apply() }
             } footer: {
-                Text("Besides Spotify and Apple Music, show whatever macOS reports as playing: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only available for Spotify and Apple Music.")
+                Text("Also show what plays in other apps and in the browser, such as YouTube, Netflix or Podcasts. Shuffle, repeat and like work with Spotify and Apple Music.")
             }
 
             Section("Look") {
+                Picker("Music page", selection: $record) {
+                    Text("Filled by the song").tag(false)
+                    Text("Turntable").tag(true)
+                }
                 Picker("Color of the song", selection: $gradient) {
                     Text("Colors of the cover").tag(true)
                     Text("One color").tag(false)
-                }
-                Picker("Cover", selection: $record) {
-                    Text("Square").tag(false)
-                    Text("Turntable").tag(true)
                 }
             }
 
@@ -451,7 +451,7 @@ struct NowPlayingSettingsView: View {
             } header: {
                 Text("Spotify Likes")
             } footer: {
-                Text("Connect your Spotify account once to see and toggle liked songs.")
+                Text("Connect your Spotify account to see and change your liked songs.")
             }
         }
         .formStyle(.grouped)
@@ -544,7 +544,7 @@ struct AboutSections: View {
                 Button(updates.isChecking ? "Checking…" : "Check now") { Task { await updates.check() } }
                     .disabled(updates.isChecking)
             } footer: {
-                Text("Once a day, Notcholino asks GitHub for the list of releases (a single small request) and tells you when there is a newer one. It never downloads or installs anything by itself: Update and restart does it when you press it, keeping your permissions.")
+                Text("Notcholino checks GitHub once a day. Nothing is downloaded or installed until you press Update and restart, and your permissions are kept.")
             }
             Section {
                 Link("GitHub Repository",
@@ -714,7 +714,7 @@ struct PluginDetailView: View {
                     if !plugin.isOfficial {
                         VStack(alignment: .leading, spacing: 6) {
                             Label("Made by the community", systemImage: "person.2.fill").font(.headline)
-                            Text("\(plugin.publisherName)\(plugin.publisher?.github.map { " (github.com/\($0))" } ?? "") made this, not the Notcholino project. Its source was reviewed on GitHub before it was listed, and what you download is built from that source by the project. Still, it runs inside Notcholino with the app's permissions: install it if you trust its maker.")
+                            Text("\(plugin.publisherName)\(plugin.publisher?.github.map { " (github.com/\($0))" } ?? "") made this. The Notcholino project reviewed its source and builds the download from it. It runs with Notcholino's permissions, so install it if you trust its maker.")
                                 .font(.callout).fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(12)
@@ -880,7 +880,6 @@ struct PluginStoreView: View {
                     VStack(spacing: 6) {
                         Image(systemName: "magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
                         Text(query.isEmpty ? "Nothing here yet." : "Nothing matches \"\(query)\".").foregroundStyle(.secondary)
-                        Text("Search looks at names, descriptions, what something does, who made it and its keywords.").font(.caption).foregroundStyle(.tertiary)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
@@ -891,7 +890,7 @@ struct PluginStoreView: View {
                 if let message = store.message {
                     Text(message).font(.caption).foregroundStyle(.orange)
                 }
-                Text("Everything here is built by the Notcholino project from source that was reviewed on GitHub, downloaded from its releases and checked against a published checksum. Things made by the community say who made them.")
+                Text("Everything here is built by the Notcholino project from public source and checked when it is downloaded. Community work carries its maker's name.")
                     .font(.caption).foregroundStyle(.secondary)
 
                 DisclosureGroup("For developers", isExpanded: $showDeveloper) {

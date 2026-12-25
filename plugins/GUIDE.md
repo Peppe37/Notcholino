@@ -113,7 +113,7 @@ A plugin with `controlCenterButtonTapped()` can also offer that primary action.
 
 For a richer installed settings page, implement the optional Foundation-only API:
 
-- `pluginUsage`: concise instructions for using the plugin.
+- `pluginUsage`: only what people could not find out by using the plugin. Settings shows it; the notch never does. Most plugins don't need it.
 - `settingsItems()`: persistent options such as checked choices or steppers, using the same dictionaries as `menuItems()`. Changes go through `performMenuAction(_:)`.
 - `shortcutActions()`: static dictionaries with an `id` and `title`. A shortcut calls `performMenuAction(_:)` only when the ID is currently available in `menuItems()`. Use stable IDs for commands; omit rows for transient data such as individual clipboard history entries.
 

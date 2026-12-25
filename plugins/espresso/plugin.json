@@ -2,19 +2,18 @@
   "id": "espresso",
   "target": "Espresso",
   "name": "Espresso",
-  "description": "Keep your Mac and its screen awake, indefinitely or for a set time.",
+  "description": "Keeps your Mac and its screen awake for as long as you choose.",
   "author": "Giuseppe",
   "icon": "cup.and.saucer.fill",
   "version": "0.2.1-alpha",
   "apiVersion": 1,
-  "details": "Keep your Mac and its screen awake, like a coffee for your computer. Indefinitely, for 10 minutes up to 12 hours, or until a time you pick. It only holds power assertions, which macOS releases by itself when Notcholino stops.",
+  "details": "Drag the glass up to set how long, up to 8 hours, pick a time of day, or leave it on until you turn it off. It uses the same macOS request as the caffeinate command, so your sleep settings are never touched and the Mac sleeps as usual when it ends.",
   "features": [
-    "Awake for as long as you choose",
-    "The screen stays on too",
-    "Nothing is left behind when it stops",
-    "Same effect as the caffeinate command"
+    "Up to 8 hours, or no limit",
+    "Until a time you pick",
+    "A line under the notch shows the time left"
   ],
-  "permissions": "No permission needed.",
+  "permissions": "Nothing.",
   "category": "System",
   "tags": [
     "awake",

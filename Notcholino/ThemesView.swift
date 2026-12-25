@@ -42,7 +42,7 @@ struct ThemesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Text("A theme changes the colors of the notch and what its levels are made of. It is applied at once.").foregroundStyle(.secondary)
+                Text("A theme changes the colors of the notch and how its levels are drawn.").foregroundStyle(.secondary)
                 section("On this Mac", [.liquid] + shelf.owned)
                 section("In the store", others)
                 if store.isLoading, store.themes.isEmpty { ProgressView().controlSize(.small) }

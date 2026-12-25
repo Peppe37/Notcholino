@@ -2,20 +2,19 @@
   "id": "closeme",
   "target": "CloseMe",
   "name": "CloseMe",
-  "description": "Close the lid and keep the Mac running. The screen goes dark so it doesn't overheat.",
+  "description": "Keeps your Mac running with the lid closed, for as long as you choose.",
   "author": "Giuseppe",
   "icon": "laptopcomputer",
   "version": "0.3.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "Keep the Mac running with the lid closed, and have the screen go dark so it doesn't heat up shut inside the lid. Experimental: it needs your administrator password, switches itself off after at most 12 hours, when Notcholino quits, or when the battery is nearly empty, and it gives back the setting it changed. It changes a global macOS setting, so treat it as experimental and check that sleep works after you use it.",
+  "details": "Choose how long, close the lid, and downloads, music or a build carry on. The screen goes dark to keep the heat down. CloseMe does this by switching off a macOS sleep setting, and it switches it back on when the time is up, when you turn it off, when the battery runs low, or when Notcholino quits or crashes. If it is ever left off, the page shows a Restore sleep button. A closed Mac that is running gets hot, so turn CloseMe off before you put it in a bag.",
   "features": [
-    "Lid closed, Mac awake, screen at zero",
-    "Always put back: on quit, on a crash, after a restart",
+    "12 hours at most",
     "Stops by itself on a low battery",
-    "Restore button if something is ever left over"
+    "Sleep is back on after a crash or a restart"
   ],
-  "permissions": "Asks for your administrator password to change a macOS power setting.",
+  "permissions": "Your administrator password each time you turn it on, because sleep is a setting of the whole Mac.",
   "category": "System",
   "tags": [
     "lid",

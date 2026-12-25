@@ -2,6 +2,7 @@
 
 ## [0.3.1-beta] - 2026-12-25
 
+- Shorter texts on its page.
 - Its page follows the theme you choose in Notcholino 1.8.0.
 
 ## [0.3.0-beta] - 2026-12-25

@@ -2,20 +2,19 @@
   "id": "clippy",
   "target": "Clippy",
   "name": "Clippy",
-  "description": "The last things you copied, to copy again with a click. Kept in memory only, never on disk.",
+  "description": "The last things you copied, each looking like what it is, ready to copy again.",
   "author": "Giuseppe",
   "icon": "doc.on.clipboard",
   "version": "0.2.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
-  "details": "A short memory for the things you copy. Clippy keeps the last twenty texts, images and files, and copies any of them again with a click. It never writes them to disk and forgets everything when Notcholino quits; what password managers mark as secret is never kept.",
+  "details": "Text, links, colors, code, images and files each look different in the gallery, with the app they came from. Clippy keeps the last 20, or from 5 to 50 if you change it in Settings. Click one to copy it again, or search by word or by app. The list lives in memory: it is never written to disk, and it is gone when Notcholino quits. Anything a password manager marks as secret is left out.",
   "features": [
-    "The last 20 copies: text, images, files",
-    "One click to copy again",
-    "In memory only, never on disk",
-    "Skips what password managers mark as secret"
+    "5 to 50 things, 20 to start with",
+    "Search by word or by app",
+    "Clear the whole list with one button"
   ],
-  "permissions": "Reads the clipboard. No permission needed.",
+  "permissions": "Nothing. It reads the clipboard while Notcholino is open.",
   "category": "Productivity",
   "tags": [
     "clipboard",

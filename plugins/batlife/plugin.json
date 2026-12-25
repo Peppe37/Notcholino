@@ -2,20 +2,20 @@
   "id": "batlife",
   "target": "BatLife",
   "name": "BatLife",
-  "description": "Battery level, health, cycles, power and time left, from your Mac's battery.",
+  "description": "Your battery's charge, health, cycles, temperature and power draw.",
   "author": "Giuseppe",
   "icon": "battery.100",
   "version": "0.1.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.9.0",
-  "details": "Everything your battery knows, one click away. The button is the charge level, colored by how full it is (blue while charging); open it for the health of the battery, the charge cycles, the power in use, the time left and the temperature.",
+  "details": "The button is a glass filled to your charge. Its page shows health, charge cycles, temperature, the watts going in or out, and the time left until empty or full. Turn on the power graph to see the last few minutes.",
   "features": [
-    "Charge level as the button, green to red",
-    "Battery health and cycle count",
-    "Power in use and time to empty or full",
-    "A small graph of the last minutes"
+    "Charge at a glance on the button",
+    "Health and charge cycles against the design limit",
+    "Watts in or out, and the charger's rating",
+    "Time to empty or full"
   ],
-  "permissions": "Reads the battery from macOS. No permission needed.",
+  "permissions": "Nothing. It reads the battery from macOS.",
   "category": "System",
   "tags": [
     "battery",

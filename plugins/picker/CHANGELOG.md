@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1-alpha] - 2026-12-25
+
+### Changed
+- Shorter texts on its page.
+
 ## [0.1.0-alpha] - 2026-10-15
 
 ### Added

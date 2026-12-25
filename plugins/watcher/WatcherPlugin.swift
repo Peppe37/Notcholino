@@ -20,7 +20,7 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: WatcherPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "An icon beside the notch while the microphone or the camera is in use, and a popup when it starts." }
+    var pluginDescription: String { "Shows an icon beside the notch while the microphone or camera is in use." }
 
     // MARK: No button
 

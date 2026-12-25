@@ -86,7 +86,7 @@ struct YourNotchView: View {
     private var installed: [NotchFunction] {
         Self.own.filter(isOn)
             + plugins.loadedPlugins.map { p in
-                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: p.pluginDescription, kind: .plugin(p.pluginIdentifier))
+                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: store.description(of: p), kind: .plugin(p.pluginIdentifier))
             }
             + extensions.loaded.filter { extensions.storeIDs.contains($0.extensionIdentifier) || extensions.developerMode }.map { x in
                 NotchFunction(id: "x:" + x.extensionIdentifier, name: x.extensionName, icon: ExtensionManager.symbol(of: x), note: extensions.isEnabled(x.extensionIdentifier) ? x.extensionDescription : "Switched off", kind: .page(x.extensionIdentifier))

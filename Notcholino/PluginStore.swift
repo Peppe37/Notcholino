@@ -112,6 +112,14 @@ final class PluginStore: ObservableObject {
 
     private var pluginManager: PluginManager { .shared }
 
+    /// The line that says what something is: the store's, which can be improved without a new version, or its own while the store is out of reach
+    func description(of plugin: NotcholinoPlugin) -> String {
+        available.first { !$0.isExtension && $0.id == plugin.pluginIdentifier }?.description ?? plugin.pluginDescription
+    }
+    func extensionDescription(of ext: NotcholinoExtension) -> String {
+        available.first { $0.isExtension && $0.id == ext.extensionIdentifier }?.description ?? ext.extensionDescription
+    }
+
     func refresh() async {
         isLoading = true
         defer { isLoading = false }

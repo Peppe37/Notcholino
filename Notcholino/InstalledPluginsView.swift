@@ -24,12 +24,12 @@ struct InstalledPluginDetail: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plugin.pluginName).font(.title2.weight(.semibold))
                         Text("\(plugin.pluginVersion) · \(plugin.pluginAuthor)").font(.caption).foregroundStyle(.secondary)
-                        Text(plugin.pluginDescription).font(.callout).foregroundStyle(.secondary)
+                        Text(PluginStore.shared.description(of: plugin)).font(.callout).foregroundStyle(.secondary)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            Section("How to use") {
-                Text(PluginPreferences.guide(for: plugin)).font(.callout)
+            Section {
+                if let guide = PluginPreferences.guide(for: plugin) { Text(guide).font(.callout) }
                 Button("Open in the notch") { shortcuts.openPlugin(id) }
             }
             Section("Keyboard shortcut") {
@@ -58,7 +58,7 @@ struct InstalledPluginDetail: View {
                     setting(option)
                 }
                 if options.isEmpty && plugin.controlCenterHidden == true {
-                    Text("This plugin runs automatically and has no additional options.").font(.callout).foregroundStyle(.secondary)
+                    Text("It works by itself, with nothing to set.").font(.callout).foregroundStyle(.secondary)
                 }
             }
             Section {

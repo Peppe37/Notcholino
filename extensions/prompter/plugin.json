@@ -4,10 +4,10 @@
   "kind": "extension",
   "principalClass": "PrompterExtension",
   "name": "Prompter",
-  "description": "A teleprompter in the notch: your text scrolls right under the camera, at the speed you speak.",
+  "description": "A teleprompter right under the camera, scrolling at the speed you speak.",
   "author": "Giuseppe",
   "icon": "text.alignleft",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 1,
   "minAppVersion": "1.3.0",
   "category": "Productivity",
@@ -21,15 +21,14 @@
     "recording",
     "meeting"
   ],
-  "details": "Paste what you want to say and press Start. The text rolls up right under the camera, so you read it and still look at the people you are talking to. The speed is in words a minute, so the time left is always right. Click the text to pause, scroll to move it by hand, or do it all with a keyboard shortcut while you are in another app. If you share your whole screen, people can see the prompter: share a window instead.",
+  "details": "Paste what you want to say and press Start. The text scrolls just below the camera, so you can read and still look at people. Set the speed in words a minute and the time left stays accurate. Click the text to pause it or scroll to move it by hand. If you share your whole screen, others can see the prompter, so share a window instead.",
   "features": [
     "Speed in words a minute, with the time left",
-    "Pause and go on from the same word, even after changing the text",
-    "A keyboard shortcut to start and pause from any app",
-    "Text size and countdown of your choice",
-    "Your script stays on your Mac"
+    "Picks up from the same word after a pause or an edit",
+    "Shortcut to start and pause from any app",
+    "Adjustable text size and countdown"
   ],
-  "permissions": "No permission needed.",
+  "permissions": "Nothing. Your script stays on your Mac.",
   "capabilities": [
     "files"
   ]

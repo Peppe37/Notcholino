@@ -23,7 +23,8 @@ final class Turntable {
 
 /// A round cover that turns while the song plays. The turning is left to the system's render server: the app does nothing for it.
 struct SpinningCover: View {
-    enum Style { case label, record }
+    /// `lp` is the record seen from close: a smaller label and all its grooves
+    enum Style { case label, record, lp }
     let image: NSImage?
     let size: CGFloat
     let playing: Bool
@@ -120,11 +121,12 @@ final class DiscView: NSView {
         func ring(_ radius: CGFloat) -> CGRect { CGRect(x: size / 2 - radius, y: size / 2 - radius, width: radius * 2, height: radius * 2) }
         // The vinyl, with its grooves
         var label = whole
-        if style == .record {
-            context.setFillColor(CGColor(gray: 0.055, alpha: 1)); context.fillEllipse(in: whole)
-            label = ring(size * 0.33)
+        if style != .label {
+            let hole = style == .lp ? 0.18 : 0.33
+            context.setFillColor(CGColor(gray: style == .lp ? 0.03 : 0.055, alpha: 1)); context.fillEllipse(in: whole)
+            label = ring(size * hole)
             context.setLineWidth(0.5)
-            for (i, r) in stride(from: size * 0.355, to: size * 0.485, by: max(size * 0.016, 1.5)).enumerated() {
+            for (i, r) in stride(from: size * (hole + 0.025), to: size * 0.485, by: max(size * 0.016, 1.5)).enumerated() {
                 context.setStrokeColor(CGColor(gray: 1, alpha: i % 3 == 0 ? 0.2 : 0.09)); context.strokeEllipse(in: ring(r))
             }
         }
@@ -137,38 +139,44 @@ final class DiscView: NSView {
             context.draw(cover, in: CGRect(x: label.midX - w / 2, y: label.midY - h / 2, width: w, height: h))
         }
         context.restoreGState()
-        if style == .record {
-            context.setFillColor(CGColor(gray: 0.055, alpha: 1)); context.fillEllipse(in: ring(max(size * 0.022, 1.5)))
+        if style != .label {
+            context.setFillColor(CGColor(gray: 0.055, alpha: 1)); context.fillEllipse(in: ring(max(size * (style == .lp ? 0.016 : 0.022), 1.5)))
         }
         return context.makeImage()
     }
 }
 
-/// The arm of the turntable: on the record while the song plays, beside it when it stops
-struct Tonearm: View {
+/// The turntable of the music page: a record too large for it, and an arm that crosses it as the song goes by
+struct TurntableDeck: View {
+    let image: NSImage?
     let playing: Bool
-    let size: CGFloat
+    /// From 0 to 1; nil when there is no song, and the arm rests beside the record
+    let level: Double?
     @Environment(\.accessibilityReduceMotion) private var still
 
+    static let size = CGSize(width: 380, height: 208)
+    private static let pivot = CGPoint(x: 344, y: 34)
+
     var body: some View {
-        Canvas { context, box in
-            // It hangs from the pivot at the top
-            let pivot = CGPoint(x: box.width / 2, y: 9)
-            var arm = Path()
-            arm.move(to: pivot)
-            arm.addLine(to: CGPoint(x: pivot.x, y: box.height - 26))
-            arm.addLine(to: CGPoint(x: pivot.x - 6, y: box.height - 12))
-            context.stroke(arm, with: .color(Level.ink), style: .init(lineWidth: 3, lineCap: .round, lineJoin: .round))
-            var head = Path()
-            head.move(to: CGPoint(x: pivot.x - 5, y: box.height - 14)); head.addLine(to: CGPoint(x: pivot.x - 9, y: box.height - 4))
-            context.stroke(head, with: .color(Level.ink), style: .init(lineWidth: 7, lineCap: .round))
-            context.fill(Path(ellipseIn: CGRect(x: pivot.x - 9, y: 0, width: 18, height: 18)), with: .color(Level.raised))
-            context.fill(Path(ellipseIn: CGRect(x: pivot.x - 4, y: 5, width: 8, height: 8)), with: .color(Level.ink))
+        ZStack(alignment: .topLeading) {
+            SpinningCover(image: image, size: 312, playing: playing, style: .lp).offset(x: 14, y: -28)
+            Canvas { context, _ in
+                let p = Self.pivot
+                var arm = Path()
+                arm.move(to: p); arm.addLine(to: CGPoint(x: 336, y: 130)); arm.addLine(to: CGPoint(x: 286, y: 172))
+                context.stroke(arm, with: .color(Level.ink), style: .init(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                var head = context
+                head.translateBy(x: 282, y: 175); head.rotate(by: .degrees(-40))
+                head.fill(Path(roundedRect: CGRect(x: -14, y: -7, width: 28, height: 14), cornerRadius: 3), with: .color(Level.ink))
+            }
+            // From the first groove to the label
+            .rotationEffect(.degrees(level.map { -9 + 33 * $0 } ?? -24), anchor: UnitPoint(x: Self.pivot.x / Self.size.width, y: Self.pivot.y / Self.size.height))
+            .animation(still ? nil : .easeOut(duration: 0.3), value: level)
+            Circle().fill(Level.raised).frame(width: 30, height: 30).offset(x: Self.pivot.x - 15, y: Self.pivot.y - 15)
+            Circle().fill(Level.ink).frame(width: 8, height: 8).offset(x: Self.pivot.x - 4, y: Self.pivot.y - 4)
         }
-        .frame(width: 30, height: size * 0.62)
-        .rotationEffect(.degrees(playing ? 24 : -4), anchor: UnitPoint(x: 0.5, y: 9 / (size * 0.62)))
-        .animation(still ? nil : .easeInOut(duration: 0.5), value: playing)
-        .allowsHitTesting(false)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .clipped()
         .accessibilityHidden(true)
     }
 }

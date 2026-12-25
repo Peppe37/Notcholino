@@ -1,0 +1,18 @@
+{
+  "id": "mono",
+  "name": "Mono",
+  "description": "No color. The levels are the white of the text.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.8.0",
+  "surface": "liquid",
+  "colors": {
+    "accent": "#F2F1EC",
+    "onAccent": "#141413",
+    "ink": "#F6F5F1",
+    "secondary": "#ABA9A2",
+    "card": "#171716",
+    "raised": "#292927",
+    "calm": "#7F7D76"
+  }
+}
