@@ -93,6 +93,8 @@ struct NudgeDetector {
     var isLearningPosture: Bool { good == nil }
     /// 0 is the posture it learnt, 1 is where a slouch begins
     private(set) var slouch = 0.0
+    /// How you sit now, next to `good`
+    var now: GoodPosture? { smooth }
 
     private var face: (rect: CGRect, mouth: CGPoint, time: Double)?
     private var last: Double?

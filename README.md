@@ -325,6 +325,8 @@ Plugins are versioned and released on their own, from tags named `<plugin>-v<ver
 
 Reading the system "Now Playing" uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg and contributors (BSD-3-Clause), vendored in [`third_party`](third_party/mediaremote-adapter).
 
+The typeface is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) by Mathieu Triay (SIL Open Font License 1.1, in [`third_party`](third_party/bricolage-grotesque/OFL.txt)).
+
 ## License
 
 Notcholino is free software, released under the **[GNU General Public License v3.0](LICENSE)**.

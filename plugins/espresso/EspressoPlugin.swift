@@ -49,6 +49,24 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
         return "\(left)s left"
     }
 
+    // MARK: The glass (Notcholino 1.6.0 and later)
+
+    /// How long it was asked to last: the glass on the first page is full at the start and drains from there
+    private var length: TimeInterval = 0
+    var end: Date? { endDate }
+    var minutesLeft: Double? { endDate.map { max(0, $0.timeIntervalSinceNow / 60) } }
+    var controlCenterLevel: Double {
+        guard isActive else { return 0 }
+        guard let end = endDate, length > 0 else { return 1 }
+        return min(max(end.timeIntervalSinceNow / length, 0), 1)
+    }
+    func makePageView() -> NSView { LevelHost(rootView: EspressoPage(plugin: self)) }
+
+    /// From the page: any number of minutes, 0 is off
+    func stayAwake(minutes: Int) {
+        if minutes > 0 { start(duration: TimeInterval(minutes * 60), id: "\(minutes)m") } else { stop() }
+    }
+
     // MARK: Menu
 
     func menuItems() -> [[String: Any]] {
@@ -98,6 +116,7 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
         selected = id
         if let duration {
             endDate = Date().addingTimeInterval(duration)
+            length = duration
             let t = Timer(timeInterval: duration, repeats: false) { [weak self] _ in self?.stop() }
             RunLoop.main.add(t, forMode: .common)
             timer = t

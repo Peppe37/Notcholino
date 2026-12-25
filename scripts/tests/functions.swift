@@ -42,6 +42,12 @@ final class Button: Fake { func controlCenterButtonTapped() { on.toggle() } }
         check(PluginPreferences.status(reading: "", text: "", active: true, idle: "Off") == "On", "on")
         check(PluginPreferences.status(reading: "", text: "", active: false, idle: "Off") == "Off", "off")
         check(PluginPreferences.status(reading: "", text: "", active: false, idle: nil) == "Open", "something to open")
+        let level = PluginPreferences.level
+        check(level(0.4, "82%", true) == 0.4, "a level of its own comes first")
+        check(level(3, "", true) == 1, "never more than full")
+        check(level(-1, "82%", false) == 0.82, "then the percentage it shows")
+        check(level(-1, "", true) == 1 && level(nil, "", false) == 0, "otherwise full while it is on")
+        check(level(-1, "42°", true) == 0, "a reading that is no percentage has no level")
         exit(failed == 0 ? 0 : 1)
     }
 }

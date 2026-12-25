@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0-alpha] - 2026-12-25
+
+### Added
+- A page of its own in Notcholino 1.6.0: a glass eight hours tall. Drag the surface to choose how long your Mac stays awake.
+- The button drains as the time goes by.
+
 ## [0.1.0-alpha] - 2026-10-14
 
 ### Added

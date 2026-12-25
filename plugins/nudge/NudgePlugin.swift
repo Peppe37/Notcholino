@@ -72,6 +72,8 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     private var problem: String?
     private var ongoing: Set<Habit> = []
     private var learning = false
+    /// How you sit now and how you want to sit, for the page
+    private var sitting: (now: GoodPosture, good: GoodPosture)?
     private var player: NSSound?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     /// Only touched on the camera's queue
@@ -85,11 +87,13 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             let wasLearning = self.detector.isLearningPosture
             let result = self.detector.see(sighting, at: t)
             let ongoing = self.detector.ongoing, good = self.detector.good
+            let now = sighting.face == nil ? nil : self.detector.now
             let learning = self.detector.isLearningPosture && self.detector.watching.contains(.posture)
             DispatchQueue.main.async {
                 guard self.running else { return }
                 self.ongoing = ongoing
                 self.learning = learning
+                self.sitting = now.flatMap { now in good.map { (now, $0) } }
                 if wasLearning, let good {
                     self.remember(good)
                     self.show("Posture learnt", "checkmark.circle.fill", "#5BD97A")
@@ -103,6 +107,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             self.camera.stop()
             self.problem = reason
             self.ongoing = []
+            self.sitting = nil
         }
         // It keeps watching until you stop it, across restarts too (this can be switched off). Never asks for the camera on its own.
         DispatchQueue.main.async { [weak self] in
@@ -129,6 +134,43 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     /// While the camera is on there is always an icon beside the notch, orange while your hand is where it should not be
     var notchSideIcon: String { running && !away && problem == nil ? "hand.raised.fill" : "" }
     var notchSideIconColor: String { ongoing.isEmpty ? "#FFFFFF" : "#FF9F0A" }
+
+    // MARK: Its page (Notcholino 1.6.0 and later)
+
+    func makePageView() -> NSView { LevelHost(rootView: NudgePage(plugin: self)) }
+
+    struct Look {
+        var running = false
+        var title = "", line = ""
+        /// Where your head is against the good posture: how much lower (in heads), how much bigger, how tilted (degrees). Nil: nobody seen
+        var drop: Double?, size = 1.0, tilt = 0.0
+        var knowsPosture = false
+        var counts: [(name: String, count: Int)] = []
+    }
+
+    var look: Look {
+        var l = Look()
+        l.running = running
+        l.knowsPosture = running && !learning && watching.contains(.posture)
+        let counts = todayCounts, names: [Habit: String] = [.nails: "nails", .face: "face", .hair: "hair", .posture: "slouches"]
+        l.counts = Habit.allCases.filter { watching.contains($0) }.map { (names[$0] ?? "", counts[$0.rawValue] ?? 0) }
+        if running, let sitting {
+            l.drop = Double((sitting.good.y - sitting.now.y) / sitting.good.height)
+            l.size = Double(sitting.now.height / sitting.good.height)
+            l.tilt = (sitting.now.roll - sitting.good.roll) * 180 / .pi
+        }
+        if let problem { l.title = problem; l.line = "Nudge needs the camera to see you" }
+        else if !running { l.title = "Nobody is watching"; l.line = "The picture never leaves your Mac" }
+        else if away { l.title = "On a break"; l.line = "It starts again when the screen does" }
+        else if learning { l.title = "Sit up straight"; l.line = "Learning how you want to sit" }
+        else if ongoing.contains(.nails) { l.title = "Fingers at your mouth"; l.line = "Put them down for a moment" }
+        else if ongoing.contains(.face) { l.title = "Hand on your face"; l.line = "Put it down for a moment" }
+        else if ongoing.contains(.hair) { l.title = "Hand in your hair"; l.line = "Put it down for a moment" }
+        else if ongoing.contains(.posture) { l.title = "You are sinking a little"; l.line = "The dotted line is how you want to sit" }
+        else if l.drop == nil && l.knowsPosture { l.title = "Nobody here"; l.line = "It looks again when you are back" }
+        else { l.title = "You are doing fine"; l.line = l.knowsPosture ? "The dotted line is how you want to sit" : "It tells you when a hand goes up" }
+        return l
+    }
 
     func setPopupHandler(_ handler: @escaping ([String: Any]) -> Void) { popup = handler }
 
@@ -278,6 +320,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         running = false
         problem = nil
         ongoing = []
+        sitting = nil
         camera.stop()
         observers.forEach { $0.0.removeObserver($0.1) }
         observers = []
@@ -294,6 +337,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         guard running, away != gone else { return }
         away = gone
         ongoing = []
+        sitting = nil
         if gone { camera.stop() } else { problem = nil; camera.start(cameraID: cameraID) }
     }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0-alpha] - 2026-12-25
+
+### Added
+- A page of its own in Notcholino 1.6.0: a color shows its color, code looks like code, images and files show themselves, each with the app it came from and when.
+- Search.
+
+### Changed
+- It keeps the last 20 things instead of 10.
+
 ## [0.1.0-alpha] - 2026-10-15
 
 ### Added

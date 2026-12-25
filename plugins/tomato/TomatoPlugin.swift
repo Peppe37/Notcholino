@@ -42,23 +42,40 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
     private var phase = Phase.work
     private var endDate: Date?
     private var timer: Timer?
+    /// On pause: what was left when it stopped
+    private var pausedLeft: TimeInterval?
+    /// How long this stretch is, even if the minutes are changed while it runs
+    private var length: TimeInterval = 0
+    /// Four rounds of work make a set, then it starts again
+    static let rounds = 4
+    private(set) var round = 1
+    /// When each round of this set ended
+    private(set) var doneAt: [Date] = []
+
+    var isWorking: Bool { phase == .work }
+    var isPaused: Bool { pausedLeft != nil }
+    var left: TimeInterval { pausedLeft ?? max(0, endDate?.timeIntervalSinceNow ?? 0) }
+    var minutesOfWork: Int { workMinutes }
+    var minutesOfBreak: Int { breakMinutes }
 
     // MARK: Control Center
 
-    var isActive: Bool { endDate != nil }
+    var isActive: Bool { endDate != nil || isPaused }
     var controlCenterIcon: String { "stopwatch" }
     var controlCenterTintColor: String { isActive ? "#FF453A" : "" }
 
-    /// The countdown, in the strip that makes the closed notch a little longer (the break is green, with a cup)
-    var notchExtensionText: String {
-        guard let end = endDate else { return "" }
-        return (phase == .rest ? "☕ " : "") + Self.clock(end.timeIntervalSinceNow)
-    }
-    var notchExtensionColor: String { phase == .rest ? "#30D158" : "#FFFFFF" }
+    /// The glass fills as the stretch goes by (Notcholino 1.6.0 and later)
+    var controlCenterLevel: Double { isActive && length > 0 ? min(max(1 - left / length, 0), 1) : 0 }
+    var controlCenterLevelMoves: Bool { isActive && !isPaused }
+    func makePageView() -> NSView { LevelHost(rootView: TomatoPage(plugin: self)) }
+
+    /// The countdown beside the closed notch, with its level along the edge: yellow for work, grey for the break
+    var notchExtensionText: String { isActive ? Self.clock(left) : "" }
+    var notchExtensionColor: String { phase == .rest ? "#8A8982" : "#FFCF3F" }
 
     var statusText: String {
-        guard let end = endDate else { return "" }
-        return (phase == .work ? "Work " : "Break ") + Self.clock(end.timeIntervalSinceNow)
+        guard isActive else { return "" }
+        return Self.clock(left) + (isPaused ? " paused" : (phase == .work ? " left" : " break"))
     }
 
     func menuItems() -> [[String: Any]] {
@@ -66,8 +83,11 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
             ["stepper": "Work", "id": "work", "value": workMinutes, "unit": "min", "min": Self.workRange.lowerBound, "max": Self.workRange.upperBound],
             ["stepper": "Break", "id": "break", "value": breakMinutes, "unit": "min", "min": Self.breakRange.lowerBound, "max": Self.breakRange.upperBound],
             isActive ? ["id": "stop", "title": "Stop", "destructive": true] : ["id": "start", "title": "Start"],
+            ["id": "pause", "title": isPaused ? "Resume" : "Pause"],
+            ["id": "skip", "title": "Skip"],
             ["id": "sound", "title": "Sound", "checked": soundOn]
         ]
+        if !isActive { items.removeAll { ["pause", "skip"].contains($0["id"] as? String) } }
         if isActive { items.insert(["header": "A new stretch starts by itself after each one"], at: 0) }
         return items
     }
@@ -79,6 +99,8 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
         switch id {
         case "start": start()
         case "stop": stop()
+        case "pause": pause()
+        case "skip": if isActive { next() }
         case "sound": d.set(!soundOn, forKey: Key.sound)
         default: break
         }
@@ -90,6 +112,8 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
 
     private func start() {
         guard !isActive else { return }
+        round = 1
+        doneAt = []
         begin(.work)
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
@@ -99,29 +123,50 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
     /// Starts a stretch of work or of break
     private func begin(_ next: Phase) {
         phase = next
-        let end = Date().addingTimeInterval(TimeInterval((next == .work ? workMinutes : breakMinutes) * 60))
-        endDate = end
+        length = TimeInterval((next == .work ? workMinutes : breakMinutes) * 60)
+        // Skipped while on pause: the next one waits too
+        if isPaused { pausedLeft = length } else { endDate = Date().addingTimeInterval(length) }
+    }
+
+    /// Work, break, work... and after the break of the fourth round a new set
+    private func next() {
+        if phase == .work {
+            doneAt.append(Date())
+            begin(.rest)
+        } else {
+            if round >= Self.rounds { round = 1; doneAt = [] } else { round += 1 }
+            begin(.work)
+        }
+    }
+
+    private func pause() {
+        if let left = pausedLeft {
+            pausedLeft = nil
+            endDate = Date().addingTimeInterval(left)
+        } else if let end = endDate {
+            pausedLeft = max(1, end.timeIntervalSinceNow)
+            endDate = nil
+        }
     }
 
     private func tick() {
-        guard let end = endDate else { return }
-        let left = end.timeIntervalSinceNow
-        if left <= 0 {
-            if soundOn { Self.ring() }
-            begin(phase == .work ? .rest : .work)
-            return
-        }
+        guard let end = endDate, end.timeIntervalSinceNow <= 0 else { return }
+        if soundOn { Self.ring() }
+        next()
     }
 
     private func stop() {
         timer?.invalidate()
         timer = nil
         endDate = nil
+        pausedLeft = nil
+        doneAt = []
+        round = 1
+        phase = .work
     }
 
-
     /// "24:31", or "1:05:00" for an hour or more
-    private static func clock(_ seconds: TimeInterval) -> String {
+    static func clock(_ seconds: TimeInterval) -> String {
         let s = max(0, Int(seconds.rounded(.up)))
         return s >= 3600
             ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)

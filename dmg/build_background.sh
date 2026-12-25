@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 TMP="$(mktemp -d)"
 for s in 1 2; do
-  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=$s \
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files --virtual-time-budget=3000 --force-device-scale-factor=$s \
     --window-size=660,420 --default-background-color=00000000 \
     --screenshot="$TMP/bg$s.png" "file://$PWD/background.html" >/dev/null 2>&1
 done

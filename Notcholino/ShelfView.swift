@@ -10,23 +10,21 @@ struct ShelfNotchView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Shelf")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .font(Level.font(26, .semibold))
+                    .foregroundStyle(Level.ink)
                 if !shelf.items.isEmpty {
                     Text("\(shelf.items.count)")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.45))
+                        .font(Level.font(16))
+                        .foregroundStyle(Level.secondary)
                 }
                 Spacer()
                 if !shelf.items.isEmpty {
                     Button("Clear") { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { shelf.removeAll() } }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .buttonStyle(LevelButtonStyle())
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 6)
+            .padding(.horizontal, 32)
+            .padding(.top, 8)
 
             if shelf.items.isEmpty && shelf.pending == 0 {
                 dropHint
@@ -35,12 +33,12 @@ struct ShelfNotchView: View {
                     HStack(spacing: 10) {
                         ForEach(shelf.items) { item in ShelfTile(item: item) }
                         if shelf.pending > 0 {
-                            ProgressView().controlSize(.small).frame(width: 76, height: 76)
+                            ProgressView().controlSize(.small).frame(width: 96, height: 88)
                         }
                     }
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, 32)
                 }
-                .frame(height: 100)
+                .frame(height: 124)
             }
             Spacer(minLength: 0)
         }
@@ -57,11 +55,11 @@ struct ShelfNotchView: View {
             Image(systemName: "tray.and.arrow.down")
                 .font(.system(size: 26, weight: .regular))
             Text("Drop files here")
-                .font(.system(size: 12, weight: .medium))
+                .font(Level.font(14))
         }
-        .foregroundStyle(.white.opacity(0.55))
+        .foregroundStyle(Level.secondary)
         .frame(maxWidth: .infinity)
-        .frame(height: 100)
+        .frame(height: 124)
     }
 }
 
@@ -80,7 +78,7 @@ private struct ShelfTile: View {
                         Color.white.opacity(0.08)
                     }
                 }
-                .frame(width: 66, height: 66)
+                .frame(width: 88, height: 88)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                 if hovered {
@@ -95,13 +93,13 @@ private struct ShelfTile: View {
                 }
             }
             Text(item.name)
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
+                .font(Level.font(12))
+                .foregroundStyle(Level.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(width: 72)
+                .frame(width: 92)
         }
-        .frame(width: 76)
+        .frame(width: 96)
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .onAppear { shelf.loadThumbnail(for: item) }

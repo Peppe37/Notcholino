@@ -1,5 +1,9 @@
 # Nudge
 
+## [0.3.0-beta] - 2026-12-25
+
+- A page of its own in Notcholino 1.6.0: you, live, against a dotted line of how you want to sit, and today's counts. It draws an outline, never the picture of the camera.
+
 ## [0.2.1-beta] - 2026-12-23
 
 - The instructions match the new notch, where one click starts it.

@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// Small capsule button shown in the notch where something needs a permission
+/// Small button shown in the notch where something needs a permission
 struct AuthorizeButton: View {
     let title: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .frame(height: 24)
-                .background(Capsule().fill(Color.white.opacity(0.18)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action).buttonStyle(LevelButtonStyle(.ink, height: 30)).fixedSize()
     }
 }
 
