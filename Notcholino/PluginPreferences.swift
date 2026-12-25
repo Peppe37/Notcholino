@@ -106,6 +106,24 @@ enum PluginPreferences {
         return active ? "On" : (idle ?? "Open")
     }
 
+    /// How full each option is when all of them are lengths of time ("5 s", "30 min", "2 hours"): the longest is a full glass.
+    /// nil when they are anything else, or too few or too many to stand in a row.
+    static func lengths(of titles: [String]) -> [Double]? {
+        guard (3...8).contains(titles.count) else { return nil }
+        let seconds = titles.compactMap { title -> Double? in
+            let parts = title.lowercased().split(separator: " ")
+            guard parts.count == 2, let n = Double(parts[0]), n > 0 else { return nil }
+            switch parts[1] {
+            case "s", "sec", "second", "seconds": return n
+            case "m", "min", "minute", "minutes": return n * 60
+            case "h", "hour", "hours": return n * 3600
+            default: return nil
+            }
+        }
+        guard seconds.count == titles.count, let longest = seconds.max() else { return nil }
+        return seconds.map { $0 / longest }
+    }
+
     static func guide(for plugin: NotcholinoPlugin) -> String {
         if let guide = plugin.pluginUsage, !guide.isEmpty { return guide }
         switch plugin.pluginIdentifier {

@@ -10,11 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.8.0] - 2026-12-25
 
 ### Added
+- **Themes**, in Settings: a theme changes the colors of the notch and what its levels are made of. Take new ones from the store. The first is **Dots**, where a level is a board of small lights that come on. [How to make one](themes/README.md).
+- A new page for every plugin that had only a column of buttons: readings in large, the past as a landscape, lengths of time as glasses to choose from, colors as themselves.
 - The wave moves: along the song while it plays, and on every glass with something running. It stops with the song, and with Reduce Motion.
 - The calendar goes everywhere: arrows for the weeks, scroll up and down for the days (on the week, for the weeks), a button back to today, and a dot under the days with something in them. Click the name of the month to open the whole month, with the events of the day beside it.
 
 ### Fixed
 - Two fingers sideways turn the page also on Notchy's answers, on any list that scrolls, and after writing in a text field.
+- Notcholino could quit while the page of CloseMe was open.
 
 ## [1.7.0] - 2026-12-25
 

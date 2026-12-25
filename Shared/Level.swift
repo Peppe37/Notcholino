@@ -118,7 +118,8 @@ public struct Glass<Content: View>: View {
     public var body: some View {
         let box = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let theme = chosen ?? themes.current
-        let surface = LiquidSurface(level: level, edge: edge, wave: moving ? wave * theme.ripple : 0, length: length, still: still)
+        let surface = LiquidSurface(level: level, edge: edge, wave: moving ? wave * theme.ripple : 0, length: length, still: still,
+                                    dot: theme.surface == .dots ? theme.dot : 0, gap: theme.gap)
         Group {
             switch theme.surface {
             case .liquid:
@@ -165,6 +166,18 @@ public struct Glass<Content: View>: View {
 /// What the surface of the liquid is doing
 private struct LiquidSurface: Equatable {
     var level: Double, edge: Edge, wave: CGFloat, length: CGFloat, still: Bool
+    /// With lights instead of liquid, a surface at rest never cuts a row of them in half
+    var dot: CGFloat = 0, gap: CGFloat = 0
+
+    func level(in depth: CGFloat) -> Double {
+        let level = min(max(self.level, 0), 1), pitch = dot + gap
+        guard dot > 0, wave == 0, level > 0, level < 1 else { return level }
+        let rows = ((depth - gap) / pitch).rounded(.down)
+        guard rows > 0 else { return level }
+        let margin = (depth - rows * pitch + gap) / 2
+        let lit = max((rows * level).rounded(), 1)
+        return min((margin + lit * pitch - gap / 2) / depth, 1)
+    }
 }
 
 /// The liquid, cut along its surface. The ripple runs along it for as long as there is one: the system's render server moves it,
@@ -237,7 +250,7 @@ private final class LiquidView<Content: View>: NSView {
         let size = bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let depth = sideways ? size.width : size.height
-        let level = min(max(surface.level, 0), 1)
+        let level = surface.level(in: depth)
         // The ripple settles near the bottom and the top, where there is no room for it. Empty is empty and full is full.
         let wave = min(surface.wave, depth * min(level, 1 - level) * 0.6)
         CATransaction.begin()

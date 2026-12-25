@@ -102,6 +102,19 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         }
     }
 
+    /// The options are read while the notch is being drawn: asking macOS there would hold it up, so it is asked aside and remembered
+    private var sleepIsOff = false
+    private var lastCheck = Date.distantPast
+
+    private func checkSleep() {
+        guard Date().timeIntervalSince(lastCheck) > 3 else { return }
+        lastCheck = Date()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let off = Self.sleepIsDisabled()
+            DispatchQueue.main.async { [weak self] in self?.sleepIsOff = off }
+        }
+    }
+
     // MARK: Control Center
 
     var isActive: Bool { active }
@@ -119,7 +132,8 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
-        if !active && !waitingForPassword && Self.sleepIsDisabled() {
+        checkSleep()
+        if !active && !waitingForPassword && sleepIsOff {
             items.append(["header": "Sleep is switched off on this Mac (SleepDisabled). If CloseMe is off, this is a leftover."])
             items.append(["id": "restore", "title": "Restore sleep (needs your password)", "wide": true])
         }

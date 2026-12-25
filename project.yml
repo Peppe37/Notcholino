@@ -223,7 +223,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.closeme
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: CloseMePlugin
-        MARKETING_VERSION: "0.3.0-alpha"
+        MARKETING_VERSION: "0.3.1-alpha"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -292,7 +292,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.clippy
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: ClippyPlugin
-        MARKETING_VERSION: "0.2.0-alpha"
+        MARKETING_VERSION: "0.2.1-alpha"
         CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -447,7 +447,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.nudge
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NudgePlugin
-        MARKETING_VERSION: "0.3.0-beta"
+        MARKETING_VERSION: "0.3.1-beta"
         CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

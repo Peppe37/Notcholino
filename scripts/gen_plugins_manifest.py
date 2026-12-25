@@ -109,10 +109,20 @@ def main():
             plugins.append(entry)
         print(f"{meta['id']} {entry['version']} ({it['kind']}, {'official' if it['official'] else 'community'})")
 
+    # Themes are only data: the file in the repository is the theme, and it goes in the list as it is
+    themes = []
+    base = os.path.join(ROOT, "themes")
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        path = os.path.join(base, name, "theme.json")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                themes.append(json.load(f))
+
     out_path = os.path.join(ROOT, "docs", "plugins.json")
     with open(out_path, "w") as f:
         json.dump({"apiVersion": api_version, "plugins": plugins,
-                   **({"extensionApiVersion": ext_api_version, "extensions": extensions} if extensions else {})}, f, indent=2)
+                   **({"extensionApiVersion": ext_api_version, "extensions": extensions} if extensions else {}),
+                   **({"themes": themes} if themes else {})}, f, indent=2)
         f.write("\n")
 
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1-alpha] - 2026-12-25
+
+### Changed
+- Its page follows the theme you choose in Notcholino 1.8.0.
+
 ## [0.2.0-alpha] - 2026-12-25
 
 ### Added

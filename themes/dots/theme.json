@@ -4,7 +4,7 @@
   "description": "A board of little lights that come on as the level rises.",
   "author": "Notcholino",
   "version": "1.0.0",
-  "minAppVersion": "1.9.0",
+  "minAppVersion": "1.8.0",
   "surface": "dots",
   "dotSize": 4,
   "dotGap": 4,

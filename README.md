@@ -62,7 +62,8 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
 - **The level**: while music plays, the closed notch shows the cover turning on one side and the time on the other; while a timer runs, the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Calendar and Reminders**: your next event, the week, the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
+- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. With Dots, a level is a board of small lights that come on. [Make your own](themes/README.md): it is one file, with no code.
+- **Calendar and Reminders**: your next event, the week or the whole month (scroll to move through the days, click the name of the month to open it), the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
 - **Do Not Disturb**: a moon beside the closed notch while a Focus is on.
@@ -77,7 +78,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
 - **Light settings**: a window where you arrange your notch by dragging, plus launch at login.
 - **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
-- **Gestures**: scroll or swipe horizontally to switch between panels, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
+- **Gestures**: scroll or swipe horizontally to switch between panels, wherever the pointer is, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
 
 ## Screenshots
 

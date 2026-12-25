@@ -3,7 +3,7 @@
 ## [0.4.1-alpha] - 2026-12-25
 
 ### Changed
-- The surface of its glasses moves, like the rest of Notcholino.
+- The surface of its glasses moves, like the rest of Notcholino, and its page follows the theme you choose in Notcholino 1.8.0.
 
 ## [0.4.0-alpha] - 2026-12-25
 

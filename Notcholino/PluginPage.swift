@@ -12,6 +12,9 @@ struct PluginOptionsView: View {
     @State private var selectedID: String?
     /// Bumped after every tap so the plugin's new state shows at once, not at the next one-second refresh
     @State private var refresh = 0
+    /// What the plugin offers. It is asked for between one drawing and the next, never during one: a plugin that runs a command to answer
+    /// would let the page be drawn again inside itself, and that ends the app.
+    @State private var menu: [[String: Any]]?
 
     var body: some View {
         // Re-read plugin state every second (countdowns, active state)
@@ -21,8 +24,15 @@ struct PluginOptionsView: View {
         }
         .frame(height: NotchStyle.pageHeight, alignment: .topLeading)
         .pageMargins()
+        .task(id: "\(selectedID ?? "") \(refresh)") {
+            while !Task.isCancelled {
+                guard let plugin = pluginManager.loadedPlugins.first(where: { $0.pluginIdentifier == selectedID }) else { return }
+                if !plugin.responds(to: #selector(NotcholinoPlugin.makePageView)) { menu = plugin.menuItems() }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
         .onChange(of: request, initial: true) { _, request in
-            if let request { selectedID = request.pluginID }
+            if let request, request.pluginID != selectedID { menu = nil; selectedID = request.pluginID }
         }
     }
 
@@ -68,69 +78,165 @@ struct PluginOptionsView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func options(_ plugin: NotcholinoPlugin, columns: Int) -> some View {
-        let menu = plugin.menuItems()
-        let grid = Array(repeating: GridItem(.flexible(), spacing: 8), count: columns)
-        return ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 10) {
-                if menu.isEmpty {
-                    Text(PluginPreferences.guide(for: plugin)).font(Level.font(14, .regular)).foregroundStyle(Level.secondary)
-                    if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
+    /// What the plugin offers, drawn by what it is: readings as large figures, a history as a landscape, durations as glasses each as
+    /// full as it is long, colors as themselves. It fills the page when there is room, and scrolls when there is not.
+    @ViewBuilder private func options(_ plugin: NotcholinoPlugin, columns: Int) -> some View {
+        let groups = groups(of: menu ?? [])
+        let hasPanel = plugin.responds(to: #selector(NotcholinoPlugin.makePanelView))
+        let least = groups.map { height(of: $0, columns: columns) }.reduce(0, +) + 10 * CGFloat(max(groups.count - 1, 0))
+        Group {
+            if menu == nil {
+                Color.clear
+            } else if groups.isEmpty {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(PluginPreferences.guide(for: plugin)).font(hasPanel ? Level.font(14) : Level.font(22, .semibold)).foregroundStyle(hasPanel ? Level.secondary : Level.ink)
+                        .lineLimit(4).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+                    if let quick = PluginShortcutAction.quick(for: plugin) {
+                        Button(quick.idle != "Off" ? quick.idle : plugin.isActive ? "Turn off" : "Turn on") { quick.perform(on: plugin, open: { _ in }); refreshSoon() }
+                            .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
+                    } else if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
                         Button(plugin.isActive ? "Turn off" : "Turn on") { plugin.controlCenterButtonTapped?(); refreshSoon() }
-                            .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent))
+                            .buttonStyle(LevelButtonStyle(plugin.isActive ? .plain : .accent, height: 44))
                     }
                 }
-                ForEach(Array(groups(of: menu).enumerated()), id: \.offset) { _, group in
-                    if let header = group.header {
-                        Text(header).font(Level.font(13)).foregroundStyle(Level.secondary)
-                    }
-                    if let graph = group.graph {
-                        SparklineView(values: graph.values, caption: graph.caption, color: Level.accent)
-                    }
-                    ForEach(group.steppers, id: \.id) { stepper in
-                        StepperRow(label: stepper.label, value: stepper.value, unit: stepper.unit,
-                                   range: stepper.min...stepper.max, step: stepper.step) { newValue in
-                            plugin.performMenuAction("\(stepper.id)=\(newValue)")
-                            refreshSoon()
-                        }
-                    }
-                    if !group.infos.isEmpty {
-                        VStack(spacing: 6) {
-                            ForEach(Array(group.infos.enumerated()), id: \.offset) { _, row in
-                                HStack {
-                                    Text(row.label).foregroundStyle(Level.secondary)
-                                    Spacer()
-                                    Text(row.value).foregroundStyle(Level.ink)
-                                }
-                                .font(Level.font(14))
-                            }
-                        }
-                    }
-                    // Wide options take a whole row (for text that doesn't fit in a small chip)
-                    ForEach(group.items.filter { $0.wide }, id: \.id) { item in
-                        optionChip(item) { plugin.performMenuAction(item.id); refreshSoon() }
-                    }
-                    if group.items.contains(where: { !$0.wide }) {
-                        LazyVGrid(columns: grid, spacing: 8) {
-                            ForEach(group.items.filter { !$0.wide }, id: \.id) { item in
-                                optionChip(item) { plugin.performMenuAction(item.id); refreshSoon() }
-                            }
-                        }
-                    }
-                }
+                .frame(maxHeight: .infinity)
+            } else if least <= NotchStyle.pageHeight {
+                stack(groups, plugin, columns)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) { stack(groups, plugin, columns) }
             }
-            .padding(.vertical, 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private struct Option { let id: String; let title: String; let checked: Bool; let destructive: Bool; var wide = false }
+    private func stack(_ groups: [OptionGroup], _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in section(group, plugin, columns) }
+        }
+    }
+
+    private static let factHeight: CGFloat = 58, graphHeight: CGFloat = 96, glassHeight: CGFloat = 96, chipHeight: CGFloat = 36
+
+    private func height(of group: OptionGroup, columns: Int) -> CGFloat {
+        var parts: [CGFloat] = []
+        if let header = group.header { parts.append(header.count > 64 ? 36 : 18) }
+        if group.graph != nil { parts.append(Self.graphHeight) }
+        parts += group.steppers.map { _ in 34 }
+        if !group.infos.isEmpty { let rows = CGFloat((group.infos.count + 2) / 3); parts.append(rows * Self.factHeight + (rows - 1) * 8) }
+        let wide = group.items.filter(\.wide), chips = group.plain
+        if !wide.isEmpty {
+            parts.append(wide.allSatisfy { $0.swatch != nil } ? 56 : CGFloat(wide.count) * (Self.chipHeight + 8) - 8)
+        }
+        if group.lengths != nil { parts.append(Self.glassHeight) }
+        if !chips.isEmpty { let rows = CGFloat((chips.count + columns - 1) / columns); parts.append(rows * (Self.chipHeight + 8) - 8) }
+        return parts.reduce(0, +) + 8 * CGFloat(max(parts.count - 1, 0))
+    }
+
+    @ViewBuilder private func section(_ group: OptionGroup, _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {
+        let act: (String) -> Void = { plugin.performMenuAction($0); refreshSoon() }
+        VStack(alignment: .leading, spacing: 8) {
+            if let header = group.header {
+                Text(header).font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            if let graph = group.graph {
+                Landscape(values: graph.values, caption: graph.caption).frame(minHeight: Self.graphHeight, maxHeight: .infinity)
+            }
+            ForEach(group.steppers, id: \.id) { stepper in
+                StepperRow(label: stepper.label, value: stepper.value, unit: stepper.unit,
+                           range: stepper.min...stepper.max, step: stepper.step) { act("\(stepper.id)=\($0)") }
+            }
+            if !group.infos.isEmpty {
+                let rows = stride(from: 0, to: group.infos.count, by: 3).map { Array(group.infos[$0..<min($0 + 3, group.infos.count)]) }
+                VStack(spacing: 8) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: 8) { ForEach(Array(row.enumerated()), id: \.offset) { _, info in fact(info) } }
+                    }
+                }
+            }
+            let wide = group.items.filter(\.wide), chips = group.plain
+            if !wide.isEmpty, wide.allSatisfy({ $0.swatch != nil }) {
+                HStack(spacing: 8) { ForEach(wide, id: \.id) { item in swatch(item) { act(item.id) } } }
+            } else {
+                // Wide options take a whole row (for text that doesn't fit in a small chip)
+                ForEach(wide, id: \.id) { item in
+                    if case .menu(item.id) = PluginShortcutAction.quick(for: plugin)?.command {
+                        Button(item.title) { act(item.id) }.buttonStyle(LevelButtonStyle(.accent, height: 44))
+                    } else {
+                        optionChip(item) { act(item.id) }
+                    }
+                }
+            }
+            if let lengths = group.lengths {
+                HStack(spacing: 8) {
+                    ForEach(Array(zip(group.chips.filter { !$0.destructive }, lengths)), id: \.0.id) { item, length in
+                        Button { act(item.id) } label: {
+                            Glass(level: length, moving: item.checked, wave: 3, length: 60, radius: 12,
+                                  color: item.checked ? Level.accent : Level.calm, onColor: item.checked ? Level.onAccent : Level.ink) {
+                                Text(item.title).font(Level.font(15, .semibold)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                                    .padding(.horizontal, 4).padding(.bottom, 10)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            }
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(item.checked ? .isSelected : [])
+                    }
+                }
+                .frame(minHeight: Self.glassHeight, maxHeight: .infinity)
+            }
+            if !chips.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+                    ForEach(chips, id: \.id) { item in optionChip(item) { act(item.id) } }
+                }
+            }
+        }
+    }
+
+    /// A reading, large enough to be read from where you sit
+    private func fact(_ info: InfoRow) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(info.value).font(Level.font(20, .semibold)).foregroundStyle(Level.ink).minimumScaleFactor(0.55)
+            Text(info.label).font(Level.font(12)).foregroundStyle(Level.secondary)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: Self.factHeight, maxHeight: .infinity, alignment: .leading)
+        .background(Level.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .help("\(info.label): \(info.value)")
+        .accessibilityElement(children: .combine)
+    }
+
+    private func swatch(_ item: Option, action: @escaping () -> Void) -> some View {
+        let color = item.swatch ?? Level.raised
+        return Button(action: action) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color)
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Level.ink.opacity(0.16)))
+                .overlay(alignment: .bottomLeading) {
+                    Text(item.title.prefix(7)).font(Level.font(12, .semibold)).lineLimit(1).minimumScaleFactor(0.7).padding(8)
+                        .foregroundStyle(SongColor.light(NSColor(color)) > 0.3 ? Level.onInk : Level.ink)
+                }
+                .frame(minHeight: 56, maxHeight: .infinity)
+        }
+        .buttonStyle(PressStyle())
+        .help("Copy \(item.title)")
+        .accessibilityLabel("Copy \(item.title)")
+    }
+
+    private struct Option { let id: String; let title: String; let checked: Bool; let destructive: Bool; var wide = false
+        /// A title that starts with a color ("#FF8800") is shown as that color
+        var swatch: Color? { title.hasPrefix("#") ? Color(hex: String(title.prefix(7))) : nil }
+    }
     private struct Graph { var values: [Double]; var caption: String }
     private struct InfoRow { let label: String; let value: String }
     private struct StepperItem { let id: String; let label: String; let value: Int; let unit: String; let min: Int; let max: Int; let step: Int }
     private struct OptionGroup {
         var header: String?; var items: [Option]; var graph: Graph? = nil
         var infos: [InfoRow] = []; var steppers: [StepperItem] = []
+        /// How full each option is, when they are lengths of time to choose from
+        var lengths: [Double]? { PluginPreferences.lengths(of: chips.filter { !$0.destructive }.map(\.title)) }
+        var chips: [Option] { items.filter { !$0.wide } }
+        /// The chips that are not glasses: what stops it stands apart from the lengths it can run for
+        var plain: [Option] { lengths == nil ? chips : chips.filter(\.destructive) }
     }
 
     /// Turns the plugin's menu dictionaries into groups (a header starts a new group)
@@ -178,7 +284,7 @@ struct PluginOptionsView: View {
                 .foregroundStyle(item.checked ? Level.onAccent : (item.destructive ? Color(red: 1, green: 0.5, blue: 0.42) : Level.ink))
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, alignment: item.wide ? .leading : .center)
-                .frame(height: 34)
+                .frame(height: Self.chipHeight)
                 .background(item.checked ? Level.accent : Level.raised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .contentShape(Rectangle())
         }
@@ -280,53 +386,42 @@ private struct HoldButton: View {
 
 // MARK: - Small shared views
 
-/// A compact line graph for plugins (the `"graph"` menu element)
-struct SparklineView: View {
+/// The `"graph"` of a plugin: what has been, as a landscape the page is filled with
+struct Landscape: View {
     let values: [Double]
     let caption: String
-    let color: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            GeometryReader { geo in
-                let pts = points(in: geo.size)
-                ZStack {
-                    if pts.count > 1 {
-                        Path { p in
-                            p.move(to: CGPoint(x: pts[0].x, y: geo.size.height))
-                            pts.forEach { p.addLine(to: $0) }
-                            p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: geo.size.height))
-                            p.closeSubpath()
-                        }
-                        .fill(color.opacity(0.2))
-                        Path { p in
-                            p.move(to: pts[0])
-                            pts.dropFirst().forEach { p.addLine(to: $0) }
-                        }
-                        .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+        GeometryReader { geo in
+            let pts = points(in: geo.size)
+            ZStack(alignment: .topLeading) {
+                Level.card
+                if pts.count > 1 {
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: geo.size.height))
+                        pts.forEach { p.addLine(to: $0) }
+                        p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                        p.closeSubpath()
                     }
+                    .fill(Level.accent)
                 }
-            }
-            .frame(height: 38)
-            if !caption.isEmpty {
-                Text(caption)
-                    .font(Level.font(12))
-                    .foregroundStyle(Level.secondary)
-                    .lineLimit(1)
+                // Above the highest point, so it never lies on the landscape
+                Text(caption.replacingOccurrences(of: "  ·  ", with: ", ")).font(Level.font(12)).foregroundStyle(Level.secondary).lineLimit(1).padding(.horizontal, 12).padding(.top, 8)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(caption)
     }
 
     private func points(in size: CGSize) -> [CGPoint] {
         guard values.count > 1, let lo = values.min(), let hi = values.max() else { return [] }
         // Never zoom into noise: keep at least 6 units of range
-        let span = max(hi - lo, 6)
-        let mid = (hi + lo) / 2
-        let bottom = mid - span / 2
+        let span = max(hi - lo, 6), bottom = (hi + lo) / 2 - span / 2
+        let top: CGFloat = 32, floor: CGFloat = 14
         return values.enumerated().map { i, v in
             CGPoint(x: size.width * CGFloat(i) / CGFloat(values.count - 1),
-                    y: size.height * (1 - CGFloat((v - bottom) / span)))
+                    y: top + max(size.height - top - floor, 0) * (1 - CGFloat((v - bottom) / span)))
         }
     }
 }
-

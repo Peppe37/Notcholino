@@ -450,6 +450,8 @@ struct NotchPluginRequest: Equatable {
 }
 
 struct NotchContentView: View {
+    /// The colors are read as each part is drawn, so another theme draws the notch again from the start
+    @ObservedObject private var themes = LevelThemes.shared
     let notchID: UUID
     var displayID = ""
     /// The display this notch is on, so an extension that asks the notch to open (Snap) opens the one the pointer is on
@@ -647,6 +649,7 @@ struct NotchContentView: View {
 
     var body: some View {
         notchBody
+            .id(themes.current.id)
             .onChange(of: activeTab) { _, tab in
                 if tab != .plugin { pluginRequest = nil }
             }
