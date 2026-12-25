@@ -87,6 +87,7 @@ public struct LevelShape: Shape {
 
 /// A rounded box holding liquid up to `level` (0 to 1). What is in it is drawn twice, light on the empty part and dark on the liquid,
 /// so it reads on both sides of the surface: let it take its color from the glass, and do not set one.
+/// `fill` is for a liquid of more than one color. While the level follows a finger, `animated` is false: it has to keep up.
 public struct Glass<Content: View>: View {
     private let level: Double
     private let edge: Edge
@@ -97,13 +98,16 @@ public struct Glass<Content: View>: View {
     private let color: Color
     private let onColor: Color
     private let empty: Color
+    private let fill: AnyShapeStyle?
+    private let animated: Bool
     private let content: Content
     @Environment(\.accessibilityReduceMotion) private var still
 
     public init(level: Double, edge: Edge = .bottom, moving: Bool = true, wave: CGFloat = 4, length: CGFloat = 70, radius: CGFloat = 16,
-                color: Color = Level.accent, onColor: Color = Level.onAccent, empty: Color = Level.card, @ViewBuilder content: () -> Content) {
+                color: Color = Level.accent, onColor: Color = Level.onAccent, empty: Color = Level.card,
+                fill: AnyShapeStyle? = nil, animated: Bool = true, @ViewBuilder content: () -> Content) {
         self.level = level; self.edge = edge; self.moving = moving; self.wave = wave; self.length = length; self.radius = radius
-        self.color = color; self.onColor = onColor; self.empty = empty; self.content = content()
+        self.color = color; self.onColor = onColor; self.empty = empty; self.fill = fill; self.animated = animated; self.content = content()
     }
 
     public var body: some View {
@@ -112,7 +116,10 @@ public struct Glass<Content: View>: View {
             .foregroundStyle(Level.ink)
             .background(empty)
             .overlay {
-                ZStack { color; content.foregroundStyle(onColor) }
+                ZStack {
+                    if let fill { Rectangle().fill(fill) } else { color }
+                    content.foregroundStyle(onColor)
+                }
                     .mask(LevelShape(level: level, edge: edge, wave: moving ? wave : 0, length: length))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -120,7 +127,7 @@ public struct Glass<Content: View>: View {
             .clipShape(box)
             .contentShape(box)
             // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
-            .animation(still ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: (level * 20).rounded())
+            .animation(still || !animated ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.26), value: (level * 20).rounded())
             .animation(still ? nil : .easeOut(duration: 0.26), value: moving)
     }
 }

@@ -206,50 +206,79 @@ struct PressStyle: ButtonStyle {
 
 // MARK: - Music
 
-/// The song fills the card with the color of its cover
+/// The song fills the card with the color of its cover. A click opens the player, a drag moves in the song.
 private struct MusicCard: View {
     @ObservedObject var music: MusicManager
     let open: () -> Void
     @ObservedObject private var permissions = PermissionsManager.shared
+    @AppStorage("npGradient") private var gradient = true
+    @AppStorage("npRecord")   private var record = false
+    @GestureState private var dragged: Double?
+    /// The end of a drag is not a click
+    @State private var lastDrag = Date.distantPast
+
+    private var line: String {
+        guard music.hasTrack else { return "Open Spotify or Music" }
+        // While it moves, where it is going
+        return dragged.map { "\(music.formatTime($0 * music.trackDuration)) of \(music.formatTime(music.trackDuration))" } ?? music.artistName
+    }
 
     var body: some View {
         let look = music.songColor
-        Glass(level: music.level, edge: .leading, moving: music.isPlaying, color: look.fill, onColor: look.on) {
-            HStack(spacing: 14) {
-                CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 80, radius: 10)
-                if !music.hasTrack, let blocked = permissions.blockedPlayer {
-                    VStack(alignment: .leading, spacing: 6) {
-                        title("\(blocked.name) needs permission")
-                        AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
-                            permissions.requestAutomation(bundleID: blocked.bundleID)
+        GeometryReader { geo in
+            Glass(level: dragged ?? music.level, edge: .leading, moving: music.isPlaying, color: look.fill, onColor: look.on,
+                  fill: gradient ? music.songGradient : nil, animated: dragged == nil) {
+                HStack(spacing: 14) {
+                    Color.clear.frame(width: 80, height: 80)
+                    if !music.hasTrack, let blocked = permissions.blockedPlayer {
+                        VStack(alignment: .leading, spacing: 6) {
+                            title("\(blocked.name) needs permission")
+                            AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
+                                permissions.requestAutomation(bundleID: blocked.bundleID)
+                            }
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 1) {
+                            title(music.hasTrack ? music.trackName : "Nothing playing")
+                            Text(line).font(Level.font(14)).lineLimit(1)
                         }
                     }
-                } else {
-                    VStack(alignment: .leading, spacing: 1) {
-                        title(music.hasTrack ? music.trackName : "Nothing playing")
-                        Text(music.hasTrack ? music.artistName : "Open Spotify or Music").font(Level.font(14)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if music.hasTrack {
+                        Button { music.playPause() } label: {
+                            Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 20, weight: .semibold))
+                                .contentTransition(.symbolEffect(.replace))
+                                .frame(width: 48, height: 80)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
                     }
                 }
-                Spacer(minLength: 0)
-                if music.hasTrack {
-                    Button { music.playPause() } label: {
-                        Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 20, weight: .semibold))
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 48, height: 80)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
-                }
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                Group {
+                    if record, music.hasTrack {
+                        SpinningCover(image: music.albumArt, size: 80, playing: music.isPlaying, style: .record)
+                    } else {
+                        CoverArt(image: music.hasTrack ? music.albumArt : nil, size: 80, radius: 10)
+                    }
+                }
+                .padding(.leading, 12)
+                .allowsHitTesting(false)
+            }
+            .onTapGesture { if Date().timeIntervalSince(lastDrag) > 0.3 { open() } }
+            .dragsSong(music, width: geo.size.width, dragged: $dragged)
         }
-        .onTapGesture(perform: open)
-        .help("Open the player")
+        .onChange(of: dragged) { old, new in if old != nil, new == nil { lastDrag = Date() } }
+        .help(music.canSeek ? "Click to open the player, drag to move in the song" : "Open the player")
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Open the player", open)
+        .accessibilityAction(named: "Forward 15 seconds") { if music.canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
+        .accessibilityAction(named: "Back 15 seconds") { if music.canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
     }
 
     private func title(_ text: String) -> some View { Text(text).font(Level.font(18, .semibold)).lineLimit(1) }

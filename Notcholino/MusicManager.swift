@@ -37,6 +37,7 @@ final class MusicManager: NSObject, ObservableObject {
     private var systemCancellable: AnyCancellable?
     private var identity = ""
     private var lastArtworkKey = 0
+    private var hold = SeekHold()
 
     private var pollTimer: Timer?
     private var tickTimer: Timer?
@@ -204,7 +205,7 @@ final class MusicManager: NSObject, ObservableObject {
         return "None|||"
         """
 
-        runOsascript(script) { [weak self] result in
+        runOsascript(script, qos: .utility) { [weak self] result in
             guard let self else { return }
             self.isFetching = false
             self.schedulePoll()
@@ -277,14 +278,15 @@ final class MusicManager: NSObject, ObservableObject {
         if identity != key {
             identity = key
             trackName = sys.title
+            hold.clear()
             trackPosition = sys.position
             spotifyTrackURI = ""
             lastArtworkKey = 0
             albumArt = nil
             primaryColor = .white
-            secondaryColor = .white
-        } else if abs(trackPosition - sys.position) > 1.5 || !sys.playing {
-            trackPosition = sys.position
+            coverHues = []
+        } else {
+            follow(sys.position, playing: sys.playing)
         }
         // Artwork often arrives a moment after the title
         if let art = sys.artwork, sys.artworkKey != lastArtworkKey {
@@ -308,6 +310,7 @@ final class MusicManager: NSObject, ObservableObject {
         let key = "\(info.player)|\(info.name)|\(info.artist)"
         if identity != key {
             identity = key
+            hold.clear()
             trackPosition = info.position
             trackName = info.name
 
@@ -320,12 +323,18 @@ final class MusicManager: NSObject, ObservableObject {
         } else {
             // Track is the same. If status is unknown, preserve our local toggled state.
             if info.loved != "unknown" { isLiked = (info.loved == "true") }
-            if abs(trackPosition - info.position) > 1.5 || !info.playing { trackPosition = info.position }
+            follow(info.position, playing: info.playing)
         }
     }
 
-    @Published var primaryColor:   Color = .white
-    @Published var secondaryColor: Color = .white
+    /// What a player says the position is. The song moves on by itself every second, so only a real difference is shown.
+    private func follow(_ position: Double, playing: Bool) {
+        guard hold.accepts(position, playing: playing) else { return }
+        if abs(trackPosition - position) > 1.5 || !playing { trackPosition = position }
+    }
+
+    @Published var primaryColor: Color = .white
+    @Published var coverHues: [CoverPalette.Hue] = []
 
     // MARK: - Album Artwork
 
@@ -368,7 +377,7 @@ final class MusicManager: NSObject, ObservableObject {
             DispatchQueue.main.async { 
                 self.albumArt = nil 
                 self.primaryColor = .white
-                self.secondaryColor = .white
+                self.coverHues = []
             }
         }
     }
@@ -381,7 +390,6 @@ final class MusicManager: NSObject, ObservableObject {
         let height = CGFloat(cgImage.height)
         
         let leftRect = CIVector(x: 0, y: 0, z: width/2, w: height)
-        let rightRect = CIVector(x: width/2, y: 0, z: width/2, w: height)
         
         func averageColor(rect: CIVector) -> Color {
             guard let filter = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: ciImage, kCIInputExtentKey: rect]),
@@ -396,7 +404,7 @@ final class MusicManager: NSObject, ObservableObject {
         }
         
         self.primaryColor = averageColor(rect: leftRect)
-        self.secondaryColor = averageColor(rect: rightRect)
+        self.coverHues = CoverPalette.hues(of: cgImage)
     }
 
     // MARK: - Controls
@@ -440,8 +448,16 @@ final class MusicManager: NSObject, ObservableObject {
 
     func seek(to position: Double) {
         let pos = max(0, position)
-        DispatchQueue.main.async { self.trackPosition = pos }
-        if isGenericSource { SystemNowPlayingMonitor.shared.seek(to: pos); return }
+        hold.start(at: pos)
+        trackPosition = pos
+        // The system reaches the player at once, and it is the one that says what it plays; AppleScript takes its time
+        if let sys = systemInfo, SystemNowPlayingMonitor.shared.isEnabled, isGenericSource || sys.appBundleID == activeBundleID {
+            // Some web pages never report the new position
+            systemInfo?.elapsed = pos
+            systemInfo?.timestamp = Date()
+            SystemNowPlayingMonitor.shared.seek(to: pos)
+            return
+        }
         runOsascript(controlScript(spotify: "set player position to \(pos)", music: "set player position to \(pos)")) { _ in }
     }
 
@@ -522,8 +538,8 @@ final class MusicManager: NSObject, ObservableObject {
         return String(format: "%d:%02d", t / 60, t % 60)
     }
 
-    private func runOsascript(_ source: String, completion: @escaping (String?) -> Void) {
-        DispatchQueue.global(qos: .background).async {
+    private func runOsascript(_ source: String, qos: DispatchQoS.QoSClass = .userInitiated, completion: @escaping (String?) -> Void) {
+        DispatchQueue.global(qos: qos).async {
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             proc.arguments     = ["-e", source]
