@@ -83,7 +83,7 @@ struct PluginOptionsView: View {
     @ViewBuilder private func options(_ plugin: NotcholinoPlugin, columns: Int) -> some View {
         let groups = groups(of: menu ?? [])
         let hasPanel = plugin.responds(to: #selector(NotcholinoPlugin.makePanelView))
-        let least = groups.map { height(of: $0, columns: columns) }.reduce(0, +) + 10 * CGFloat(max(groups.count - 1, 0))
+        let least = groups.map { height(of: $0, columns: columns, across: across(groups)) }.reduce(0, +) + 10 * CGFloat(max(groups.count - 1, 0))
         Group {
             if menu == nil {
                 Color.clear
@@ -128,18 +128,21 @@ struct PluginOptionsView: View {
 
     private func stack(_ groups: [OptionGroup], _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in section(group, plugin, columns) }
+            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in section(group, plugin, columns, across: across(groups)) }
         }
     }
 
     private static let factHeight: CGFloat = 56, graphHeight: CGFloat = 64, glassHeight: CGFloat = 96, chipHeight: CGFloat = 36
 
-    private func height(of group: OptionGroup, columns: Int) -> CGFloat {
+    /// Beside a history there is one row for the readings, narrower; on their own they take the page, three by three
+    private func across(_ groups: [OptionGroup]) -> Int { groups.contains { $0.graph != nil } ? 6 : 3 }
+
+    private func height(of group: OptionGroup, columns: Int, across: Int) -> CGFloat {
         var parts: [CGFloat] = []
         if let header = group.header { parts.append(header.count > 64 ? 36 : 18) }
         if group.graph != nil { parts.append(Self.graphHeight) }
         parts += group.steppers.map { _ in 34 }
-        if !group.infos.isEmpty { let rows = CGFloat((group.infos.count + 2) / 3); parts.append(rows * Self.factHeight + (rows - 1) * 8) }
+        if !group.infos.isEmpty { let rows = CGFloat((group.infos.count + across - 1) / across); parts.append(rows * Self.factHeight + (rows - 1) * 8) }
         let wide = group.items.filter(\.wide), chips = group.plain
         if !wide.isEmpty {
             parts.append(wide.allSatisfy { $0.swatch != nil } ? 56 : CGFloat(wide.count) * (Self.chipHeight + 8) - 8)
@@ -149,7 +152,7 @@ struct PluginOptionsView: View {
         return parts.reduce(0, +) + 8 * CGFloat(max(parts.count - 1, 0))
     }
 
-    @ViewBuilder private func section(_ group: OptionGroup, _ plugin: NotcholinoPlugin, _ columns: Int) -> some View {
+    @ViewBuilder private func section(_ group: OptionGroup, _ plugin: NotcholinoPlugin, _ columns: Int, across: Int) -> some View {
         let act: (String) -> Void = { plugin.performMenuAction($0); refreshSoon() }
         VStack(alignment: .leading, spacing: 8) {
             if let header = group.header {
@@ -163,10 +166,10 @@ struct PluginOptionsView: View {
                            range: stepper.min...stepper.max, step: stepper.step) { act("\(stepper.id)=\($0)") }
             }
             if !group.infos.isEmpty {
-                let rows = stride(from: 0, to: group.infos.count, by: 3).map { Array(group.infos[$0..<min($0 + 3, group.infos.count)]) }
+                let rows = stride(from: 0, to: group.infos.count, by: across).map { Array(group.infos[$0..<min($0 + across, group.infos.count)]) }
                 VStack(spacing: 8) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        HStack(spacing: 8) { ForEach(Array(row.enumerated()), id: \.offset) { _, info in fact(info) } }
+                        HStack(spacing: 8) { ForEach(Array(row.enumerated()), id: \.offset) { _, info in fact(info, narrow: row.count > 3) } }
                     }
                 }
             }
@@ -210,15 +213,15 @@ struct PluginOptionsView: View {
     }
 
     /// A reading, large enough to be read from where you sit. A percentage is also a level.
-    private func fact(_ info: InfoRow) -> some View {
+    private func fact(_ info: InfoRow, narrow: Bool) -> some View {
         let level = PluginPreferences.level(own: nil, reading: info.value, active: false)
-        let long = info.value.count > 12
+        let long = narrow || info.value.count > 12
         return Glass(level: level, moving: false, radius: 14, color: Level.calm, onColor: Level.ink) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(info.value.replacingOccurrences(of: " · ", with: ", ")).font(Level.font(long ? 15 : 20, .semibold)).lineLimit(long ? 2 : 1).minimumScaleFactor(0.7)
-                Text(info.label).font(Level.font(12)).lineLimit(1).opacity(0.75)
+                Text(info.value.replacingOccurrences(of: " · ", with: ", ")).font(Level.font(long ? 15 : 20, .semibold)).lineLimit(long ? 2 : 1).minimumScaleFactor(0.6)
+                Text(info.label).font(Level.font(12)).lineLimit(1).minimumScaleFactor(0.75).opacity(0.75)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, narrow ? 8 : 12)
             .frame(maxWidth: .infinity, minHeight: Self.factHeight, maxHeight: .infinity, alignment: .leading)
         }
         .help("\(info.label): \(info.value)")
