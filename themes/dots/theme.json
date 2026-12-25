@@ -1,0 +1,20 @@
+{
+  "id": "dots",
+  "name": "Dots",
+  "description": "A board of little lights that come on as the level rises.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "dots",
+  "dotSize": 4,
+  "dotGap": 4,
+  "colors": {
+    "accent": "#FF8A2A",
+    "onAccent": "#1A0C00",
+    "ink": "#F6F4F0",
+    "secondary": "#B0ACA5",
+    "card": "#111111",
+    "raised": "#262523",
+    "calm": "#7D7A74"
+  }
+}

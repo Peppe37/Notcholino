@@ -40,6 +40,7 @@ struct ContentView: View {
         switch router.page {
         case .notch, nil: YourNotchView()
         case .add:        PluginStoreView()
+        case .themes:     ThemesView()
         case .levels:     LevelsSettingsView()
         case .alerts:     DevicesSettingsView()
         case .displays:   DisplaysSettingsView()

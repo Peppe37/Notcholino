@@ -84,6 +84,13 @@ private struct PluginManifest: Decodable {
     /// Extensions have their own list (so an older app, which only reads `plugins`, never sees them) and their own API version
     let extensionApiVersion: Int?
     let extensions: [RemotePlugin]?
+    let themes: [Maybe]?
+
+    /// One this app cannot read (made for a newer one) does not take the others with it
+    struct Maybe: Decodable {
+        let theme: LevelTheme?
+        init(from decoder: Decoder) throws { theme = try? LevelTheme(from: decoder) }
+    }
 }
 
 /// Downloads plugins from the project's GitHub releases.
@@ -97,6 +104,8 @@ final class PluginStore: ObservableObject {
     static let allowedPrefix = "https://github.com/Peppe37/Notcholino/releases/download/"
 
     @Published private(set) var available: [RemotePlugin] = []
+    /// Themes are only data, so they come with the list itself: nothing else to download, nothing that runs
+    @Published private(set) var themes: [LevelTheme] = []
     @Published private(set) var isLoading = false
     @Published private(set) var busyID: String?
     @Published var message: String?
@@ -122,6 +131,10 @@ final class PluginStore: ObservableObject {
             var all = manifest.plugins
             if manifest.extensionApiVersion == notcholinoExtensionAPIVersion { all += manifest.extensions ?? [] }
             available = all
+            themes = (manifest.themes ?? []).compactMap(\.theme).filter { t in
+                t.minAppVersion.map { RemotePlugin.compare(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0", $0) != .orderedAscending } ?? true
+            }
+            ThemeShelf.shared.freshen(from: themes)
             message = nil
         } catch {
             message = (error as? StoreError)?.text ?? "Could not load the plugin list. Check your connection."

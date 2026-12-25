@@ -9,6 +9,7 @@ final class SettingsRouter: ObservableObject {
     enum Page: String, CaseIterable, Identifiable {
         case notch = "Your notch"
         case add = "Add functions"
+        case themes = "Themes"
         case levels = "Volume and brightness"
         case alerts = "Devices and Focus"
         case displays = "Displays and hiding"
@@ -19,6 +20,7 @@ final class SettingsRouter: ObservableObject {
             switch self {
             case .notch:    return "square.grid.2x2"
             case .add:      return "plus.app"
+            case .themes:   return "paintpalette"
             case .levels:   return "speaker.wave.2"
             case .alerts:   return "airpodspro"
             case .displays: return "display"

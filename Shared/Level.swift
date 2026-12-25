@@ -7,17 +7,20 @@ import SwiftUI
 ///
 ///     Glass(level: left / total) { Text("12 min").font(Level.font(32)).frame(maxWidth: .infinity, maxHeight: .infinity) }
 public enum Level {
-    /// The liquid, and what is written on it
-    public static let accent = Color(red: 1, green: 0.812, blue: 0.247)
-    public static let onAccent = Color(red: 0.11, green: 0.09, blue: 0)
-    public static let ink = Color(red: 0.957, green: 0.953, blue: 0.937)
+    private static var theme: LevelThemes { .shared }
+    /// The liquid, and what is written on it. All of them come from the theme in use (LevelTheme.swift).
+    public static var accent: Color { theme.accent }
+    public static var onAccent: Color { theme.onAccent }
+    public static var ink: Color { theme.ink }
     public static let onInk = Color(white: 0.067)
-    public static let secondary = Color(red: 0.702, green: 0.694, blue: 0.667)
+    public static var secondary: Color { theme.secondary }
     /// An empty glass, and a button on black
-    public static let card = Color(red: 0.09, green: 0.09, blue: 0.086)
-    public static let raised = Color(red: 0.145, green: 0.145, blue: 0.137)
+    public static var card: Color { theme.card }
+    public static var raised: Color { theme.raised }
     /// Time that passed, when it is nothing to look at
-    public static let calm = Color(red: 0.227, green: 0.227, blue: 0.216)
+    public static var calm: Color { theme.calm }
+    /// What is written on a glass that is full: on lights it stays light
+    public static var onLiquid: Color { theme.current.surface == .dots ? ink : onAccent }
 
     /// Bricolage Grotesque, with digits as wide as each other. The app brings the typeface; without it this is the system's.
     public static func font(_ size: CGFloat, _ weight: Weight = .medium) -> Font { Font(nsFont(size, weight)) }
@@ -101,6 +104,8 @@ public struct Glass<Content: View>: View {
     private let fill: AnyShapeStyle?
     private let animated: Bool
     private let content: Content
+    @ObservedObject private var themes = LevelThemes.shared
+    @Environment(\.levelTheme) private var chosen
     @Environment(\.accessibilityReduceMotion) private var still
 
     public init(level: Double, edge: Edge = .bottom, moving: Bool = true, wave: CGFloat = 4, length: CGFloat = 70, radius: CGFloat = 16,
@@ -112,22 +117,48 @@ public struct Glass<Content: View>: View {
 
     public var body: some View {
         let box = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .foregroundStyle(Level.ink)
-            .background(empty)
-            .overlay {
-                Liquid(surface: .init(level: level, edge: edge, wave: moving ? wave : 0, length: length, still: still), animated: animated) {
-                    ZStack {
-                        if let fill { Rectangle().fill(fill) } else { color }
-                        content.foregroundStyle(onColor)
+        let theme = chosen ?? themes.current
+        let surface = LiquidSurface(level: level, edge: edge, wave: moving ? wave * theme.ripple : 0, length: length, still: still)
+        Group {
+            switch theme.surface {
+            case .liquid:
+                content
+                    .foregroundStyle(LevelTheme.color(theme.colors.ink))
+                    .background(empty)
+                    .overlay {
+                        Liquid(surface: surface, animated: animated) {
+                            ZStack {
+                                Rectangle().fill(fill ?? AnyShapeStyle(color))
+                                content.foregroundStyle(onColor)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            case .dots:
+                // What is written stays light, and puts out the lights around it
+                content
+                    .foregroundStyle(LevelTheme.color(theme.colors.ink))
+                    .shadow(color: empty, radius: 1.5).shadow(color: empty, radius: 1.5).shadow(color: empty, radius: 3).shadow(color: empty, radius: 3)
+                    .background {
+                        ZStack {
+                            empty
+                            DotBoard(dot: theme.dot, gap: theme.gap, part: 0.5).fill(LevelTheme.color(theme.colors.ink).opacity(0.16))
+                            Liquid(surface: surface, animated: animated) {
+                                ZStack {
+                                    empty
+                                    DotBoard(dot: theme.dot, gap: theme.gap).fill(fill ?? AnyShapeStyle(color))
+                                }
+                            }
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
             }
-            .clipShape(box)
-            .contentShape(box)
+        }
+        .clipShape(box)
+        .contentShape(box)
     }
 }
 

@@ -4,12 +4,12 @@ import SwiftUI
 
 /// The sizes of the notch's pages, which are all as wide as each other. Its colors and typeface are in Level.swift, shared with plugins.
 enum NotchStyle {
-    static let ink = Level.ink
-    static let secondary = Level.secondary
-    static let card = Level.card
-    static let raised = Level.raised
+    static var ink: Color { Level.ink }
+    static var secondary: Color { Level.secondary }
+    static var card: Color { Level.card }
+    static var raised: Color { Level.raised }
     static let onInk = Level.onInk
-    static let accent = Level.accent
+    static var accent: Color { Level.accent }
     static let gap: CGFloat = 10
     static let margin: CGFloat = 20
     /// What a page draws in: 720 by 208 points
@@ -154,7 +154,7 @@ private struct FunctionTile: View {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 12, weight: .bold))
                         // The surface may be above or below it
-                        .foregroundStyle(look.level > 0.8 ? Level.onAccent : NotchStyle.ink)
+                        .foregroundStyle(look.level > 0.8 ? Level.onLiquid : NotchStyle.ink)
                         .frame(width: 36, height: 34)
                         .contentShape(Rectangle())
                 }
