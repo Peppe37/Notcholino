@@ -23,8 +23,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
 def releases():
-    out = subprocess.check_output(["gh", "api", f"repos/{REPO}/releases?per_page=100"])
-    return [r for r in json.loads(out) if not r.get("draft")]
+    # Every page: a plugin that has not changed for a while is behind the first hundred releases, and would vanish from the store
+    out = subprocess.check_output(["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100"])
+    return [r for page in json.loads(out) for r in page if not r.get("draft")]
 
 
 def sha256_of(asset):
