@@ -36,7 +36,7 @@
   a { color:inherit; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 4px; }
   main p a:hover, footer a:hover { text-decoration-color: currentColor; }
   :focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
-  .hero :focus-visible { outline-color: var(--ink); } .notch :focus-visible { outline: 2px solid var(--n-ink); outline-offset: -3px; }
+  .hero :focus-visible { outline-color: currentColor; } .notch :focus-visible { outline: 2px solid var(--n-ink); outline-offset: -3px; }
   .skip { position:absolute; left:16px; top:-60px; z-index:9; background:var(--ink); color:#fff; padding:12px 16px; border-radius:10px; } .skip:focus { top:12px; }
   h1, h2, h3 { font-weight: 600; text-wrap: balance; }
 
@@ -50,7 +50,7 @@
   .hero { position:relative; background:#e6e3d9; color:var(--ink); min-height: min(100svh, 860px); display:flex; flex-direction:column; overflow:hidden; }
   .sea { position:absolute; left:0; right:0; bottom:0; top: 330px; pointer-events:none; }
   .sea svg { position:absolute; top:0; left:0; width:calc(100% + 1200px); height:36px; display:block; animation: drift 16s cubic-bezier(.2,.5,.3,1) both; }
-  .sea::after { content:""; position:absolute; inset:35px 0 0; background:var(--yellow); }
+  .sea::after { content:""; position:absolute; inset:35px 0 0; background:linear-gradient(var(--sea-top, var(--yellow)), var(--yellow) 420px); }
   @keyframes drift { to { transform: translateX(-1200px); } }
   .menubar { position:absolute; inset:0 0 auto; height:56px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; z-index:1; }
   .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:20px; letter-spacing:-.02em; }
@@ -59,12 +59,12 @@
   .lang button { border:0; background:transparent; min-width:40px; height:36px; border-radius:10px; font-size:15px; font-weight:500; cursor:pointer; color:#55534b; }
   .lang button[aria-pressed="true"] { background:var(--ink); color:#f6f5f1; }
   .stage { position:relative; z-index:2; height: 396px; flex:none; }
-  .pitch { position:relative; z-index:1; width:100%; max-width:1120px; margin:auto; padding: 24px 24px 40px; display:grid; grid-template-columns: 1.25fr 1fr; gap: 24px 64px; align-items:end; }
+  .pitch { position:relative; z-index:1; width:100%; max-width:1120px; margin:auto; padding: 24px 24px 40px; display:grid; grid-template-columns: 1.25fr 1fr; gap: 24px 64px; align-items:end; color:var(--on-yellow); }
   h1 { font-size: clamp(44px, 7.4vw, 92px); line-height:.98; margin:0; letter-spacing:-.035em; }
   .tag { font-size: 20px; line-height:1.45; margin: 0 0 24px; max-width: 34em; }
-  .hero .btn { background:var(--ink); color:#f6f5f1; } .hero .btn:hover { background:#3a3a37; }
-  .hero .btn.sec { background:transparent; color:var(--ink); box-shadow: inset 0 0 0 2px var(--ink); } .hero .btn.sec:hover { background:var(--ink); color:#f6f5f1; }
-  .hero a:not(.btn) { text-decoration-color: rgba(28,23,0,.45); text-decoration-thickness: 2px; }
+  .hero .btn { background:var(--on-yellow); color:var(--sea-btn, #f6f5f1); } .hero .btn:hover { opacity:.85; }
+  .hero .btn.sec { background:transparent; color:var(--on-yellow); box-shadow: inset 0 0 0 2px currentColor; } .hero .btn.sec:hover { background:var(--on-yellow); color:var(--sea-btn, #f6f5f1); opacity:1; }
+  .hero a:not(.btn) { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 2px; }
   .meta { font-size:15px; margin:12px 0 0; min-height:1.4em; }
   .hint { grid-column:1/-1; font-size:15px; margin:0; }
   .badge { display:inline-block; font-size:13px; font-weight:500; padding:1px 8px; border-radius:6px; background:var(--card); color:var(--fg); }
@@ -85,12 +85,12 @@
   .notch svg.f { width:20px; height:20px; fill:currentColor; display:block; }
 
   .glass { position:relative; display:block; overflow:hidden; border:0; padding:0; margin:0; border-radius:16px; background:var(--n-card); color:var(--n-ink); text-align:left; font-weight:500; line-height:1.25; min-width:0; }
-  button.glass { cursor:pointer; } button.glass:hover { background:#20201e; }
+  button.glass { cursor:pointer; } button.glass:hover { background:var(--n-raised); }
   .g-in { display:block; position:relative; height:100%; }
   .g-fill { position:absolute; inset:0; background:var(--c, var(--yellow)); color:var(--on, var(--on-yellow)); pointer-events:none; clip-path: inset(100% 0 0 0); }
   .over { position:absolute; z-index:2; }
   .n-btn { border:0; height:36px; padding:0 14px; border-radius:11px; background:var(--n-raised); color:var(--n-ink); font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; text-decoration:none; }
-  .n-btn:hover { background:#3a3a37; } .n-btn.ink { background:var(--n-ink); color:var(--ink); } .n-btn.acc { background:var(--yellow); color:var(--on-yellow); } .n-btn.ink:hover, .n-btn.acc:hover { background:#fff; }
+  .n-btn:hover { background:var(--n-ink); color:var(--ink); } .n-btn.ink { background:var(--n-ink); color:var(--ink); } .n-btn.acc { background:var(--yellow); color:var(--on-yellow); } .n-btn.ink:hover, .n-btn.acc:hover { background:#fff; }
   .trim { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
 
   .h-top { display:grid; grid-template-columns: minmax(0,1.29fr) minmax(0,1fr); gap:10px; margin-bottom:10px; }
@@ -137,6 +137,20 @@
   .gen .g-in { padding:18px 16px; display:flex; flex-direction:column; justify-content:space-between; } .gen .g-in b { font-size:44px; font-weight:500; letter-spacing:-.02em; display:block; line-height:1.1; } .gen .g-in small { font-size:14px; }
   .rows { margin:0; font-size:15px; } .rows div { display:flex; justify-content:space-between; padding:5px 0; } .rows dt { color:var(--n-soft); } .rows dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
 
+  /* ---------- Themes: the first screen takes the colors of the one you pick ---------- */
+  .dress { grid-column:1/-1; min-width:0; } .dress p { margin:0 0 10px; font-size:15px; }
+  .dress-row { display:flex; flex-wrap:wrap; gap:8px; }
+  .dress button { display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 14px 0 8px; border:0; border-radius:12px; background:color-mix(in srgb, var(--on-yellow) 12%, transparent); font-size:15px; font-weight:500; white-space:nowrap; cursor:pointer; transition: background-color .16s; }
+  .dress button:hover { background:color-mix(in srgb, var(--on-yellow) 22%, transparent); }
+  .dress button[aria-pressed="true"] { background:var(--on-yellow); color:var(--sea-btn, #f6f5f1); }
+  .dress i { width:28px; height:28px; border-radius:8px; flex:none; box-shadow:0 0 0 1px rgba(255,255,255,.25); }
+  .weather { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; opacity:0; transition: opacity .3s; } .notch.open .weather { opacity:1; }
+  .notch[data-snow] .glass::after { content:""; position:absolute; z-index:1; top:0; left:6px; right:6px; height:7px; pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='7'%3E%3Cpath fill='%23f3f9ff' d='M0 0H92V3.500C84 6 80 6.500 72 4.500S58 2.500 50 4.500 34 7 26 5 10 1.500 0 3.500Z'/%3E%3C/svg%3E") repeat-x; }
+  .notch[data-pixel] .glass { border-radius:0; clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px)); }
+  .notch[data-dots] .g-fill { color:var(--n-ink); background:radial-gradient(circle, var(--c, var(--yellow)) calc(var(--dot) / 2), transparent calc(var(--dot) / 2 + .5px)) 0 0 / var(--pitch) var(--pitch), var(--n-card); }
+  .notch[data-dots] .g-fill span { text-shadow:0 0 3px #000, 0 0 3px #000, 0 0 6px #000, 0 0 6px #000; }
+  .g-fill { background:var(--c, linear-gradient(var(--sea-top, var(--yellow)), var(--yellow))); }
+
   /* ---------- The page ---------- */
   section { padding: 72px 0; border-top:1px solid var(--line); display:grid; grid-template-columns: 280px minmax(0,1fr); gap: 0 48px; scroll-margin-top: 8px; }
   main > section:first-child { border-top:0; }
@@ -166,7 +180,7 @@
 
   .rev-top { display:grid; grid-template-columns: auto 1fr; gap:24px 40px; margin:16px 0; align-items:center; }
   .rev-big { font-size:72px; line-height:1; font-weight:500; letter-spacing:-.03em; } .rev-count, .rev-row { color:var(--muted); font-size:15px; }
-  .stars { font-size:18px; letter-spacing:.06em; color:var(--line); white-space:nowrap; } .stars .on { color:var(--fg); } .hero .stars .on { color:var(--ink); }
+  .stars { font-size:18px; letter-spacing:.06em; color:var(--line); white-space:nowrap; } .stars .on { color:var(--fg); } .hero .stars { color:color-mix(in srgb, currentColor 35%, transparent); } .hero .stars .on { color:var(--on-yellow); }
   .rev-bars { display:grid; gap:6px; } .rev-row { display:grid; grid-template-columns:16px 1fr 28px; align-items:center; gap:10px; font-variant-numeric:tabular-nums; }
   .rev-row .bar { height:10px; border-radius:5px; background:var(--card); overflow:hidden; } .rev-row .bar i { display:block; height:100%; background:var(--yellow); }
   .rev-cta { grid-column:1/-1; } .rev-cta h3 { margin:0 0 4px; font-size:22px; } .rev-cta p { margin:0 0 16px; color:var(--muted); }
@@ -184,7 +198,7 @@
     .hero { min-height:0; } main, footer { padding-left:20px; padding-right:20px; } .pitch { padding-left:20px; padding-right:20px; }
   }
   @media (max-width: 700px) {
-    .menubar { top:384px; padding:0 20px; z-index:2; } .lang { margin-right:-4px; } .brand path:last-child { fill:#f6f5f1; } .lang button { min-width:44px; height:44px; color:var(--on-yellow); }
+    .menubar { top:384px; padding:0 20px; z-index:2; color:var(--on-yellow); } .lang button[aria-pressed="true"] { background:var(--on-yellow); color:var(--sea-btn, #f6f5f1); } .lang { margin-right:-4px; } .brand path:last-child { fill:#f6f5f1; } .lang button { min-width:44px; height:44px; } .lang button[aria-pressed="false"] { color:var(--on-yellow); }
     .stage { height:428px; } .sea { top:360px; }
     .n-top { justify-content:center; padding:36px 0 4px; height:76px; } .n-top button { width:52px; height:36px; } .n-page { padding:0 12px 14px; }
     .h-top { grid-template-columns:minmax(0,1fr); } .next { display:none; } .tiles { grid-template-columns:repeat(3, minmax(0,1fr)); } .tile:nth-child(n+7) { display:none; }
@@ -193,6 +207,7 @@
     .es b { font-size:52px; } .es .h { display:none; } .p-head b { font-size:18px; line-height:1.15; } .n-btn { padding:0 11px; font-size:14px; }
     .deck-t { gap:12px; } .dial { width:190px; margin-left:-24px; } .deck-t b { font-size:34px; } .deck-t p { font-size:14px; } .deck-t span { gap:6px; flex-wrap:wrap; }
     .two { grid-template-columns:110px 1fr; gap:14px; } .two.gen { grid-template-columns:120px 1fr; } .two h4 { font-size:18px; } .two p { font-size:14px; } .counts { grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } .counts b { font-size:20px; } .counts span { padding:4px 10px; } .gen .g-in b { font-size:32px; } .rows { font-size:14px; }
+    .dress-row { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -20px; padding:4px 20px; } .dress-row::-webkit-scrollbar { display:none; }
     .grid { grid-template-columns:1fr; gap:22px; } .cards { gap:10px; } .rev-top { grid-template-columns:1fr; } .lead { font-size:20px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } .sea svg { animation:none; } .notch, .notch .body, .n-top, .n-page, .bust .me { transition-duration:.01s; } }
@@ -202,7 +217,7 @@
 <body>
 <a class="skip" href="#what" data-i18n="skip">Skip to the content</a>
 <header class="hero">
-  <div class="sea" aria-hidden="true"><svg preserveAspectRatio="none"><defs><pattern id="wv" width="600" height="36" patternUnits="userSpaceOnUse"><path d="M0 18 C100 -4 200 -4 300 18 S500 40 600 18 V36 H0 Z" fill="#ffcf3f"/></pattern></defs><rect width="100%" height="36" fill="url(#wv)"/></svg></div>
+  <div class="sea" aria-hidden="true"><svg preserveAspectRatio="none"><defs><pattern id="wv" width="600" height="36" patternUnits="userSpaceOnUse"><path d="M0 18 C100 -4 200 -4 300 18 S500 40 600 18 V36 H0 Z" style="fill:var(--sea-top, var(--yellow))"/></pattern></defs><rect width="100%" height="36" fill="url(#wv)"/></svg></div>
   <div class="menubar">
     <div class="brand"><svg viewBox="18 40 76 34" aria-hidden="true"><path d="M18 40h76v14a20 20 0 0 1-20 20H38a20 20 0 0 1-20-20Z" fill="#111"/><path d="M18 52C30 46 38 48 48 53 62 60 74 50 94 50V54A20 20 0 0 1 74 74H38A20 20 0 0 1 18 54Z" fill="#ffcf3f"/></svg><span translate="no">Notcholino</span></div>
     <div class="lang" role="group" aria-label="Language">
@@ -213,7 +228,7 @@
   <div class="stage">
     <div class="notch" id="notch" translate="no">
       <div class="flare l"></div><div class="flare r"></div>
-      <div class="body"><div id="n-box"><div class="n-top" id="n-top"></div><div class="n-page" id="n-page"></div></div></div>
+      <div class="body"><div id="n-box"><div class="n-top" id="n-top"></div><div class="n-page" id="n-page"></div></div><canvas class="weather" id="weather" aria-hidden="true"></canvas></div>
     </div>
   </div>
   <div class="pitch">
@@ -227,6 +242,7 @@
       <p class="meta" id="release-meta"></p>
       <p class="meta" id="rating-meta" hidden></p>
     </div>
+    <div class="dress" id="dress" hidden><p id="dress-t" data-i18n="dressP">Pick a theme and the notch wears it. They are all in the app, free.</p><div class="dress-row" id="dress-row" role="group" aria-labelledby="dress-t"></div></div>
     <p class="hint"><span data-i18n="hint"></span> <a href="#first-launch" data-i18n="helpLink">Can't open the app? See how to allow it.</a></p>
   </div>
 </header>
@@ -247,7 +263,7 @@
       <div><h3 data-i18n="f4h">System HUD</h3><p data-i18n="f4p">Volume and brightness feedback shown in the notch.</p></div>
       <div><h3 data-i18n="f5h">Your notch, your order</h3><p data-i18n="f5p">A light window where you drag your functions into the order you like.</p></div>
       <div><h3 data-i18n="f6h">Functions</h3><p data-i18n="f6p">Every button is a glass: it fills or drains with the time, the charge, the song. Add more from the built-in store.</p></div>
-      <div><h3 data-i18n="f13h">Themes</h3><p data-i18n="f13p">Change the colors of the notch and what its levels are made of. Dots and Platform turn a level into a board of small lights, Mono leaves the color out.</p></div>
+      <div><h3 data-i18n="f13h">Themes</h3><p data-i18n="f13p">Eleven of them, and anyone can add one: snow and lights for Christmas, one for each season, bats for Halloween, little squares, and one that follows the hours from dawn to stars.</p></div>
       <div><h3 data-i18n="f8h">Shelf</h3><p data-i18n="f8p">Drag a screenshot, a recording or any file toward the notch: it keeps it for you, without saving it on the Desktop, until you drag it somewhere.</p></div>
       <div><h3 data-i18n="f9h">Popups &amp; Do Not Disturb</h3><p data-i18n="f9p">A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.</p></div>
       <div><h3 data-i18n="f11h">Notchy</h3><p data-i18n="f11p">A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.</p></div>
@@ -402,6 +418,7 @@
       tagline: "Music, your day, timers and small tools, right around your Mac's camera. You choose which ones.",
       download: 'Download', github: 'View on GitHub',
       latest: 'Latest release', prerelease: 'pre-release', allReleases: 'see all releases',
+      dressP: 'Pick a theme and the notch wears it. They are all in the app, free.',
       hint: 'The notch up there works: click the functions, drag the song. Nothing plays for real.',
       whatH: 'What is it?',
       whatP: 'Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.',
@@ -430,7 +447,7 @@
       f11h: 'Notchy', f11p: 'A small glass cube that lives in the notch. Right-click text or a file, send it to Notchy and get a short summary; ask it to plan your day. Bring your own AI key (Anthropic, Gemini, OpenAI, Ollama). Early and off by default.',
       f12h: 'Updates in one click', f12p: 'When a new version is out, one button downloads it, checks it and restarts the app, keeping your permissions.',
       f9h: 'Popups & Do Not Disturb', f9p: 'A small message under the notch when AirPods, the charger or a disk connect, and a moon beside it while a Focus is on.',
-      f13h: 'Themes', f13p: 'Change the colors of the notch and what its levels are made of. Dots and Platform turn a level into a board of small lights, Mono leaves the color out.',
+      f13h: 'Themes', f13p: 'Eleven of them, and anyone can add one: snow and lights for Christmas, one for each season, bats for Halloween, little squares, and one that follows the hours from dawn to stars.',
       f10h: 'Join meetings', f10p: 'Calendar events with a Zoom, Meet or Teams link get a Join button.',
       f7h: 'Raycast', f7p: 'Raycast integration is in the works.',
       plugH: 'Plugins',
@@ -498,6 +515,7 @@
       tagline: 'Musica, la tua giornata, timer e piccoli strumenti, intorno alla fotocamera del tuo Mac. Scegli tu quali.',
       download: 'Scarica', github: 'Vedi su GitHub',
       latest: 'Ultima release', prerelease: 'pre-release', allReleases: 'vedi tutte le release',
+      dressP: 'Scegli un tema e il notch se lo mette. Sono tutti nell\'app, gratis.',
       hint: 'Il notch qui sopra funziona: clicca le funzioni, trascina la canzone. Non suona niente per davvero.',
       whatH: "Cos'è?",
       whatP: "Notcholino è un'app per il notch di macOS gratuita e open source. Estende il notch hardware con un overlay fluido che si espande al passaggio del mouse e mostra ciò che conta: la musica in riproduzione, i prossimi eventi, volume e luminosità, e altro ancora.",
@@ -526,7 +544,7 @@
       f11h: 'Notchy', f11p: 'Un piccolo cubo di vetro che vive nel notch. Tasto destro su un testo o un file, invialo a Notchy e ricevi un riassunto breve; chiedigli di pianificare la giornata. Usi la tua chiave AI (Anthropic, Gemini, OpenAI, Ollama). Ancora presto, spento di default.',
       f12h: 'Aggiornamenti con un clic', f12p: 'Quando esce una versione nuova, un pulsante la scarica, la controlla e riavvia l\'app, mantenendo i permessi.',
       f9h: 'Popup e Non disturbare', f9p: 'Un piccolo messaggio sotto il notch quando si collegano AirPods, caricatore o dischi, e una luna accanto al notch quando un Focus è attivo.',
-      f13h: 'Temi', f13p: 'Cambia i colori del notch e di che cosa sono fatti i livelli. Dots e Platform trasformano un livello in una tavola di piccole luci, Mono toglie il colore.',
+      f13h: 'Temi', f13p: 'Sono undici, e chiunque può aggiungerne uno: neve e lucine per Natale, uno per stagione, i pipistrelli di Halloween, i quadretti, e uno che segue le ore dall\'alba alle stelle.',
       f10h: 'Entra nelle riunioni', f10p: 'Gli eventi del calendario con un link Zoom, Meet o Teams hanno un pulsante Entra.',
       f7h: 'Raycast', f7p: "L'integrazione con Raycast è in arrivo.",
       plugH: 'Plugin',
@@ -798,7 +816,7 @@
     o = o || {};
     var tag = o.tag || 'div';
     return '<' + tag + (tag === 'button' ? ' type="button"' : '') + ' class="glass ' + (o.cls || '') + '" data-k="' + key + '" data-lv="' + (o.lv || 0) + '" data-edge="' + (o.edge || 'bottom') + '" data-move="' + (o.move === false ? 0 : 1) + '"' +
-      (o.c ? ' style="--c:' + o.c + '"' : '') + ' ' + (o.attr || '') + '><span class="g-in">' + inner + '</span><span class="g-fill" aria-hidden="true"><span class="g-in">' + inner + '</span></span></' + tag + '>';
+      (o.c ? ' style="--c:' + o.c + ';--on:#1c1700"' : '') + ' ' + (o.attr || '') + '><span class="g-in">' + inner + '</span><span class="g-fill" aria-hidden="true"><span class="g-in">' + inner + '</span></span></' + tag + '>';
   }
   function draw(now) {
     pageEl.querySelectorAll('.glass').forEach(function (g) {
@@ -814,14 +832,94 @@
         var a = across * i / 28, s = depth * cur + amp * Math.sin(a / len * 6.283 + now / 700);
         pts.push(side ? s.toFixed(1) + 'px ' + a.toFixed(1) + 'px' : a.toFixed(1) + 'px ' + (h - s).toFixed(1) + 'px');
       }
+      if (wear.pixel) {
+        pts = []; var q = wear.pixel;
+        for (var n = 0; n * q < across; n++) {
+          var o = Math.round((depth * cur + (amp ? q : 0) * Math.sin((Math.floor(now / 150) + n + 0.5) * q / len * 6.283)) / q) * q;
+          pts.push(side ? o + 'px ' + n * q + 'px' : n * q + 'px ' + (h - o) + 'px', side ? o + 'px ' + (n + 1) * q + 'px' : (n + 1) * q + 'px ' + (h - o) + 'px');
+        }
+      }
       pts.push(side ? '0 100%' : '100% 100%', side ? '0 0' : '0 100%');
       fill.style.clipPath = 'polygon(' + pts.join(',') + ')';
     });
   }
   var seen = true, raf = 0;
-  function loop(now) { raf = 0; draw(now); if (seen && !still) raf = requestAnimationFrame(loop); }
+  function loop(now) { raf = 0; draw(now); weather(now); if (seen && !still) raf = requestAnimationFrame(loop); }
   function wake() { if (!raf) raf = requestAnimationFrame(loop); }
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) wake(); }).observe(notch);
+
+  /* Themes: the same files the app reads, from the list of its store. The first screen is dressed for the season. */
+  var LIQUID = { id: 'liquid', name: 'Liquid', colors: { accent: '#ffcf3f', onAccent: '#1c1700', ink: '#f4f3ef', secondary: '#b3b1aa', card: '#171716', raised: '#252523' } };
+  var wear = LIQUID, sky = [], canvas = $('weather'), pen = canvas.getContext('2d'), last = 0;
+  function mix(a, b, p) { return '#' + [1, 3, 5].map(function (i) { var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return ('0' + Math.round(x + (y - x) * p).toString(16)).slice(-2); }).join(''); }
+  function look(th) {
+    if (!th.hours) return th;
+    var d = new Date(), h = d.getHours() + d.getMinutes() / 60, H = th.hours, i = H.length - 1;
+    while (i > 0 && H[i].at > h) i--;
+    var a = H[i], b = H[(i + 1) % H.length], span = (b.at - a.at + 24) % 24, p = span ? ((h - a.at + 24) % 24) / span : 0, c = {};
+    Object.keys(a.colors).forEach(function (k) { c[k] = mix(a.colors[k], b.colors[k] || a.colors[k], p); });
+    return Object.assign({}, th, { colors: c, effects: a.effects });
+  }
+  function dress(th) {
+    wear = look(th);
+    var c = wear.colors, plain = wear.id === 'liquid', fx = wear.effects || [], st = document.querySelector('.hero').style;
+    var set = { '--yellow': c.accent, '--on-yellow': c.onAccent, '--n-ink': c.ink, '--n-soft': c.secondary, '--n-card': c.card, '--n-raised': c.raised, '--sea-top': c.top || c.accent, '--sea-btn': c.accent, '--dot': (wear.dotSize || 4) + 'px', '--pitch': (wear.dotSize || 4) + (wear.dotGap || 4) + 'px' };
+    Object.keys(set).forEach(function (k) { if (plain) st.removeProperty(k); else st.setProperty(k, set[k]); });
+    notch.toggleAttribute('data-dots', wear.surface === 'dots'); notch.toggleAttribute('data-pixel', !!wear.pixel); notch.toggleAttribute('data-snow', fx.indexOf('snow') >= 0);
+    document.querySelectorAll('#dress-row button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === wear.id)); });
+    sky = []; canvas.width = 0;
+    if (still) { draw(0); weather(0); }
+  }
+  /* Things that fall, wander or twinkle, in the notch */
+  var LOTS = { snow: 70, petals: 22, leaves: 14, bats: 3, fireflies: 16, stars: 60 };
+  function weather(now) {
+    var fx = wear.effects || [], w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(window.devicePixelRatio || 1, 2), dt = Math.min((now - last) / 1000, 0.05); last = now;
+    if (!fx.length || w < 300) { if (canvas.width) canvas.width = 0; return; }
+    if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
+    if (!sky.length) fx.forEach(function (f) { for (var i = 0; i < Math.round((LOTS[f] || 0) * Math.max(w / 760, 0.5)); i++) sky.push({ f: f, x: Math.random(), y: Math.random(), s: Math.random(), p: Math.random() * 6.3 }); });
+    pen.setTransform(k, 0, 0, k, 0, 0); pen.clearRect(0, 0, w, h);
+    sky.forEach(function (o) {
+      var t = now / 1000, f = o.f, x, y; if (still && LOTS[f] < 60) return;
+      if (f === 'snow' || f === 'petals' || f === 'leaves') { o.y += dt * (18 + o.s * 16) / h; if (o.y > 1.05) { o.y = -0.05; o.x = Math.random(); } }
+      if (f === 'bats') { o.x += dt * (0.09 + o.s * 0.05); if (o.x > 1.6) { o.x = -0.1; o.y = Math.random(); } }
+      x = o.x * w + (f === 'stars' || f === 'bats' ? 0 : Math.sin(t * 0.7 + o.p) * 12); y = o.y * h + (f === 'fireflies' ? Math.cos(t * 0.5 + o.p) * 14 : 0);
+      pen.save(); pen.translate(x, y);
+      if (f === 'snow') { pen.globalAlpha = 0.35 + o.s * 0.4; pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(0, 0, 0.8 + o.s * 1.8, 0, 7); pen.fill(); }
+      else if (f === 'stars') { pen.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(t * (0.3 + o.s * 0.5) + o.p)); pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(0, 0, 0.5 + o.s * 0.8, 0, 7); pen.fill(); }
+      else if (f === 'fireflies') { pen.globalAlpha = Math.max(0, Math.sin(t * (0.8 + o.s) + o.p)); pen.fillStyle = pen.shadowColor = '#ffe27a'; pen.shadowBlur = 10 * k; pen.beginPath(); pen.arc(0, 0, 1.3 + o.s, 0, 7); pen.fill(); }
+      else if (f === 'bats') { pen.translate(0, h * 0.1 * Math.sin(t + o.p)); pen.scale((0.7 + 0.3 * Math.sin(t * 22 + o.p)) * (0.6 + o.s * 0.4), 0.6 + o.s * 0.4); pen.fillStyle = '#a98bdb'; pen.fill(BAT); }
+      else { pen.rotate(t * (o.s - 0.5) * 2 + o.p); pen.globalAlpha = 0.85; pen.fillStyle = f === 'petals' ? '#ffc4d8' : ['#e8902f', '#c2512b', '#e5b53f'][Math.floor(o.s * 3)]; pen.beginPath(); pen.moveTo(0, -5); pen.quadraticCurveTo(5, 0, 0, 5); pen.quadraticCurveTo(-5, 0, 0, -5); pen.fill(); }
+      pen.restore();
+    });
+    if (fx.indexOf('lights') >= 0 && h > 200) {
+      var n = Math.max(2, Math.round(w / 120)), wide = (w - 48) / n, yy = h - 15;
+      pen.strokeStyle = '#4f6b59'; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(24, yy);
+      for (var i = 0; i < n; i++) pen.quadraticCurveTo(24 + (i + 0.5) * wide, yy + 14, 24 + (i + 1) * wide, yy);
+      pen.stroke();
+      for (var j = 0; j < n * 4; j++) {
+        var part = (j % 4 + 0.5) / 4; pen.save(); pen.globalAlpha = still ? 1 : 0.65 + 0.35 * Math.sin(now / 480 + (j % 2) * 3.14);
+        pen.fillStyle = pen.shadowColor = ['#ff5a4d', '#ffd166', '#5fd38d', '#6fb7ff'][j % 4]; pen.shadowBlur = 8 * k;
+        pen.beginPath(); pen.ellipse(24 + (Math.floor(j / 4) + part) * wide, yy + 28 * part * (1 - part) + 3, 2, 2.8, 0, 0, 7); pen.fill(); pen.restore();
+      }
+    }
+  }
+  var BAT = new Path2D('M0 5Q3 4 5 1Q8 0 10 2Q13 1 16 4Q14 -6 6 -5Q4 -4 3 -3L2 -6L1 -4H-1L-2 -6L-3 -3Q-4 -4 -6 -5Q-14 -6 -16 4Q-13 1 -10 2Q-8 0 -5 1Q-3 4 0 5Z');
+  var RACK = ['liquid', 'christmas', 'winter', 'spring', 'summer', 'autumn', 'halloween', 'daylight', 'pixel', 'dots', 'platform', 'mono'];
+  fetch('plugins.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
+    var hex = /^#[0-9a-f]{6}$/i, list = [LIQUID].concat(d.themes || []).filter(function (th) { return th.colors && Object.keys(th.colors).every(function (k) { return hex.test(th.colors[k]); }); });
+    var at = function (th) { var i = RACK.indexOf(th.id); return i < 0 ? 99 : i; };
+    list.sort(function (a, b) { return at(a) - at(b); }).forEach(function (th) {
+      var b = document.createElement('button'), dot = document.createElement('i'), c = look(th).colors;
+      b.type = 'button'; b.dataset.theme = th.id; b.title = th.description || '';
+      dot.style.background = 'linear-gradient(' + c.card + ' 40%, ' + (c.top || c.accent) + ' 40%, ' + c.accent + ')';
+      b.appendChild(dot); b.appendChild(document.createTextNode(th.name));
+      b.onclick = function () { dress(th); };
+      $('dress-row').appendChild(b);
+    });
+    $('dress').hidden = false;
+    var n = new Date(), day = (n.getMonth() + 1) * 100 + n.getDate(), now = day >= 1201 || day <= 106 ? 'christmas' : day >= 1024 && day <= 1031 ? 'halloween' : 'liquid';
+    dress(list.filter(function (th) { return th.id === now; })[0] || LIQUID);
+  }).catch(function () {});
 
   /* The functions */
   var es = { end: Date.now() + 160 * 60000, total: 240 }, tom = { on: false, round: 1, work: true, left: 1500, paused: false, done: [], min: 25 };
@@ -873,7 +971,7 @@
         '<div class="tiles">' + F.map(function (f) {
           var lv = f.lv ? f.lv() : 0;
           return '<div class="tile">' + glass('t-' + f.id, svg(f.icon) + '<span><b class="trim">' + f.name + '</b><small class="trim">' + f.st() + '</small></span>', { tag: 'button', lv: lv, move: !f.still, attr: (f.open ? 'data-go="' : 'data-tap="') + f.id + '"' }) +
-            (f.page ? '<button type="button" class="more over" data-go="' + f.id + '" aria-label="Open ' + f.name + '" style="color:' + (lv > 0.8 ? '#1c1700' : '#f4f3ef') + '"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>' : '') + '</div>';
+            (f.page ? '<button type="button" class="more over" data-go="' + f.id + '" aria-label="Open ' + f.name + '" style="color:' + (lv > 0.8 ? 'var(--on-yellow)' : 'var(--n-ink)') + '"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>' : '') + '</div>';
         }).join('') + '</div>';
     },
     music: function () {

@@ -117,12 +117,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The colors of a theme that follows the day move a little every five minutes, and at once when the Mac wakes up
+    private func followDay() {
+        LevelThemes.follow()
+        let clock = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in LevelThemes.follow() }
+        clock.tolerance = 60
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in LevelThemes.follow() }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupNotches()
         catchTerminationSignals()
         SystemNowPlayingMonitor.shared.apply()
         UpdateChecker.shared.start()
         FocusMonitor.shared.start()
+        followDay()
         ExtensionServices.shared.register()
         _ = ExtensionManager.shared
         PluginShortcuts.shared.start(manager: .shared, extensions: .shared,

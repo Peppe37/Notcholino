@@ -1,0 +1,121 @@
+{
+  "id": "daylight",
+  "name": "Day and night",
+  "description": "From dawn to stars: the colors follow the hour, all day long.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "colors": {
+    "accent": "#74C3F7",
+    "top": "#E4F4FF",
+    "onAccent": "#06192B",
+    "ink": "#F1F8FD",
+    "secondary": "#A6BBCB",
+    "card": "#0E1B28",
+    "raised": "#1D3245",
+    "calm": "#4F7FA3"
+  },
+  "hours": [
+    {
+      "at": 0,
+      "colors": {
+        "accent": "#93A8F4",
+        "top": "#C9D4FF",
+        "onAccent": "#0B1026",
+        "ink": "#EEF1FF",
+        "secondary": "#A9B1D6",
+        "card": "#0D1126",
+        "raised": "#1C2346",
+        "calm": "#5A68A8"
+      },
+      "effects": [
+        "stars"
+      ]
+    },
+    {
+      "at": 5,
+      "colors": {
+        "accent": "#93A8F4",
+        "top": "#C9D4FF",
+        "onAccent": "#0B1026",
+        "ink": "#EEF1FF",
+        "secondary": "#A9B1D6",
+        "card": "#0D1126",
+        "raised": "#1C2346",
+        "calm": "#5A68A8"
+      },
+      "effects": [
+        "stars"
+      ]
+    },
+    {
+      "at": 6.5,
+      "colors": {
+        "accent": "#F49A86",
+        "top": "#FFD9A8",
+        "onAccent": "#2A0F12",
+        "ink": "#FFF1EA",
+        "secondary": "#CDB0AE",
+        "card": "#1D1420",
+        "raised": "#38243A",
+        "calm": "#96657A"
+      }
+    },
+    {
+      "at": 8.5,
+      "colors": {
+        "accent": "#74C3F7",
+        "top": "#E4F4FF",
+        "onAccent": "#06192B",
+        "ink": "#F1F8FD",
+        "secondary": "#A6BBCB",
+        "card": "#0E1B28",
+        "raised": "#1D3245",
+        "calm": "#4F7FA3"
+      }
+    },
+    {
+      "at": 17,
+      "colors": {
+        "accent": "#74C3F7",
+        "top": "#E4F4FF",
+        "onAccent": "#06192B",
+        "ink": "#F1F8FD",
+        "secondary": "#A6BBCB",
+        "card": "#0E1B28",
+        "raised": "#1D3245",
+        "calm": "#4F7FA3"
+      }
+    },
+    {
+      "at": 19,
+      "colors": {
+        "accent": "#FF8557",
+        "top": "#FFC873",
+        "onAccent": "#2A0D05",
+        "ink": "#FFF0E6",
+        "secondary": "#D3AE9F",
+        "card": "#21121B",
+        "raised": "#3E2230",
+        "calm": "#A3604F"
+      }
+    },
+    {
+      "at": 21,
+      "colors": {
+        "accent": "#93A8F4",
+        "top": "#C9D4FF",
+        "onAccent": "#0B1026",
+        "ink": "#EEF1FF",
+        "secondary": "#A9B1D6",
+        "card": "#0D1126",
+        "raised": "#1C2346",
+        "calm": "#5A68A8"
+      },
+      "effects": [
+        "stars"
+      ]
+    }
+  ]
+}

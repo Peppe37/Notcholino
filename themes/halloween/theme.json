@@ -1,0 +1,22 @@
+{
+  "id": "halloween",
+  "name": "Halloween",
+  "description": "Pumpkin in the dark, and a few bats passing by.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "effects": [
+    "bats"
+  ],
+  "colors": {
+    "accent": "#FF7417",
+    "top": "#FFAE45",
+    "onAccent": "#241000",
+    "ink": "#F8F0FF",
+    "secondary": "#B9A8CC",
+    "card": "#170F20",
+    "raised": "#2D1E3D",
+    "calm": "#73509E"
+  }
+}

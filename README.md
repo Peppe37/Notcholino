@@ -37,6 +37,11 @@
   <sub>Try it on <a href="https://notcholino.giulapi.dev">the website</a>: the notch there works</sub>
 </p>
 
+<p align="center">
+  <img src="docs/assets/shots/themes.png" alt="The same page in six themes: Christmas with snow and lights, Pixel, Autumn with leaves, Halloween with bats, and Day and night at noon and at night with stars" width="720"><br>
+  <sub>Themes from the store, free: Christmas, Pixel, Autumn, Halloween, and Day and night at two hours of the day</sub>
+</p>
+
 ---
 
 > **The latest stable Notcholino release** is available on the [Releases page](https://github.com/Peppe37/Notcholino/releases/latest).
@@ -62,7 +67,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
 - **The level**: while music plays, the closed notch shows the cover turning on one side and the time on the other; while a timer runs, the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. Dots and Platform turn a level into a board of small lights, Mono leaves the color out. [Make your own](themes/README.md): it is one file, with no code.
+- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. There are eleven in the store: one for each season, snow and lights for Christmas, bats for Halloween, liquid made of pixels, boards of small lights, and one that follows the day from dawn to stars. [Make your own](themes/README.md): it is one file, with no code.
 - **Calendar and Reminders**: your next event, the week or the whole month (scroll to move through the days, click the name of the month to open it), the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.

@@ -116,10 +116,14 @@ public struct Glass<Content: View>: View {
     }
 
     public var body: some View {
-        let box = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let theme = chosen ?? themes.current
+        let box = theme.square > 0 ? AnyShape(StepBox(step: theme.square)) : AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        // Only the liquid of the theme goes from one color to another: a song keeps the colors of its cover
+        let brim = color == LevelTheme.color(theme.colors.accent) ? theme.colors.top : nil
+        let fill = fill ?? brim.map { AnyShapeStyle(LinearGradient(colors: [color, LevelTheme.color($0)], startPoint: edge == .leading ? .leading : .bottom,
+                                                                   endPoint: edge == .leading ? .trailing : .top)) }
         let surface = LiquidSurface(level: level, edge: edge, wave: moving ? wave * theme.ripple : 0, length: length, still: still,
-                                    dot: theme.surface == .dots ? theme.dot : 0, gap: theme.gap)
+                                    dot: theme.surface == .dots ? theme.dot : 0, gap: theme.gap, square: theme.surface == .liquid ? theme.square : 0)
         Group {
             switch theme.surface {
             case .liquid:
@@ -159,6 +163,11 @@ public struct Glass<Content: View>: View {
             }
         }
         .clipShape(box)
+        .overlay {
+            if theme.effects?.contains(.snow) == true {
+                SnowCap(radius: radius).fill(Color(red: 0.95, green: 0.975, blue: 1)).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
         .contentShape(box)
     }
 }
@@ -168,9 +177,14 @@ private struct LiquidSurface: Equatable {
     var level: Double, edge: Edge, wave: CGFloat, length: CGFloat, still: Bool
     /// With lights instead of liquid, a surface at rest never cuts a row of them in half
     var dot: CGFloat = 0, gap: CGFloat = 0
+    /// Made of squares: everything stops on their grid
+    var square: CGFloat = 0
+    /// One ripple is a whole number of squares, so it can move by one of them at a time
+    var step: CGFloat { square > 0 ? max((length / square).rounded(), 4) * square : length }
 
     func level(in depth: CGFloat) -> Double {
         let level = min(max(self.level, 0), 1), pitch = dot + gap
+        if square > 0, level > 0, level < 1 { return min(max((depth * level / square).rounded(), 1) * square / depth, 1) }
         guard dot > 0, wave == 0, level > 0, level < 1 else { return level }
         let rows = ((depth - gap) / pitch).rounded(.down)
         guard rows > 0 else { return level }
@@ -203,7 +217,7 @@ private final class LiquidView<Content: View>: NSView {
     private let cut = CALayer()
     private let sheet = CAShapeLayer()
     private var surface: LiquidSurface
-    private var drawn: (size: CGSize, wave: CGFloat)?
+    private var drawn: (size: CGSize, wave: CGFloat, square: CGFloat)?
 
     init(_ content: Content, surface: LiquidSurface) {
         host = NSHostingView(rootView: content)
@@ -241,7 +255,7 @@ private final class LiquidView<Content: View>: NSView {
         self.surface = surface
         // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
         place(animated: animated && !surface.still && (abs(before.level - surface.level) > 0.02 || before.wave != surface.wave))
-        if (before.edge, before.length, before.still) != (surface.edge, surface.length, surface.still) { run() }
+        if (before.edge, before.step, before.square, before.still) != (surface.edge, surface.step, surface.square, surface.still) { run() }
     }
 
     private var sideways: Bool { surface.edge == .leading }
@@ -257,7 +271,7 @@ private final class LiquidView<Content: View>: NSView {
         CATransaction.setDisableActions(!animated)
         CATransaction.setAnimationDuration(0.26)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1))
-        if drawn == nil || drawn!.size != size || abs(drawn!.wave - wave) > 0.05 {
+        if drawn == nil || drawn!.square != surface.square || drawn!.size != size || abs(drawn!.wave - wave) > 0.05 {
             let path = path(size: size, wave: wave)
             if animated, let old = sheet.path {
                 let change = CABasicAnimation(keyPath: "path")
@@ -265,7 +279,7 @@ private final class LiquidView<Content: View>: NSView {
                 sheet.add(change, forKey: "path")
             }
             sheet.path = path
-            drawn = (size, wave)
+            drawn = (size, wave, surface.square)
         }
         // AppKit keeps the layers of a flipped view flipped too: y goes down
         cut.position = sideways ? CGPoint(x: size.width * level, y: 0) : CGPoint(x: 0, y: size.height * (1 - level))
@@ -275,7 +289,7 @@ private final class LiquidView<Content: View>: NSView {
     /// The surface at 0 with the liquid behind it, one ripple longer than what shows: moved by one ripple, it looks the same
     private func path(size: CGSize, wave: CGFloat) -> CGPath {
         let across = sideways ? size.height : size.width, depth = (sideways ? size.width : size.height) + 20
-        let end = across + surface.length
+        let end = across + surface.step
         let p = CGMutablePath()
         func add(_ along: CGFloat, _ out: CGFloat, first: Bool = false) {
             // Sideways the liquid is on the left of its surface, otherwise under it
@@ -283,10 +297,21 @@ private final class LiquidView<Content: View>: NSView {
             if first { p.move(to: point) } else { p.addLine(to: point) }
         }
         add(0, sideways ? -depth : depth, first: true)
+        let square = surface.square
+        if square > 0 {
+            for i in 0..<Int((end / square).rounded(.up)) {
+                let along = CGFloat(i) * square
+                let out = (max(wave, wave > 0 ? square : 0) * sin((along + square / 2) / surface.step * 2 * .pi) / square).rounded() * square
+                add(along, out); add(along + square, out)
+            }
+            add(end, sideways ? -depth : depth)
+            p.closeSubpath()
+            return p
+        }
         let steps = max(Int(end / 3), 2)
         for i in 0...steps {
             let along = end * CGFloat(i) / CGFloat(steps)
-            add(along, wave * sin(along / surface.length * 2 * .pi))
+            add(along, wave * sin(along / surface.step * 2 * .pi))
         }
         add(end, sideways ? -depth : depth)
         p.closeSubpath()
@@ -295,11 +320,21 @@ private final class LiquidView<Content: View>: NSView {
 
     private func run() {
         sheet.removeAnimation(forKey: "ripple")
-        guard window != nil, !surface.still, surface.length > 0 else { return }
-        let ripple = CABasicAnimation(keyPath: sideways ? "transform.translation.y" : "transform.translation.x")
-        ripple.fromValue = 0
-        ripple.toValue = -surface.length
-        ripple.duration = Double(surface.length) / 26
+        guard window != nil, !surface.still, surface.step > 0 else { return }
+        let path = sideways ? "transform.translation.y" : "transform.translation.x"
+        let ripple: CAPropertyAnimation
+        if surface.square > 0 {
+            let jumps = CAKeyframeAnimation(keyPath: path)
+            jumps.values = (0..<Int(surface.step / surface.square)).map { -CGFloat($0) * surface.square }
+            jumps.calculationMode = .discrete
+            ripple = jumps
+        } else {
+            let slide = CABasicAnimation(keyPath: path)
+            slide.fromValue = 0
+            slide.toValue = -surface.step
+            ripple = slide
+        }
+        ripple.duration = Double(surface.step) / 26
         ripple.repeatCount = .infinity
         ripple.isRemovedOnCompletion = false
         ripple.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)

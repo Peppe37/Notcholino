@@ -1,0 +1,22 @@
+{
+  "id": "summer",
+  "name": "Summer",
+  "description": "A low sun over the sea, and fireflies when you open it.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "effects": [
+    "fireflies"
+  ],
+  "colors": {
+    "accent": "#FF9340",
+    "top": "#FFDB66",
+    "onAccent": "#2B1200",
+    "ink": "#FFF8EC",
+    "secondary": "#A9C3CB",
+    "card": "#0A1C28",
+    "raised": "#143647",
+    "calm": "#2C7C92"
+  }
+}

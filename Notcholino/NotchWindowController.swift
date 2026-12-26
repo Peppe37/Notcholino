@@ -452,6 +452,8 @@ struct NotchPluginRequest: Equatable {
 struct NotchContentView: View {
     /// The colors are read as each part is drawn, so another theme draws the notch again from the start
     @ObservedObject private var themes = LevelThemes.shared
+    /// The colors of the day the notch was drawn with: it takes new ones when it is closed, so an open page never starts over
+    @State private var hue = ""
     let notchID: UUID
     var displayID = ""
     /// The display this notch is on, so an extension that asks the notch to open (Snap) opens the one the pointer is on
@@ -649,7 +651,13 @@ struct NotchContentView: View {
 
     var body: some View {
         notchBody
-            .id(themes.current.id)
+            .id(themes.current.id + hue)
+            .onChange(of: themes.current.colors) { takeHue() }
+            .onChange(of: isExpanded) { _, open in
+                guard !open, themes.current.hours != nil else { return }
+                // Once it is closed, and not while it closes
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { takeHue() }
+            }
             .onChange(of: activeTab) { _, tab in
                 if tab != .plugin { pluginRequest = nil }
             }
@@ -672,6 +680,11 @@ struct NotchContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .notchClickedOutside)) { note in
                 if (note.object as? UUID) == notchID, pluginRequest != nil || openedByShortcut { setHovering(false) }
             }
+    }
+
+    private func takeHue() {
+        let now = themes.current.hours == nil ? "" : themes.current.colors.accent + themes.current.colors.card
+        if !isExpanded, now != hue { hue = now }
     }
 
     private var notchBody: some View {
@@ -711,6 +724,7 @@ struct NotchContentView: View {
                             }
                         }
                         .frame(width: expandW, height: expandH)
+                        .overlay { ThemeWeather(effects: themes.current.effects ?? []) }
                         .transition(.asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.14))))
                     } else if live != nil || notchExtension != nil {
                         VStack(spacing: 0) {

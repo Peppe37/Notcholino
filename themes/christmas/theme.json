@@ -1,0 +1,23 @@
+{
+  "id": "christmas",
+  "name": "Christmas",
+  "description": "Red in a fir green glass, snow on top of it and a string of lights.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "effects": [
+    "snow",
+    "lights"
+  ],
+  "colors": {
+    "accent": "#C6302B",
+    "top": "#D43B30",
+    "onAccent": "#FFFFFF",
+    "ink": "#FBF6EA",
+    "secondary": "#B5C2B4",
+    "card": "#10211A",
+    "raised": "#1D3A2B",
+    "calm": "#7C6F42"
+  }
+}

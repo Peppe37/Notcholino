@@ -1,0 +1,20 @@
+{
+  "id": "pixel",
+  "name": "Pixel",
+  "description": "Liquid in little squares, in the greens of an old handheld.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "pixel": 4,
+  "colors": {
+    "accent": "#8BAC0F",
+    "top": "#A9C92B",
+    "onAccent": "#0A1C0A",
+    "ink": "#EEF6CF",
+    "secondary": "#A8BB86",
+    "card": "#101C10",
+    "raised": "#223822",
+    "calm": "#4C7A3C"
+  }
+}

@@ -5,11 +5,18 @@ A theme changes the colors of the notch and what its levels are made of. People 
 - `surface`: `"liquid"` (glasses that fill, with a moving surface) or `"dots"` (rows of small lights that come on).
 - `wave`: how high the ripple is, from 0 (flat) to 2. Leave it out for the usual one.
 - `dotSize` and `dotGap`: points, for `"dots"`.
+- `pixel`: the side of the squares the liquid is made of, from 2 to 8 points, for `"liquid"`.
+- `effects`: what moves in the open notch, any of `"snow"` (which also settles on the glasses), `"leaves"`, `"petals"`, `"bats"`, `"fireflies"`, `"stars"` and `"lights"`. One is usually enough. With Reduce Motion the lights and the stars stay still and the others do not show.
 - `colors`, each as `#RRGGBB`:
   - `accent`, what fills, and `onAccent`, what is written on it.
+  - `top`, if you like: the color near the surface, so the liquid goes from `accent` to this.
   - `ink` and `secondary`, the text.
   - `card`, an empty glass, and `raised`, a button. The page behind them is always black, like the notch.
   - `calm`, a level that is nothing to look at, such as time that passed.
+
+- `hours`, for a theme that follows the day: a list in order, each with `at` (from 0 up to 24, so 6.5 is half past six), its `colors` and, if you like, its `effects`. Between two of them the colors go slowly from one to the other; repeat the same colors at two times to keep them in between. See [Day and night](daylight/theme.json).
+
+`pixel`, `effects`, `top` and `hours` need `"minAppVersion": "1.9.0"`.
 
 While a song plays its card still takes the colors of the cover.
 
