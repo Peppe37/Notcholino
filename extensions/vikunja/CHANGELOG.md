@@ -1,5 +1,9 @@
 # Vikunja changelog
 
+## [0.1.3]
+
+- macOS no longer asks for the Keychain password on its own when Notcholino starts after an update. The Vikunja page shows an Unlock button, and the question comes only when you click it.
+
 ## [0.1.2]
 
 - The notch says where the settings are now.

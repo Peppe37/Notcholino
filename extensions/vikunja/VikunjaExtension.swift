@@ -36,6 +36,8 @@ final class VikunjaModel: ObservableObject {
     @Published private(set) var selected: VikunjaBoard?
     @Published private(set) var buckets: [VikunjaBucket] = []
     @Published private(set) var busy = false
+    /// There is a saved connection, and macOS wants the login password before it gives it
+    @Published private(set) var locked = false
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
     private var work: Task<Void, Never>?
@@ -44,10 +46,23 @@ final class VikunjaModel: ObservableObject {
     func enable() {
         guard !enabled else { return }
         enabled = true
+        load(asking: false)
+    }
+
+    /// The answer to a click: macOS may ask for the login password
+    func unlock() { load(asking: true) }
+
+    private func load(asking: Bool) {
         run {
-            let saved = try await Task.detached { try VikunjaKeychain.load() }.value
-            try Task.checkCancellation()
-            self.connection = saved
+            do {
+                let saved = try await Task.detached { try VikunjaKeychain.load(asking: asking) }.value
+                try Task.checkCancellation()
+                self.connection = saved
+                self.locked = false
+            } catch VikunjaError.locked {
+                try Task.checkCancellation()
+                self.locked = true
+            }
         }
     }
 
@@ -70,6 +85,7 @@ final class VikunjaModel: ObservableObject {
             try Task.checkCancellation()
             try VikunjaKeychain.save(next)
             self.connection = next
+            self.locked = false
             self.boards = boards
             self.selected = boards.first
             self.buckets = first
@@ -142,6 +158,7 @@ final class VikunjaModel: ObservableObject {
 
     private func clear() {
         connection = nil
+        locked = false
         boards = []
         selected = nil
         buckets = []

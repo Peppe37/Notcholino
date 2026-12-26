@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import LocalAuthentication
 import Security
 
 struct VikunjaConnection: Codable, Equatable {
@@ -46,10 +45,11 @@ struct VikunjaConnection: Codable, Equatable {
 }
 
 enum VikunjaError: LocalizedError {
-    case address, token, rejected, forbidden, redirect, response, keychain(OSStatus), http(Int)
+    case locked, address, token, rejected, forbidden, redirect, response, keychain(OSStatus), http(Int)
     case accessHTTPS, accessCredentials, accessRequired, accessDenied
     var errorDescription: String? {
         switch self {
+        case .locked: return "macOS has locked the saved connection."
         case .address: return "Enter the HTTPS URL of your Vikunja instance. HTTP is allowed only on localhost."
         case .token: return "Enter a valid Vikunja API token."
         case .rejected: return "Vikunja rejected the API token. Check that it has not expired."
@@ -73,15 +73,18 @@ enum VikunjaKeychain {
         kSecAttrAccount as String: "connection"
     ]
 
-    static func load() throws -> VikunjaConnection? {
+    /// macOS ties a saved connection to the build that saved it, so after an update it wants the login password again.
+    /// Only a click (`asking`) may bring that window up; otherwise the read fails with `VikunjaError.locked`.
+    static func load(asking: Bool) throws -> VikunjaConnection? {
         var query = item
         query[kSecReturnData as String] = true
-        let context = LAContext()
-        context.interactionNotAllowed = true
-        query[kSecUseAuthenticationContext as String] = context
+        // The file-based Keychain ignores LAContext.interactionNotAllowed: this is the switch it listens to
+        if !asking { SecKeychainSetUserInteractionAllowed(false) }
+        defer { if !asking { SecKeychainSetUserInteractionAllowed(true) } }
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
+        if [errSecInteractionNotAllowed, errSecAuthFailed, errSecUserCanceled].contains(status) { throw VikunjaError.locked }
         guard status == errSecSuccess, let data = result as? Data else { throw VikunjaError.keychain(status) }
         return try JSONDecoder().decode(VikunjaConnection.self, from: data)
     }

@@ -41,6 +41,12 @@ struct VikunjaSettings: View {
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.circle")
                         .foregroundStyle(.red).font(.callout)
+                } else if model.locked {
+                    HStack {
+                        Label("macOS wants your password before it opens the saved connection.", systemImage: "lock")
+                            .font(.callout)
+                        Button("Unlock") { model.unlock() }.disabled(model.busy)
+                    }
                 } else if let saved = model.connection {
                     Label("Connected to \(saved.site.absoluteString). Credentials saved in Keychain.", systemImage: "checkmark.shield")
                         .font(.callout).textSelection(.enabled)
@@ -75,7 +81,14 @@ struct VikunjaPage: View {
                 Label(problem, systemImage: "exclamationmark.circle").font(.caption)
                     .foregroundStyle(.yellow).lineLimit(2)
             }
-            if model.connection == nil {
+            if model.locked {
+                VStack(spacing: 8) {
+                    Text("Notcholino was updated, so macOS wants your password before it opens the saved connection. Choose Always Allow.")
+                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button("Unlock") { model.unlock() }.disabled(model.busy)
+                }
+                .frame(maxWidth: 380).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.connection == nil {
                 message(model.busy ? "Opening connection…" : "Connect in Settings → Your notch → Vikunja.")
             } else if model.selected == nil {
                 message(model.busy ? "Loading boards…" : "No Kanban boards found. Add a Kanban view in Vikunja.")
