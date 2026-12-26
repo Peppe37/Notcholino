@@ -87,9 +87,26 @@ final class AppUpdater: ObservableObject {
             throw Failure(message: "The update's signature is not valid, so it was not installed.")
         }
         let mine = requirement(of: current), theirs = requirement(of: staged)
-        guard let mine, mine.contains("certificate"), mine == theirs else {
+        let sameIdentity = mine.map { $0.contains("certificate") && $0 == theirs } ?? false
+        guard sameIdentity || isOurDeveloperID(staged) else {
             throw Failure(message: "The update is not signed with the same identity as this app, so macOS would ask for every permission again. Download it from the release page instead.")
         }
+    }
+
+    /// Team ID of Notcholino's Apple Developer account. While it is empty, only the identity of the running app is accepted.
+    /// A release that has it must reach people before the first one signed with Developer ID, or their app refuses that update.
+    nonisolated private static let developerTeam = ""
+
+    /// Whether Apple issued the certificate that signed the app, to our team, for distribution outside the App Store
+    nonisolated private static func isOurDeveloperID(_ app: URL) -> Bool {
+        guard !developerTeam.isEmpty else { return false }
+        let rule = """
+            =identifier "com.giuseppe.Notcholino" and anchor apple generic \
+            and certificate 1[field.1.2.840.113635.100.6.2.6] exists \
+            and certificate leaf[field.1.2.840.113635.100.6.1.13] exists \
+            and certificate leaf[subject.OU] = "\(developerTeam)"
+            """
+        return shell("/usr/bin/codesign", ["--verify", "--strict", "-R", rule, app.path]).status == 0
     }
 
     nonisolated private static func requirement(of app: URL) -> String? {
