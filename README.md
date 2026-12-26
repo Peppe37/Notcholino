@@ -177,7 +177,7 @@ Open **Settings → Your notch** and click an installed plugin for its settings.
 | [**Tomato**](plugins/tomato) | A Pomodoro timer that alternates work and breaks until you stop it. |
 | [**Dusty**](plugins/dusty) | Locks the keyboard and trackpad and blacks out the screen while you clean them. Needs Accessibility. |
 | [**Clippy**](plugins/clippy) | The last things you copied, each looking like what it is, ready to copy again. |
-| [**Watcher**](plugins/watcher) | Shows an icon beside the notch while the microphone or camera is in use. |
+| [**Watcher**](plugins/watcher) | Tells you when an app starts using the microphone or the camera. |
 | [**Pinger**](plugins/pinger) | How fast your connection responds, in milliseconds, and whether a VPN is on. |
 | [**Picker**](plugins/picker) | Copies the color of any pixel on your screen as HEX, RGB or HSL. |
 | [**Reader**](plugins/reader) | Copies text from anything on your screen, even when you can't select it. Needs Screen Recording. |
@@ -219,7 +219,7 @@ Quit it from the menu bar icon, then drag **Notcholino** from Applications to th
 
 ## Privacy
 
-- The camera is used only by the Mirror and Nudge plugins, if you install them. Mirror uses it while it is open, Nudge from Start to Stop (with an icon beside the notch all along). Pictures are looked at in memory on your Mac: none is saved or sent.
+- The camera is used only by the Mirror and Nudge plugins, if you install them. Mirror uses it while it is open, Nudge from Start to Stop (macOS shows its green dot all along). Pictures are looked at in memory on your Mac: none is saved or sent.
 - No analytics, no telemetry, no accounts. Notcholino never sends your music, calendar or reminders anywhere.
 - It talks to the network only to: Spotify (when you click **Connect**, and to load the cover art of the song playing), and GitHub (the plugin list, plugin downloads, the website's latest-release box, and, once a day, one small request for the list of releases to tell you when a newer version exists: switch it off in **Settings → About**).
 - Your Spotify token stays in your macOS Keychain, and you can revoke it from **Settings → Your notch → Music → Disconnect** or on spotify.com.

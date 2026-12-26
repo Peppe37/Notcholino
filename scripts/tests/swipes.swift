@@ -17,6 +17,9 @@ import Foundation
         check(s.sort(.momentum, dx: 0, dy: -5) == .content(first: false), "and keeps its inertia")
         check(s.sort(.began, dx: 0, dy: 0) == .hold && s.sort(.ended, dx: 0, dy: 0) == .drop, "a touch is nothing")
         check(s.sort(.wheel, dx: 3, dy: 0) == .page(dx: 3, first: false) && s.sort(.wheel, dx: 0, dy: 3) == .content(first: false), "a wheel has no phases")
+        check(s.sort(.began, dx: 1, dy: 0, sideways: true) == .hold && s.sort(.changed, dx: 9, dy: 1, sideways: true) == .content(first: true),
+              "sideways over a row that scrolls moves the row")
+        check(s.sort(.momentum, dx: 9, dy: 0) == .content(first: false) && s.sort(.wheel, dx: 3, dy: 0, sideways: true) == .content(first: false), "with its inertia, and with a wheel")
         exit(failed == 0 ? 0 : 1)
     }
 }

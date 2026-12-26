@@ -134,78 +134,10 @@ final class MusicManager: NSObject, ObservableObject {
 
         // Default player preference: 0 auto, 1 Music, 2 Spotify
         let preferred = UserDefaults.standard.integer(forKey: "npPlayer")
-        let script = """
-        set pref to \(preferred)
-        set sOut to ""
-        set mOut to ""
-        if pref is not 1 and application "Spotify" is running then
-            tell application "Spotify"
-                if player state is playing or player state is paused then
-                    try
-                        set d to (duration of current track) / 1000
-                    on error
-                        set d to 0
-                    end try
-                    try
-                        set artURL to artwork url of current track
-                    on error
-                        set artURL to ""
-                    end try
-                    try
-                        set shuf to shuffling
-                    on error
-                        set shuf to false
-                    end try
-                    try
-                        set rep to repeating
-                    on error
-                        set rep to false
-                    end try
-                    try
-                        set tId to id of current track
-                    on error
-                        set tId to ""
-                    end try
-                    set sOut to "Spotify|||" & (name of current track) & "|||" & (artist of current track) & "|||" & (d as string) & "|||" & (player position as string) & "|||" & artURL & "|||" & (shuf as string) & "|||" & (rep as string) & "|||unknown|||" & tId & "|||" & (player state as string)
-                end if
-            end tell
-        end if
-        if pref is not 2 and application "Music" is running then
-            tell application "Music"
-                if player state is playing or player state is paused then
-                    try
-                        set d to duration of current track
-                    on error
-                        set d to 0
-                    end try
-                    try
-                        set shuf to shuffle enabled
-                    on error
-                        set shuf to false
-                    end try
-                    try
-                        set rep to (song repeat as string)
-                    on error
-                        set rep to "off"
-                    end try
-                    try
-                        set lvd to loved of current track
-                    on error
-                        set lvd to false
-                    end try
-                    set mOut to "Music|||" & (name of current track) & "|||" & (artist of current track) & "|||" & (d as string) & "|||" & (player position as string) & "|||" & "|||" & (shuf as string) & "|||" & rep & "|||" & (lvd as string) & "|||" & "|||" & (player state as string)
-                end if
-            end tell
-        end if
-        -- Whatever is playing wins; otherwise show what is paused
-        if sOut ends with "playing" then return sOut
-        if mOut ends with "playing" then return mOut
-        if sOut is not "" then return sOut
-        if mOut is not "" then return mOut
-        return "None|||"
-        """
+        let script = PlayerScript.reading(spotify: preferred == 1 ? nil : PlayerScript.process(of: "Spotify"),
+                                          music: preferred == 2 ? nil : PlayerScript.process(of: "Music"))
 
-        runOsascript(script, qos: .utility) { [weak self] result in
+        runOsascript(script, javaScript: true, qos: .utility) { [weak self] result in
             guard let self else { return }
             self.isFetching = false
             self.schedulePoll()
@@ -239,7 +171,7 @@ final class MusicManager: NSObject, ObservableObject {
 
     // MARK: - Choosing and showing the source
 
-    /// Spotify and Music are read with AppleScript, which gives more (shuffle, repeat, likes). Anything else
+    /// Spotify and Music are asked directly, which gives more (shuffle, repeat, likes). Anything else
     /// comes from the system. When both report something, the system's pick wins unless it is Spotify or Music.
     private func shouldUseSystem() -> Bool {
         guard SystemNowPlayingMonitor.shared.isEnabled, let sys = systemInfo else { return false }
@@ -352,6 +284,7 @@ final class MusicManager: NSObject, ObservableObject {
             // Apple Music: extract artwork via osascript saving to temp file
             let tmp = NSTemporaryDirectory() + "notcholino_art.jpg"
             let artScript = """
+            if application "Music" is not running then return "err"
             tell application "Music"
                 try
                     set artData to data of artwork 1 of current track
@@ -409,17 +342,12 @@ final class MusicManager: NSObject, ObservableObject {
 
     // MARK: - Controls
 
-    /// AppleScript for the player currently shown in the notch. With both Spotify and Music open, the command
-    /// goes to the one being displayed; with nothing known yet it goes to whichever is running.
-    private func controlScript(spotify: String, music: String) -> String {
-        func block(_ app: String, _ body: String) -> String {
-            "if application \"\(app)\" is running then\n tell application \"\(app)\"\n\(body)\n end tell\nend if"
-        }
-        switch activePlayer {
-        case "Spotify": return block("Spotify", spotify)
-        case "Music":   return block("Music", music)
-        default:
-            return "if application \"Spotify\" is running then\n tell application \"Spotify\"\n\(spotify)\n end tell\nelse if application \"Music\" is running then\n tell application \"Music\"\n\(music)\n end tell\nend if"
+    /// Tells the player shown in the notch what to do; with nothing known yet, whichever is open
+    private func control(spotify: String, music: String, then done: @escaping () -> Void = {}) {
+        for player in ["Spotify": ["Spotify"], "Music": ["Music"]][activePlayer] ?? ["Spotify", "Music"] {
+            guard let pid = PlayerScript.process(of: player) else { continue }
+            runOsascript(PlayerScript.command(player == "Spotify" ? spotify : music, to: pid), javaScript: true) { _ in done() }
+            return
         }
     }
 
@@ -433,17 +361,17 @@ final class MusicManager: NSObject, ObservableObject {
 
     func playPause() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.togglePlayPause); return }
-        runOsascript(controlScript(spotify: "playpause", music: "playpause")) { [weak self] _ in self?.refreshSoon() }
+        control(spotify: "app.playpause()", music: "app.playpause()") { [weak self] in self?.refreshSoon() }
     }
 
     func nextTrack() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.next); return }
-        runOsascript(controlScript(spotify: "next track", music: "next track")) { [weak self] _ in self?.refreshSoon(forgetTrack: true) }
+        control(spotify: "app.nextTrack()", music: "app.nextTrack()") { [weak self] in self?.refreshSoon(forgetTrack: true) }
     }
 
     func previousTrack() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.previous); return }
-        runOsascript(controlScript(spotify: "previous track", music: "previous track")) { [weak self] _ in self?.refreshSoon(forgetTrack: true) }
+        control(spotify: "app.previousTrack()", music: "app.previousTrack()") { [weak self] in self?.refreshSoon(forgetTrack: true) }
     }
 
     func seek(to position: Double) {
@@ -458,19 +386,17 @@ final class MusicManager: NSObject, ObservableObject {
             SystemNowPlayingMonitor.shared.seek(to: pos)
             return
         }
-        runOsascript(controlScript(spotify: "set player position to \(pos)", music: "set player position to \(pos)")) { _ in }
+        control(spotify: "app.playerPosition = \(pos)", music: "app.playerPosition = \(pos)")
     }
 
     func toggleShuffle() {
         guard !isGenericSource else { return }
-        runOsascript(controlScript(spotify: "set shuffling to not shuffling", music: "set shuffle enabled to not shuffle enabled")) { _ in }
+        control(spotify: "app.shuffling = !app.shuffling()", music: "app.shuffleEnabled = !app.shuffleEnabled()")
     }
 
     func toggleRepeat() {
         guard !isGenericSource else { return }
-        runOsascript(controlScript(
-            spotify: "set repeating to not repeating",
-            music: "if song repeat is off then\n set song repeat to all\n else\n set song repeat to off\n end if")) { _ in }
+        control(spotify: "app.repeating = !app.repeating()", music: "app.songRepeat = app.songRepeat() === 'off' ? 'all' : 'off'")
     }
 
     private func refreshSpotifyLike(uri: String) {
@@ -506,17 +432,7 @@ final class MusicManager: NSObject, ObservableObject {
             }
             return
         }
-        runOsascript("""
-        if application "Music" is running then
-            tell application "Music"
-                if loved of current track is true then
-                    set loved of current track to false
-                else
-                    set loved of current track to true
-                end if
-            end tell
-        end if
-        """) { _ in }
+        control(spotify: "", music: "const t = app.currentTrack; try { t.favorited = !t.favorited() } catch (e) { t.loved = !t.loved() }")
     }
 
     func toggleAirPlay() {
@@ -538,11 +454,11 @@ final class MusicManager: NSObject, ObservableObject {
         return String(format: "%d:%02d", t / 60, t % 60)
     }
 
-    private func runOsascript(_ source: String, qos: DispatchQoS.QoSClass = .userInitiated, completion: @escaping (String?) -> Void) {
+    private func runOsascript(_ source: String, javaScript: Bool = false, qos: DispatchQoS.QoSClass = .userInitiated, completion: @escaping (String?) -> Void) {
         DispatchQueue.global(qos: qos).async {
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            proc.arguments     = ["-e", source]
+            proc.arguments     = (javaScript ? ["-l", "JavaScript"] : []) + ["-e", source]
             let pipe           = Pipe()
             proc.standardOutput = pipe
             proc.standardError  = Pipe()

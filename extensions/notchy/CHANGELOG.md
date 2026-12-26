@@ -1,5 +1,9 @@
 # Notchy
 
+## [0.3.3-alpha] - 2026-12-26
+
+- Mail stays closed when you close it. Notchy used to open it again, hidden, to look for important emails; now it does so only if you turn on **Keep Mail open** in Settings.
+
 ## [0.3.2-alpha] - 2026-12-25
 
 - Shorter texts in Settings.

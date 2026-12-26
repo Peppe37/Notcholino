@@ -219,14 +219,14 @@ private struct DayTab: View {
                             }
                         }
                     }
-                    Toggle("Open Mail in the background when it is closed", isOn: $mail.keepMailOpen)
+                    Toggle("Keep Mail open: reopen it, hidden, when I close it", isOn: $mail.keepMailOpen)
                     HStack {
                         Button("Check now") { mail.test() }
                         if let result = mail.testResult { Text(result).font(.caption).foregroundStyle(.secondary).lineLimit(4) }
                     }
                 }
             } header: { Text("Email") } footer: {
-                Text("Notchy checks the accounts in Mail every few minutes, except when it is Silent, and compares only the sender with your list. No email is sent anywhere. Mail has to be open, so Notchy can open it hidden.")
+                Text("Notchy checks the accounts in Mail every few minutes, except when it is Silent, and compares only the sender with your list. No email is sent anywhere. It works while Mail is open.")
             }
         }
         .formStyle(.grouped)

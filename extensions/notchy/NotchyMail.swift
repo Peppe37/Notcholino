@@ -11,7 +11,7 @@ final class NotchyMail: ObservableObject {
     @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled, forKey: "notchyMailEnabled"); settingsChanged() } }
     /// The senders that matter: each an address, or part of a name
     @Published private(set) var senders: [String]
-    /// Mail only receives email while it is open, so Notchy opens it (hidden, in the background) when it is closed
+    /// Mail only receives email while it is open. With this on, Notchy opens it (hidden) whenever it is closed; off until you ask for it
     @Published var keepMailOpen: Bool { didSet { UserDefaults.standard.set(keepMailOpen, forKey: "notchyMailKeepOpen") } }
     @Published private(set) var testResult: String?
 
@@ -24,7 +24,7 @@ final class NotchyMail: ObservableObject {
         let d = UserDefaults.standard
         enabled = d.bool(forKey: "notchyMailEnabled")
         senders = d.stringArray(forKey: "notchyMailSendersList") ?? []
-        keepMailOpen = d.object(forKey: "notchyMailKeepOpen") as? Bool ?? true
+        keepMailOpen = d.bool(forKey: "notchyMailKeepOpen")
         seen = Set(d.stringArray(forKey: "notchyMailSeen") ?? [])
     }
 
@@ -134,6 +134,7 @@ final class NotchyMail: ObservableObject {
     private static func unread(since date: Date) throws -> [(id: String, sender: String, subject: String)] {
         let secs = max(60, Int(Date().timeIntervalSince(date)))
         let source = """
+            if application "Mail" is not running then return {}
             tell application "Mail"
                 set cutoff to (current date) - \(secs)
                 set out to {}

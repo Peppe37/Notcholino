@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0-alpha] - 2026-12-26
+
+### Changed
+- The icon beside the notch is off until you turn it on in Settings, with one switch for the microphone and one for the camera. The popup stays.
+
 ## [0.1.0-alpha] - 2026-10-15
 
 ### Added

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-26
+
+### Fixed
+- Spotify and Music stay closed when you quit them. Notcholino asked them for the song just as they were quitting, and macOS opened them again.
+- Two fingers sideways over something that goes sideways (the calendar, a row of notes or of copied things, a Kanban board) move it. They turn the page everywhere else.
+- The liquid of a song moves without stopping, instead of one step every second.
+
+### Changed
+- The calendar is easier to read: the names of the events are on them or beside them and never cut by the edge, what is on now has the color of the theme, and the part of the day that went by is only a shade.
+- Hold the pointer on an event to see its time, place and people, or on another day of the week to see what is on.
+
 ## [1.9.0] - 2026-12-26
 
 ### Added

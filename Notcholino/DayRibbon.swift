@@ -41,12 +41,35 @@ struct DayRibbon {
         return (Int(first)..<Int(last)).filter { $0 % step == 0 }
     }
 
-    /// The room for each name, up to the next thing that starts; too little and it is not written (nil)
-    func rooms(width: Double, minimum: Double = 34) -> [Double?] {
-        items.map { item in
-            let next = items.first { $0.index > item.index && $0.start >= item.start }?.start ?? 1
-            let room = (next - item.start) * width - 6
-            return room >= minimum ? room : nil
+    /// Where the name of an event is written: in its block, or beside it where there is room
+    enum Spot: Equatable { case inside(Double), after(Double), before(Double), hidden }
+
+    /// `names` are how wide the names are. An event at the end of the day has its name before it, not cut by the edge.
+    func spots(names: [Double], width: Double, minimum: Double = 40) -> [Spot] {
+        func near(_ a: Item, _ b: Item) -> Bool { a.index != b.index && (a.lane == b.lane || a.lanes == 1 || b.lanes == 1) }
+        // What is already taken beside each event, so two names never meet in the same gap
+        var taken: [(lane: Int, lanes: Int, from: Double, to: Double)] = []
+        return items.map { item in
+            let name = names[item.index], length = (item.end - item.start) * width - Self.gap
+            if length >= min(name + 20, 110) { return .inside(length - 20) }
+            let from = item.start * width, to = max(item.end * width, from + 12)
+            let others = items.filter { near(item, $0) }
+            func free(_ t: (lane: Int, lanes: Int, from: Double, to: Double)) -> Bool { t.lane != item.lane && t.lanes > 1 && item.lanes > 1 }
+            let next = min(others.filter { $0.start >= item.start && $0.index > item.index }.map { $0.start * width }.min() ?? width, width) - 8
+            let last = max(others.filter { $0.index < item.index }.map { $0.end * width }.max() ?? 0,
+                           taken.filter { !free($0) }.map(\.to).max() ?? 0) + 8
+            let after = next - to - Self.space, before = from - last - Self.space
+            let goesAfter = after >= name || (before < name && after >= before)
+            let room = min(goesAfter ? after : before, name)
+            // Nowhere beside it: in the block all the same, as small as it takes
+            guard room >= min(minimum, name) else { return length >= 36 ? .inside(length - 12) : .hidden }
+            if goesAfter { taken.append((item.lane, item.lanes, to, to + room + Self.space)) }
+            return goesAfter ? .after(room) : .before(room)
         }
     }
+
+    /// Between two events that touch
+    static let gap = 3.0
+    /// Between an event and its name
+    static let space = 6.0
 }

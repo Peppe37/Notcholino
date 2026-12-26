@@ -4,8 +4,8 @@ import CoreAudio
 import CoreMediaIO
 import Foundation
 
-/// Watcher tells you when the microphone or the camera is in use: an icon beside the closed notch while it lasts, and a
-/// small popup when it starts (with the apps recording, when macOS says which).
+/// Watcher tells you when the microphone or the camera is in use: a small popup when it starts (with the apps recording, when macOS
+/// says which) and, if you ask for it, an icon beside the closed notch while it lasts.
 ///
 /// It has no button in the Control Center: it only shows icons and popups. It never records or reads anything from either.
 @objc(WatcherPlugin)
@@ -20,7 +20,7 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: WatcherPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Shows an icon beside the notch while the microphone or camera is in use." }
+    var pluginDescription: String { "Tells you when an app starts using the microphone or the camera." }
 
     // MARK: No button
 
@@ -29,7 +29,22 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
     var isActive: Bool { micOn || cameraOn }
     var statusText: String { "" }
     func menuItems() -> [[String: Any]] { [] }
-    func performMenuAction(_ id: String) {}
+
+    // MARK: Settings
+
+    private static let micIcon = "watcherMicrophoneIcon", cameraIcon = "watcherCameraIcon"
+    private func shows(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+
+    func settingsItems() -> [[String: Any]] {
+        [["header": "Icon beside the notch while in use"],
+         ["id": Self.micIcon, "title": "Microphone", "checked": shows(Self.micIcon)],
+         ["id": Self.cameraIcon, "title": "Camera", "checked": shows(Self.cameraIcon)]]
+    }
+
+    func performMenuAction(_ id: String) {
+        guard [Self.micIcon, Self.cameraIcon].contains(id) else { return }
+        UserDefaults.standard.set(!shows(id), forKey: id)
+    }
 
     // MARK: State
 
@@ -43,11 +58,11 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
     /// The app reads this once a second, which is also when a change is noticed
     var notchSideIcon: String {
         update()
-        if cameraOn { return "video.fill" }
-        return micOn ? "mic.fill" : ""
+        if cameraOn, shows(Self.cameraIcon) { return "video.fill" }
+        return micOn && shows(Self.micIcon) ? "mic.fill" : ""
     }
 
-    var notchSideIconColor: String { cameraOn ? "#30D158" : "#FF9F0A" }
+    var notchSideIconColor: String { cameraOn && shows(Self.cameraIcon) ? "#30D158" : "#FF9F0A" }
 
     private func update() {
         let mic = Self.microphoneIsRunning()

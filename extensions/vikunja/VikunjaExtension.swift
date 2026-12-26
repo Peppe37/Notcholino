@@ -40,6 +40,8 @@ final class VikunjaModel: ObservableObject {
     @Published private(set) var locked = false
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
+    /// The task that fills the page, instead of the board
+    @Published var openID: Int?
     private var work: Task<Void, Never>?
     private var enabled = false
 
@@ -121,14 +123,31 @@ final class VikunjaModel: ObservableObject {
             try Task.checkCancellation()
             self.selected = board
             self.buckets = buckets
+            self.openID = nil
         }
     }
 
     func move(_ task: VikunjaTask, to bucket: VikunjaBucket) {
-        guard selected?.canMove == true else { return }
+        guard selected?.canMove == true, !busy, bucket.tasks?.contains(where: { $0.id == task.id }) != true else { return }
+        let before = buckets
         mutate(success: "Task moved.") { client, board in
-            try await client.move(task, to: bucket, on: board)
+            // The card stays where it was dropped, and goes back if the server says no
+            self.buckets = before.map { column in
+                var column = column
+                column.tasks?.removeAll { $0.id == task.id }
+                if column.id == bucket.id { column.tasks = [task] + (column.tasks ?? []) }
+                return column
+            }
+            do { try await client.move(task, to: bucket, on: board) }
+            catch { if !Task.isCancelled { self.buckets = before }; throw error }
         }
+    }
+
+    /// The open task and its column, as they are now
+    var open: (task: VikunjaTask, bucket: VikunjaBucket)? {
+        guard let openID else { return nil }
+        for bucket in buckets { if let task = bucket.tasks?.first(where: { $0.id == openID }) { return (task, bucket) } }
+        return nil
     }
 
     func add(_ input: String) {
@@ -162,6 +181,7 @@ final class VikunjaModel: ObservableObject {
         boards = []
         selected = nil
         buckets = []
+        openID = nil
     }
 
     private func run(_ operation: @escaping @MainActor () async throws -> Void) {

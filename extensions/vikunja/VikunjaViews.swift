@@ -73,6 +73,8 @@ struct VikunjaSettings: View {
 
 struct VikunjaPage: View {
     @ObservedObject var model: VikunjaModel
+    @GestureState private var drag: Drag?
+    @State private var frames: [Int: CGRect] = [:]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -94,6 +96,8 @@ struct VikunjaPage: View {
                 message(model.busy ? "Loading boards…" : "No Kanban boards found. Add a Kanban view in Vikunja.")
             } else if model.buckets.isEmpty {
                 message(model.busy ? "Loading board…" : "This board has no columns.")
+            } else if let open = model.open {
+                details(open.task, in: open.bucket)
             } else {
                 columns
             }
@@ -146,63 +150,168 @@ struct VikunjaPage: View {
     }
 
     private var columns: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 7) {
-                ForEach(model.buckets) { bucket in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 5) {
-                            Text(bucket.title).font(.caption.weight(.semibold)).lineLimit(1)
-                            Spacer(minLength: 0)
-                            Text((bucket.tasks ?? []).count, format: .number)
-                                .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                        ScrollView(.vertical) {
-                            LazyVStack(alignment: .leading, spacing: 3) {
-                                ForEach(bucket.tasks ?? []) { task in card(task, in: bucket) }
-                                if (bucket.tasks ?? []).isEmpty {
-                                    Text("No tasks").font(.caption2).foregroundStyle(.secondary)
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .scrollIndicators(.visible)
+        GeometryReader { geo in
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 7) {
+                        ForEach(model.buckets) { bucket in column(bucket) }
                     }
-                    .padding(7).frame(width: 140)
-                    .frame(maxHeight: .infinity, alignment: .topLeading)
-                    .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
+                    .frame(maxHeight: .infinity)
+                    .padding(.bottom, 4)
+                }
+                .scrollIndicators(.visible)
+                // Holding a card at the edge brings the next columns in
+                .onReceive(Timer.publish(every: 0.45, on: .main, in: .common).autoconnect()) { _ in
+                    guard let drag else { return }
+                    if drag.at.x > geo.size.width - 28, let next = model.buckets.first(where: { (frames[$0.id]?.maxX ?? 0) > geo.size.width + 1 }) {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(next.id, anchor: .trailing) }
+                    } else if drag.at.x < 28, let next = model.buckets.last(where: { (frames[$0.id]?.minX ?? 0) < -1 }) {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(next.id, anchor: .leading) }
+                    }
                 }
             }
-            .frame(maxHeight: .infinity)
-            .padding(.bottom, 4)
+            .overlay(alignment: .topLeading) {
+                if let drag {
+                    face(drag.task)
+                        .frame(width: Self.columnWidth - 14)
+                        .background(Color(white: 0.28), in: RoundedRectangle(cornerRadius: 6))
+                        .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
+                        .offset(x: drag.at.x - (Self.columnWidth - 14) / 2, y: drag.at.y - 16)
+                        .allowsHitTesting(false)
+                }
+            }
         }
-        .scrollIndicators(.visible)
+        .coordinateSpace(name: Self.board)
+        .onPreferenceChange(Frames.self) { frames = $0 }
         .id(model.selected?.id)
     }
 
-    private func card(_ task: VikunjaTask, in bucket: VikunjaBucket) -> some View {
-        HStack(spacing: 3) {
-            if let site = model.connection?.site {
-                Link(destination: site.appendingPathComponent("tasks/\(task.id)")) {
-                    Text(task.title)
-                        .strikethrough(task.done)
-                        .font(.caption2).lineLimit(2).multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }.help(task.title)
+    private static let board = "board", columnWidth: CGFloat = 150
+    private var canMove: Bool { model.selected?.canMove == true && model.buckets.count > 1 }
+    /// The column under the card that is being dragged
+    private func target(_ drag: Drag) -> VikunjaBucket? {
+        model.buckets.first { bucket in frames[bucket.id].map { $0.minX - 4 <= drag.at.x && drag.at.x < $0.maxX + 4 } ?? false }
+    }
+
+    private struct Drag { let task: VikunjaTask, at: CGPoint }
+    private struct Frames: PreferenceKey {
+        static var defaultValue: [Int: CGRect] { [:] }
+        static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
+    }
+
+    private func column(_ bucket: VikunjaBucket) -> some View {
+        let tasks = bucket.tasks ?? []
+        let receives = drag.map { target($0)?.id == bucket.id && !tasks.contains { $0.id == drag?.task.id } } ?? false
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Text(bucket.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(tasks.count, format: .number).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
             }
-            if model.selected?.canMove == true && model.buckets.count > 1 {
-                Menu {
-                    ForEach(model.buckets.filter { $0.id != bucket.id }) { target in
-                        Button(target.title) { model.move(task, to: target) }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis").accessibilityLabel("Move \(task.title)")
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    ForEach(tasks) { task in card(task) }
+                    if tasks.isEmpty { Text("No tasks").font(.system(size: 11)).foregroundStyle(.secondary) }
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                .fixedSize().disabled(model.busy)
-                .help("Move to another column")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.automatic)
+        }
+        .padding(7).frame(width: Self.columnWidth)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .background(.white.opacity(receives ? 0.2 : 0.09), in: RoundedRectangle(cornerRadius: 9))
+        .background { GeometryReader { geo in Color.clear.preference(key: Frames.self, value: [bucket.id: geo.frame(in: .named(Self.board))]) } }
+    }
+
+    private func card(_ task: VikunjaTask) -> some View {
+        face(task)
+            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+            .opacity(drag?.task.id == task.id ? 0.35 : 1)
+            .onTapGesture { model.openID = task.id }
+            .gesture(
+                DragGesture(minimumDistance: 5, coordinateSpace: .named(Self.board))
+                    .updating($drag) { value, state, _ in state = Drag(task: task, at: value.location) }
+                    .onEnded { value in
+                        if let bucket = target(Drag(task: task, at: value.location)) { model.move(task, to: bucket) }
+                    },
+                including: canMove && !model.busy ? .all : .subviews)
+            .contextMenu {
+                if canMove { moves(task) }
+                if let page = page(task) { Link("Open in Vikunja", destination: page) }
+            }
+            .help(task.title)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.openID = task.id }
+    }
+
+    private func face(_ task: VikunjaTask) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(task.title).strikethrough(task.done).font(.system(size: 12)).lineLimit(2).multilineTextAlignment(.leading)
+            if let due = task.due, !task.done {
+                Text(due, format: .dateTime.day().month(.abbreviated)).font(.system(size: 11)).foregroundStyle(due < .now ? .orange : .secondary)
             }
         }
-        .padding(.horizontal, 5).padding(.vertical, 4)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 7).padding(.vertical, 5)
+    }
+
+    private func page(_ task: VikunjaTask) -> URL? { model.connection?.site.appendingPathComponent("tasks/\(task.id)") }
+
+    private func moves(_ task: VikunjaTask) -> some View {
+        ForEach(model.buckets.filter { bucket in bucket.tasks?.contains { $0.id == task.id } != true }) { bucket in
+            Button("Move to \(bucket.title)") { model.move(task, to: bucket) }
+        }
+    }
+
+    // MARK: One task
+
+    private func details(_ task: VikunjaTask, in bucket: VikunjaBucket) -> some View {
+        let text = task.text
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Button { model.openID = nil } label: { Label("Board", systemImage: "chevron.left").contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if canMove {
+                    Menu(bucket.title) { moves(task) }.fixedSize().disabled(model.busy).help("Move to another column")
+                } else {
+                    Text(bucket.title).foregroundStyle(.secondary)
+                }
+                if let page = page(task) { Link("Open in Vikunja", destination: page).buttonStyle(.bordered) }
+            }
+            .font(.system(size: 12, weight: .medium)).controlSize(.small)
+            Text(task.title).strikethrough(task.done).font(.system(size: 17, weight: .semibold)).lineLimit(2).textSelection(.enabled)
+            facts(task)
+            ScrollView(.vertical) {
+                Text(text.isEmpty ? "No description" : text)
+                    .font(.system(size: 13)).lineSpacing(2)
+                    .foregroundStyle(text.isEmpty ? .secondary : .primary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onExitCommand { model.openID = nil }
+    }
+
+    @ViewBuilder private func facts(_ task: VikunjaTask) -> some View {
+        let labels = (task.labels ?? []).map(\.title)
+        let done = Int(((task.percentDone ?? 0) * 100).rounded())
+        if task.due != nil || task.priorityName != nil || !task.people.isEmpty || !labels.isEmpty || done > 0 {
+            HStack(spacing: 14) {
+                if let due = task.due {
+                    Label { Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) } icon: { Image(systemName: "calendar") }
+                        .foregroundStyle(due < .now && !task.done ? .orange : .secondary)
+                }
+                if let priority = task.priorityName { Label(priority, systemImage: "flag") }
+                if done > 0 { Label("\(done)%", systemImage: "circle.lefthalf.filled") }
+                if !task.people.isEmpty { Label(task.people.joined(separator: ", "), systemImage: "person") }
+                if !labels.isEmpty { Label(labels.joined(separator: ", "), systemImage: "tag") }
+            }
+            .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+        }
     }
 
     private func message(_ text: String) -> some View {

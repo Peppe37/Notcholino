@@ -24,6 +24,7 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
         static let mode = "plugin.hotter.mode"           // "average" or "highest"
         static let graph = "plugin.hotter.graph"
         static let fahrenheit = "plugin.hotter.fahrenheit"
+        static let log = "plugin.hotter.log"
     }
     private var mode: String { UserDefaults.standard.string(forKey: Key.mode) ?? "average" }
     private var showGraph: Bool { UserDefaults.standard.object(forKey: Key.graph) as? Bool ?? true }
@@ -34,21 +35,24 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
     private let sensors = TemperatureSensors()
     /// Reading the sensors takes a few tens of milliseconds, so it is done away from the main thread
     private let queue = DispatchQueue(label: "hotter.sensors", qos: .utility)
-    private var history: [Double] = []          // in °C, one reading every `interval`
+    /// The last hour, both readings of each moment: choosing the other one only shows the other line
+    private var history = HotterLog()
+    private var saved = Date()
     private var last: Reading?
     private var timer: Timer?
-    private static let interval: TimeInterval = 3
-    private static let maxSamples = 120         // six minutes
+    private static let interval: TimeInterval = 5
 
     struct Reading { var average: Double; var highest: Double }
 
     override init() {
         super.init()
+        history = HotterLog(saved: UserDefaults.standard.array(forKey: Key.log) as? [[Double]] ?? [], now: Date())
         // A few quick readings first, so the graph has something to show right away
         for delay in [0.0, 0.5, 1.0] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.sample() }
         }
         let t = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in self?.sample() }
+        t.tolerance = 1
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -58,10 +62,16 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
             guard let self, let reading = self.sensors.read() else { return }
             DispatchQueue.main.async {
                 self.last = reading
-                self.history.append(self.value(of: reading))
-                if self.history.count > Self.maxSamples { self.history.removeFirst(self.history.count - Self.maxSamples) }
+                self.history.add(average: reading.average, highest: reading.highest, at: Date())
+                // Kept across restarts, and written rarely: a few kilobytes every ten minutes
+                if Date().timeIntervalSince(self.saved) > 600 { self.save() }
             }
         }
+    }
+
+    private func save() {
+        saved = Date()
+        UserDefaults.standard.set(history.saved, forKey: Key.log)
     }
 
     /// The reading for the chosen mode, in °C
@@ -88,13 +98,14 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
-        if showGraph, history.count > 1, let lo = history.min(), let hi = history.max() {
-            let minutes = Double(history.count) * Self.interval / 60
+        let line = showGraph ? history.line(highest: mode == "highest") : []
+        if line.count > 1, let lo = line.min(), let hi = line.max() {
+            let minutes = history.minutes
             let unit = fahrenheit ? "°F" : "°C"
             items.append([
-                "graph": history.map(display),
+                "graph": line.map(display),
                 "caption": String(format: "Last %.0f min  ·  %.0f–%.0f%@", max(minutes, 1), display(lo), display(hi), unit),
-                "color": Self.color(forCelsius: history.last ?? 30)
+                "color": Self.color(forCelsius: line.last ?? 30)
             ])
         }
         items.append(["id": "average", "title": "Average", "checked": mode == "average"])
@@ -109,8 +120,6 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
         switch id {
         case "average", "highest":
             d.set(id, forKey: Key.mode)
-            history.removeAll()                       // the graph follows the chosen reading
-            sample()
         case "graph":      d.set(!showGraph, forKey: Key.graph)
         case "fahrenheit": d.set(!fahrenheit, forKey: Key.fahrenheit)
         default: break
@@ -120,6 +129,7 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
     func pluginWillUnload() {
         timer?.invalidate()
         timer = nil
+        save()
     }
 
     // MARK: Color

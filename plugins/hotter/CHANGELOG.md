@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3-alpha] - 2026-12-26
+
+### Changed
+- The graph covers the last hour, and it is still there after a restart.
+- Average and highest are both kept all the time: choosing the other one no longer starts the graph again.
+- The sensors are read less often, every five seconds.
+
 ## [0.1.2-alpha] - 2026-12-23
 
 - The description matches the new notch.
