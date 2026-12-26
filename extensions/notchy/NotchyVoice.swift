@@ -79,7 +79,10 @@ final class NotchyVoice: ObservableObject {
     // Single-key state
     private var downAt: Date?
     private var lastTapEnd: Date?
-    private var handsFree = false
+    private(set) var handsFree = false
+    /// Apart from this object, so that only what shows it is drawn again ten times a second
+    let loudness = NotchyLoudness()
+    private var meter: Timer?
     private var armTask: Task<Void, Never>?
 
     init() {
@@ -161,6 +164,8 @@ final class NotchyVoice: ObservableObject {
     private func cancelListening() {
         stopTask?.cancel()
         listening = false
+        measure(false)
+        NotchyStage.shared.close(after: 0)
         recorder?.stop()
         if let url = recorder?.url { try? FileManager.default.removeItem(at: url) }
         recorder = nil
@@ -174,6 +179,25 @@ final class NotchyVoice: ObservableObject {
         armTask?.cancel()
         if handsFree { return }
         if Date().timeIntervalSince(down) >= 0.28 { finish() } else { lastTapEnd = Date() }
+    }
+
+    /// The microphone button on the page: once to start, once to stop
+    func toggle() {
+        if listening { handsFree = false; finish() } else { handsFree = true; begin(); if !listening { handsFree = false } }
+    }
+
+    private func measure(_ on: Bool) {
+        meter?.invalidate(); meter = nil
+        loudness.level = 0
+        guard on else { return }
+        let t = Timer(timeInterval: 0.09, repeats: true) { [weak self] _ in
+            guard let self, let r = self.recorder else { return }
+            r.updateMeters()
+            // From a quiet room (-45 dB) to a voice close to the Mac (-10 dB)
+            self.loudness.level = CGFloat(min(max((r.averagePower(forChannel: 0) + 45) / 35, 0), 1))
+        }
+        RunLoop.main.add(t, forMode: .common)
+        meter = t
     }
 
     // MARK: Recording
@@ -195,11 +219,17 @@ final class NotchyVoice: ObservableObject {
         let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1,
                                        AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false]
         guard let r = try? AVAudioRecorder(url: url, settings: settings), r.record() else { return }
+        r.isMeteringEnabled = true
         recorder = r
         listening = true
+        measure(true)
+        let onPage = NotchyStage.shared.pageVisible
+        NotchyStage.shared.open()
         startedAt = Date()
         NotchyPresence.shared.peek(mood: .curious, seconds: 70)
-        NotchyBridge.shared.popup(icon: "mic.fill", title: "Listening…", subtitle: handsFree ? "Tap the key again when you are done" : "Let go when you are done", seconds: 15)
+        if !onPage, !NotchySettings.shared.opensWhileTalking {
+            NotchyBridge.shared.popup(icon: "mic.fill", title: "Listening…", subtitle: handsFree ? "Tap the key again when you are done" : "Let go when you are done", seconds: 15)
+        }
         // Never listen for more than a minute, even if the keys stay down
         stopTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 60_000_000_000)
@@ -211,10 +241,11 @@ final class NotchyVoice: ObservableObject {
         guard listening, let r = recorder else { return }
         stopTask?.cancel()
         listening = false
+        measure(false)
         r.stop()
         recorder = nil
         NotchyBridge.shared.dismissPopup()
-        guard Date().timeIntervalSince(startedAt) > 0.5 else { NotchyPresence.shared.peek(mood: .calm, seconds: 0.1); return }
+        guard Date().timeIntervalSince(startedAt) > 0.5 else { NotchyPresence.shared.peek(mood: .calm, seconds: 0.1); NotchyStage.shared.close(after: 0); return }
         NotchyAssistant.shared.transcribeAndAsk(r.url)
     }
 
@@ -270,6 +301,9 @@ final class NotchyVoice: ObservableObject {
 
     func clearShortcut() { shortcut = nil }
 }
+
+/// How loud you are, 0 to 1
+final class NotchyLoudness: ObservableObject { @Published var level: CGFloat = 0 }
 
 // MARK: - Turning speech into text
 

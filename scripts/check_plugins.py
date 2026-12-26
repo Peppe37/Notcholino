@@ -106,7 +106,7 @@ def contrast(a, b):
 
 
 THEME_KEYS = {"id", "name", "description", "author", "version", "minAppVersion", "surface", "wave", "dotSize", "dotGap", "pixel", "effects", "colors", "hours"}
-THEME_EFFECTS = {"snow", "leaves", "petals", "bats", "fireflies", "stars", "lights"}
+THEME_EFFECTS = {"snow", "leaves", "petals", "bats", "fireflies", "stars", "lights", "fireworks", "eggs"}
 THEME_COLORS = {"accent", "onAccent", "ink", "secondary", "card", "raised", "calm"}
 themes_dir = os.path.join(ROOT, "themes")
 themes = [d for d in sorted(os.listdir(themes_dir)) if os.path.isdir(os.path.join(themes_dir, d))] if os.path.isdir(themes_dir) else []

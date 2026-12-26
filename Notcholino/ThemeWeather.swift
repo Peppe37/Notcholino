@@ -66,6 +66,8 @@ private final class WeatherView: NSView {
             case .fireflies: scatter(20, color: Self.color(0xFFE27A), sizes: 2.5...4.5, glow: true)
             case .stars:     scatter(70, color: .white, sizes: 1...2.6, glow: false)
             case .lights:    lights()
+            case .fireworks: fireworks()
+            case .eggs:      eggs()
             }
         }
     }
@@ -214,6 +216,122 @@ private final class WeatherView: NSView {
         }
     }
 
+    /// One after the other, in the upper part of the page: a spark goes up, opens, and falls a little as it goes out
+    private func fireworks() {
+        guard !still else { return }
+        var dice = Dice(state: 19)
+        let colors = [0xFFD98A, 0xFF8FA3, 0x9CC4FF, 0xFFF4D6, 0x9FE8C8].map(Self.color), count = 5, round = 9.0
+        for i in 0..<count {
+            // Spread from side to side, not in order
+            let x = bounds.width * (CGFloat((i * 3) % count) + dice.roll(0.25...0.75)) / CGFloat(count), y = bounds.height * dice.roll(0.16...0.5)
+            let color = colors[i], reach = dice.roll(26...44), start = CACurrentMediaTime() + Double(i) * round / Double(count) - (i == 0 ? 0.5 : 0)
+            let up = CALayer()
+            up.bounds = CGRect(x: 0, y: 0, width: 1.6, height: 9)
+            up.cornerRadius = 0.8
+            up.backgroundColor = color.cgColor
+            up.position = CGPoint(x: x, y: bounds.height + 10)
+            up.opacity = 0
+            layer?.addSublayer(up)
+            let rise = CABasicAnimation(keyPath: "position.y")
+            rise.fromValue = bounds.height + 6; rise.toValue = y
+            rise.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            let trail = CAKeyframeAnimation(keyPath: "opacity")
+            trail.values = [0, 0.7, 0.5, 0]; trail.keyTimes = [0, 0.15, 0.8, 1]
+            once([rise, trail], on: up, from: 0, lasting: 0.8, every: round, start: start)
+            for k in 0..<22 {
+                let outer = k % 2 == 0, angle = CGFloat(k) / 22 * 2 * .pi, far = reach * (outer ? 1 : 0.58) * dice.roll(0.9...1.1)
+                let spark = CALayer(), long: CGFloat = outer ? 7 : 4
+                spark.bounds = CGRect(x: 0, y: 0, width: long, height: 1.8)
+                spark.cornerRadius = 0.9
+                spark.backgroundColor = (k % 4 == 0 ? NSColor.white : color).cgColor
+                spark.position = CGPoint(x: x, y: y)
+                spark.transform = CATransform3DMakeRotation(angle, 0, 0, 1)
+                spark.opacity = 0
+                layer?.addSublayer(spark)
+                let end = CGPoint(x: x + cos(angle) * far, y: y + sin(angle) * far), way = CGMutablePath()
+                way.move(to: CGPoint(x: x + cos(angle) * 3, y: y + sin(angle) * 3))
+                way.addQuadCurve(to: CGPoint(x: end.x, y: end.y + 12), control: end)
+                let burst = CAKeyframeAnimation(keyPath: "position")
+                burst.path = way
+                burst.timingFunction = CAMediaTimingFunction(controlPoints: 0.1, 0.75, 0.4, 1)
+                let out = CAKeyframeAnimation(keyPath: "opacity")
+                out.values = [0, 0.9, 0.75, 0]; out.keyTimes = [0, 0.04, 0.5, 1]
+                let shrink = CABasicAnimation(keyPath: "bounds.size.width")
+                shrink.fromValue = long; shrink.toValue = 1.8
+                once([burst, out, shrink], on: spark, from: 0.75, lasting: 1.7, every: round, start: start)
+            }
+        }
+    }
+
+    /// Changes that happen together at one point of a longer round, over and over
+    private func once(_ changes: [CAAnimation], on layer: CALayer, from: Double, lasting: Double, every: Double, start: CFTimeInterval) {
+        for c in changes { c.beginTime = from; c.duration = lasting }
+        let group = CAAnimationGroup()
+        group.animations = changes
+        group.duration = every
+        group.repeatCount = .infinity
+        group.beginTime = start
+        group.isRemovedOnCompletion = false
+        group.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 60, preferred: 30)
+        layer.add(group, forKey: "round")
+    }
+
+    /// Painted eggs in the grass along the bottom of the page, and now and then a rabbit
+    private func eggs() {
+        var dice = Dice(state: 23)
+        let ground = bounds.height - 3, nests = max(Int((bounds.width / 105).rounded()), 3), wide = (bounds.width - 48) / CGFloat(nests)
+        func blades(from x: CGFloat, count: Int) {
+            let grass = CAShapeLayer(), path = CGMutablePath()
+            for i in 0..<count {
+                let foot = x + CGFloat(i) * 3.4, tall = dice.roll(5...10), lean = dice.roll(-3...3)
+                path.move(to: CGPoint(x: foot - 1.2, y: ground))
+                path.addQuadCurve(to: CGPoint(x: foot + lean, y: ground - tall), control: CGPoint(x: foot - 0.8, y: ground - tall * 0.6))
+                path.addQuadCurve(to: CGPoint(x: foot + 1.2, y: ground), control: CGPoint(x: foot + 1, y: ground - tall * 0.5))
+            }
+            grass.path = path
+            grass.fillColor = Self.color(0x5FA36B).cgColor
+            layer?.addSublayer(grass)
+        }
+        var n = 0
+        for i in 0..<nests {
+            let middle = 24 + wide * (CGFloat(i) + dice.roll(0.3...0.7)), pair = i % 2 == 0
+            for x in pair ? [middle - 6, middle + 6] : [middle] {
+                let egg = CALayer(), side = dice.roll(12...14)
+                egg.contents = Self.eggs[n % Self.eggs.count]
+                egg.bounds = CGRect(x: 0, y: 0, width: side * 0.78, height: side)
+                egg.anchorPoint = CGPoint(x: 0.5, y: 1)
+                egg.position = CGPoint(x: x, y: ground)
+                let lean = dice.roll(-0.16...0.16)
+                egg.transform = CATransform3DMakeRotation(lean, 0, 0, 1)
+                layer?.addSublayer(egg)
+                n += 1
+                guard !still else { continue }
+                // It rocks for a moment, as if something was inside
+                let rock = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+                rock.values = [lean, lean + 0.22, lean - 0.2, lean + 0.12, lean - 0.06, lean]
+                once([rock], on: egg, from: Double(dice.roll(0.5...7)), lasting: 0.9, every: 9, start: CACurrentMediaTime())
+            }
+            blades(from: middle - 14, count: 9)
+        }
+        guard !still else { return }
+        let rabbit = CALayer()
+        rabbit.contents = Self.rabbit
+        rabbit.bounds = CGRect(x: 0, y: 0, width: 22, height: 19)
+        rabbit.anchorPoint = CGPoint(x: 0.5, y: 1)
+        rabbit.position = CGPoint(x: -30, y: ground)
+        layer?.insertSublayer(rabbit, at: 0)
+        let hops = max(Int(bounds.width / 38), 6), hop = (bounds.width + 60) / CGFloat(hops), way = CGMutablePath()
+        way.move(to: CGPoint(x: -30, y: ground))
+        for i in 0..<hops {
+            let x = -30 + CGFloat(i) * hop
+            way.addQuadCurve(to: CGPoint(x: x + hop, y: ground), control: CGPoint(x: x + hop / 2, y: ground - 20))
+        }
+        let run = CAKeyframeAnimation(keyPath: "position")
+        run.path = way
+        run.calculationMode = .paced
+        once([run], on: rabbit, from: 1.2, lasting: Double(hops) * 0.42, every: Double(hops) * 0.42 + 14, start: CACurrentMediaTime())
+    }
+
     // MARK: Little drawings
 
     private static func drawing(_ size: CGSize, color: NSColor = .white, _ draw: (CGContext) -> Void) -> CGImage {
@@ -253,6 +371,40 @@ private final class WeatherView: NSView {
         c.setBlendMode(.clear); c.setLineWidth(0.9)
         c.move(to: CGPoint(x: 7, y: 6)); c.addLine(to: CGPoint(x: 7, y: 15)); c.strokePath()
     } }
+    /// Stripes, dots and zigzags on an egg
+    private static let eggs: [CGImage] = [(0xFFB3C7, 0xFFFFFF, 0), (0xFFE08A, 0xE8804F, 1), (0x9CCBFF, 0xFFF6C9, 2), (0xC9B3F5, 0xFFFFFF, 1), (0xF7F1E3, 0xEE7F96, 0)].map { shell, paint, kind in
+        drawing(CGSize(width: 22, height: 28), color: color(shell)) { c in
+            let egg = CGMutablePath()
+            egg.move(to: CGPoint(x: 11, y: 27))
+            egg.addCurve(to: CGPoint(x: 11, y: 1), control1: CGPoint(x: 23, y: 25), control2: CGPoint(x: 25, y: 1))
+            egg.addCurve(to: CGPoint(x: 11, y: 27), control1: CGPoint(x: -3, y: 1), control2: CGPoint(x: -1, y: 25))
+            c.addPath(egg); c.clip(); c.fill(CGRect(x: 0, y: 0, width: 22, height: 28))
+            c.setFillColor(color(paint).cgColor); c.setStrokeColor(color(paint).cgColor); c.setLineWidth(2.6); c.setLineJoin(.round)
+            switch kind {
+            case 0: for y in [8.0, 15, 21] { c.fill(CGRect(x: 0, y: y - 1.4, width: 22, height: 2.8)) }
+            case 1: for (x, y) in [(6.0, 8.0), (15, 7), (11, 14), (4, 16), (18, 15), (9, 21), (14.5, 20.5)] { c.fillEllipse(in: CGRect(x: x - 1.9, y: y - 1.9, width: 3.8, height: 3.8)) }
+            default:
+                for y in [8.0, 16] {
+                    c.move(to: CGPoint(x: -1, y: y))
+                    for i in 0..<6 { c.addLine(to: CGPoint(x: Double(i) * 4.4 + 1.2, y: i % 2 == 0 ? y + 4 : y)) }
+                    c.strokePath()
+                }
+            }
+        }
+    }
+    /// Facing right, ears back
+    private static let rabbit = drawing(CGSize(width: 34, height: 29), color: color(0xF4EDE4)) { c in
+        c.fillEllipse(in: CGRect(x: 5, y: 3, width: 19, height: 14))
+        c.fillEllipse(in: CGRect(x: 1.5, y: 7, width: 7, height: 7))
+        c.fillEllipse(in: CGRect(x: 19, y: 10, width: 12.5, height: 11))
+        c.fillEllipse(in: CGRect(x: 6, y: 1, width: 13, height: 5))
+        c.fillEllipse(in: CGRect(x: 20, y: 1, width: 7, height: 5))
+        for (x, tilt) in [(22.0, 0.5), (25, 0.22)] {
+            c.saveGState(); c.translateBy(x: x, y: 18); c.rotate(by: tilt); c.fillEllipse(in: CGRect(x: -2, y: 0, width: 4.2, height: 11)); c.restoreGState()
+        }
+        c.setFillColor(color(0x2E2440).cgColor); c.fillEllipse(in: CGRect(x: 26, y: 15, width: 2.4, height: 2.4))
+        c.setFillColor(color(0xF09AAE).cgColor); c.fillEllipse(in: CGRect(x: 30, y: 13.6, width: 2, height: 1.8))
+    }
     private static let bat = drawing(CGSize(width: 32, height: 16), color: color(0xA98BDB)) { c in
         // The page is drawn from the top down, the picture from the bottom up: the layer turns it over
         c.move(to: CGPoint(x: 16, y: 3))

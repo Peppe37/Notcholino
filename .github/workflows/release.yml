@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to rebuild the website, which shows the latest version
 
 jobs:
   release:
@@ -134,3 +135,4 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) FLAGS="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" "Notcholino-$VERSION.dmg" \
             --title "Notcholino $VERSION" --notes-file notes.md $FLAGS
+          gh workflow run pages.yml --ref main || echo "::warning::The website still shows the previous version: run pages.yml"

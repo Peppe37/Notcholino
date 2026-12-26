@@ -53,6 +53,8 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
         let id = UUID()
         let entry: Entry
         let app: String
+        /// The identifier of that app: its name changes with the language
+        var appID = ""
         let date: Date
     }
 
@@ -99,7 +101,8 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
         }
         guard let entry else { return }
         clips.removeAll { $0.entry.matches(entry) }
-        clips.insert(Clip(entry: entry, app: NSWorkspace.shared.frontmostApplication?.localizedName ?? "", date: Date()), at: 0)
+        let front = NSWorkspace.shared.frontmostApplication
+        clips.insert(Clip(entry: entry, app: front?.localizedName ?? "", appID: front?.bundleIdentifier ?? "", date: Date()), at: 0)
         trim()
     }
 
@@ -123,7 +126,10 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
     }
 
     func settingsItems() -> [[String: Any]] {
-        [["stepper": "Things to keep", "id": "limit", "value": limit, "min": Self.limits.lowerBound, "max": Self.limits.upperBound, "step": 5]]
+        [["stepper": "Things to keep", "id": "limit", "value": limit, "min": Self.limits.lowerBound, "max": Self.limits.upperBound, "step": 5],
+         ["header": "Links"],
+         ["id": "sites", "title": "Show the title and picture of the page", "checked": ClipPreviews.showsSites],
+         ["header": "Clippy asks the site for them when you open its page. Addresses that sign you in are left alone."]]
     }
 
     func performMenuAction(_ id: String) {
@@ -132,7 +138,13 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
             trim()
             return
         }
-        if id == "clear" { clips = []; return }
+        if id == "sites" {
+            UserDefaults.standard.set(!ClipPreviews.showsSites, forKey: ClipPreviews.sitesKey)
+            // Off means nothing more from any site, and what came from them is dropped
+            MainActor.assumeIsolated { ClipPreviews.shared.forget() }
+            return
+        }
+        if id == "clear" { clips = []; MainActor.assumeIsolated { ClipPreviews.shared.forget() }; return }
         guard id.hasPrefix("copy:"), let i = Int(id.dropFirst(5)), clips.indices.contains(i) else { return }
         copy(clips[i])
     }

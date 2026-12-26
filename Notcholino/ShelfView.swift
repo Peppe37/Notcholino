@@ -5,8 +5,34 @@ import SwiftUI
 struct ShelfNotchView: View {
     @ObservedObject private var shelf = ShelfManager.shared
     var dropTargeted: Bool
+    /// The file is over the half that asks the assistant
+    var asks = false
+    @ObservedObject private var extensions = ExtensionManager.shared
 
     var body: some View {
+        if shelf.dragActive, let assistant = extensions.fileAssistant {
+            HStack(spacing: NotchStyle.gap) {
+                zone("tray.and.arrow.down", "Keep it here", on: dropTargeted && !asks)
+                zone(ExtensionManager.symbol(of: assistant), "Ask \(assistant.extensionName)", on: dropTargeted && asks)
+            }
+            .pageMargins()
+        } else {
+            files
+        }
+    }
+
+    private func zone(_ symbol: String, _ title: String, on: Bool) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 28)).foregroundStyle(on ? Level.onAccent : Level.ink).id(on)
+            Text(title).font(Level.font(17, .semibold))
+        }
+        .foregroundStyle(on ? Level.onAccent : Level.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(on ? Level.accent : Level.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .animation(.easeOut(duration: 0.12), value: on)
+    }
+
+    private var files: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Shelf")

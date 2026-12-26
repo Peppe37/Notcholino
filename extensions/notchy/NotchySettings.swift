@@ -25,7 +25,9 @@ final class NotchySettings: ObservableObject {
     @Published var enabled = false { didSet { NotchyPresence.shared.settingsChanged(); NotchyMail.shared.settingsChanged(); NotchyVoice.shared.apply() } }
     @Published var pageVisible: Bool { didSet { UserDefaults.standard.set(pageVisible, forKey: "notchyPageVisible"); NotchyBridge.shared.host?.pagesChanged() } }
     /// The city used for the weather when a question does not name one
-    /// Whether spoken requests may add events, reminders and notes (the AI decides if the user asked for one)
+    /// Opens the notch on Notchy's page while you talk with the shortcut, and closes it after the answer
+    @Published var opensWhileTalking: Bool { didSet { UserDefaults.standard.set(opensWhileTalking, forKey: "notchyOpensWhileTalking") } }
+    /// Whether requests may add events, reminders and notes (the AI decides if the user asked for one)
     @Published var voiceCommands: Bool { didSet { UserDefaults.standard.set(voiceCommands, forKey: "notchyVoiceCommands") } }
     /// Where events and reminders go, by name ("" = the Mac's default)
     @Published var defaultCalendar: String { didSet { UserDefaults.standard.set(defaultCalendar, forKey: "notchyDefaultCalendar") } }
@@ -41,6 +43,7 @@ final class NotchySettings: ObservableObject {
     init() {
         let d = UserDefaults.standard
         pageVisible = d.object(forKey: "notchyPageVisible") as? Bool ?? true
+        opensWhileTalking = d.object(forKey: "notchyOpensWhileTalking") as? Bool ?? true
         voiceCommands = d.object(forKey: "notchyVoiceCommands") as? Bool ?? true
         defaultCalendar = d.string(forKey: "notchyDefaultCalendar") ?? ""
         defaultReminderList = d.string(forKey: "notchyDefaultReminderList") ?? ""

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What you copied, each thing looking like what it is. A click copies it again.
 struct ClippyPage: View {
@@ -101,6 +102,7 @@ extension ClippyPlugin.Entry {
 private struct ClipCard: View {
     let clip: ClippyPlugin.Clip
     let copied: Bool
+    @ObservedObject private var previews = ClipPreviews.shared
 
     private var caption: String {
         if copied { return "Copied" }
@@ -114,19 +116,15 @@ private struct ClipCard: View {
         switch clip.entry {
         case .text(let text):
             let short = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
-            switch ClipKind(text, from: clip.app) {
+            switch ClipKind(text, from: clip.appID) {
             case .color(let r, let g, let b):
                 card(width: 120, back: Color(red: r, green: g, blue: b), ink: ClipKind.needsDarkText(r, g, b) ? Level.onInk : Level.ink) {
                     Text(short).font(Level.font(17, .semibold)).minimumScaleFactor(0.6).lineLimit(2)
                 }
             case .link(let site, let rest):
-                card(width: 190, back: Level.accent, ink: Level.onAccent) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Image(systemName: "link").font(.system(size: 14, weight: .semibold)).frame(height: 18)
-                        Text(site).font(Level.font(17, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        if !rest.isEmpty { Text(rest).font(Level.font(12)).lineLimit(2).truncationMode(.middle) }
-                    }
-                }
+                let address = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines))
+                linkCard(site: site, rest: rest, page: address.flatMap { previews.sites[$0] })
+                    .onAppear { if let address { previews.look(atSite: address) } }
             case .code:
                 card(width: 220, back: Level.raised, ink: Level.ink, quiet: Level.secondary) {
                     Text(short).font(.system(size: 12, design: .monospaced)).lineSpacing(3).lineLimit(5)
@@ -137,19 +135,81 @@ private struct ClipCard: View {
                 }
             }
         case .image(let image, let label):
-            ZStack(alignment: .bottomLeading) {
-                Image(nsImage: image).resizable().scaledToFill().frame(width: imageWidth(image), height: 150)
-                Text(caption).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.onInk : .white).lineLimit(1).truncationMode(.middle)
-                    .padding(.horizontal, 8).frame(height: 24)
-                    .background(copied ? Level.ink : .black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(8)
+            picture(image, name: nil, spoken: label)
+        case .files(let urls):
+            fileCard(urls).onAppear { for url in urls.prefix(3) { previews.look(atFile: url) } }
+        }
+    }
+
+    // MARK: Cards with something to see
+
+    /// A picture fills its card; the file name, if it has one, is on it
+    private func picture(_ image: NSImage, name: String?, spoken: String) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            Image(nsImage: image).resizable().scaledToFill().frame(width: imageWidth(image), height: 150)
+            Text(copied ? "Copied" : name ?? caption).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.onInk : .white).lineLimit(1).truncationMode(.middle)
+                .padding(.horizontal, 8).frame(height: 24)
+                .background(copied ? Level.ink : .black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(8)
+        }
+        .frame(width: imageWidth(image), height: 150)
+        .background(Level.raised)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(spoken), \(caption)")
+    }
+
+    @ViewBuilder private func linkCard(site: String, rest: String, page: ClipPreviews.Site?) -> some View {
+        if let image = page?.picture {
+            VStack(alignment: .leading, spacing: 0) {
+                Image(nsImage: image).resizable().scaledToFill().frame(width: 200, height: 82).clipped()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(page?.title ?? rest).font(Level.font(14, .semibold)).foregroundStyle(Level.ink).lineLimit(2)
+                    Spacer(minLength: 0)
+                    Text(copied ? "Copied" : site).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.ink : Level.secondary).lineLimit(1)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
             }
-            .frame(width: imageWidth(image), height: 150)
+            .frame(width: 200, height: 150, alignment: .topLeading)
             .background(Level.raised)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(label), \(caption)")
-        case .files(let urls):
+            .accessibilityLabel("\(page?.title ?? site), \(caption)")
+        } else {
+            card(width: 190, back: Level.accent, ink: Level.onAccent) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Image(systemName: "link").font(.system(size: 14, weight: .semibold)).frame(height: 18)
+                    Text(site).font(Level.font(17, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    if let words = page?.title ?? (rest.isEmpty ? nil : rest) { Text(words).font(Level.font(12)).lineLimit(2).truncationMode(page?.title == nil ? .middle : .tail) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func fileCard(_ urls: [URL]) -> some View {
+        let seen = urls.prefix(3).compactMap { previews.files[$0] }
+        if urls.count == 1, let image = seen.first, UTType(filenameExtension: urls[0].pathExtension)?.conforms(to: .audiovisualContent) == true
+            || UTType(filenameExtension: urls[0].pathExtension)?.conforms(to: .image) == true {
+            picture(image, name: urls[0].lastPathComponent, spoken: urls[0].lastPathComponent)
+        } else if !seen.isEmpty {
+            card(width: seen.count > 1 ? 180 : 150, back: Level.card, ink: Level.ink, quiet: Level.secondary) {
+                VStack(alignment: .leading, spacing: 8) {
+                    // Several are a small pile, the first on top
+                    HStack(spacing: -28) {
+                        ForEach(Array(seen.enumerated()), id: \.offset) { i, image in
+                            Image(nsImage: image).resizable().scaledToFit().frame(maxWidth: 84, maxHeight: 72)
+                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.12)))
+                                .zIndex(Double(-i))
+                        }
+                    }
+                    .frame(height: 72, alignment: .leading)
+                    Text(clip.entry.title).font(Level.font(13, .semibold)).lineLimit(1).truncationMode(.middle)
+                }
+            }
+        } else {
+            // Folders, apps, and what has no preview: its icon
             card(width: 150, back: Level.card, ink: Level.ink, quiet: Level.secondary) {
                 VStack(alignment: .leading, spacing: 8) {
                     // Several files are a small pile

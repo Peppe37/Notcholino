@@ -1,0 +1,22 @@
+{
+  "id": "easter",
+  "name": "Easter",
+  "description": "Pale green and lilac, painted eggs in the grass and a rabbit hopping by.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.0",
+  "surface": "liquid",
+  "effects": [
+    "eggs"
+  ],
+  "colors": {
+    "accent": "#93DCC2",
+    "top": "#FFF3B0",
+    "onAccent": "#0A2A20",
+    "ink": "#FCF8F0",
+    "secondary": "#BFB5D1",
+    "card": "#1A1526",
+    "raised": "#302743",
+    "calm": "#7D6BA3"
+  }
+}

@@ -33,10 +33,10 @@ struct NotchySettingsView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            NotchyCube(mood: settings.enabled ? .calm : .sleepy, size: 52)
+            NotchyBuddy(mood: settings.enabled ? .calm : .sleepy, size: 64)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Notchy").font(.headline)
-                Text("A small glass cube that helps with files and your day.")
+                Text("Answers you, reads your files and plans your day.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -65,9 +65,10 @@ private struct GeneralTab: View {
                     Divider()
                     ForEach(["Italiano", "English", "Español", "Français", "Deutsch", "Português", "Nederlands", "Polski", "Română", "Українська", "Русский", "Türkçe", "العربية", "हिन्दी", "日本語", "한국어", "中文"], id: \.self) { Text($0).tag($0) }
                 }
-            } footer: { Text("Answers appear in writing under the notch. Point at it to read them in full.") }
+            } footer: { Text("Answers appear in writing under the notch. Point at it to read them in full and go on asking.") }
 
             Section {
+                Text("Write to it on its page in the notch, or drop a file on the right half of the notch.")
                 Text("Right-click selected text, or a file in Finder → Services → Send to Notchy.")
                 Text("Hold your voice shortcut and speak (Voice & screen).")
                 Text("Open its page in the notch for Plan my day and Look at the screen.")
@@ -153,6 +154,7 @@ private struct VoiceTab: View {
                         }
                     }
                 }
+                Toggle("Open the notch while I talk", isOn: $settings.opensWhileTalking)
                 if let s = voice.shortcut, s.kind == .modifier {
                     Text("With a single key: hold it and speak, or double-tap to start hands-free and tap once to stop.")
                         .font(.caption).foregroundStyle(.secondary)

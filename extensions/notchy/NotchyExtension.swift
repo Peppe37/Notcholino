@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 /// Notchy as an extension: the app loads this bundle from the store, hands it a `NotcholinoHost`, and everything else (the
-/// cube, its page and settings, the voice shortcut, Mail, the AI) lives in here. Removing it from the store removes all of it.
+/// buddy, its page and settings, the voice shortcut, Mail, the AI) lives in here. Removing it from the store removes all of it.
 @objc(NotchyExtension)
 final class NotchyExtension: NSObject, NotcholinoExtension {
     var apiVersion: Int { notcholinoExtensionAPIVersion }
@@ -11,14 +11,14 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Notchy" }
     var extensionVersion: String { Bundle(for: NotchyExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A small glass cube that summarizes, plans your day and answers you. Uses your own AI key." }
+    var extensionDescription: String { "A furry little friend that answers you, reads your files and plans your day. Uses your own AI key." }
     var extensionSymbol: String { "face.smiling.inverse" }
     var isAssistant: Bool { true }
     var pageVisible: Bool { NotchySettings.shared.pageVisible }
 
     func setHost(_ host: NotcholinoHost) { NotchyBridge.shared.host = host }
 
-    func makePageView() -> NSView { hosting(NotchyNotchView()) }
+    func makePageView() -> NSView { NotchyPageHost(rootView: NotchyNotchView()) }
     func makeSettingsView() -> NSView { hosting(NotchySettingsView()) }
     func makeWingView() -> NSView { hosting(NotchyWingView()) }
 
@@ -58,12 +58,12 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
     }
 }
 
-/// The cube beside the closed notch, while it peeks out
+/// Its head beside the closed notch, while it peeks out
 struct NotchyWingView: View {
     @ObservedObject private var presence = NotchyPresence.shared
 
     var body: some View {
-        NotchyCube(mood: presence.mood, size: 20, alive: false)
+        NotchyBuddy(mood: presence.mood, size: 20, alive: false, small: true)
             .frame(width: 20, height: 20)
     }
 }

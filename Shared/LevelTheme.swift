@@ -25,7 +25,7 @@ public struct LevelTheme: Codable, Equatable, Identifiable {
     }
 
     /// Something that moves in the open notch
-    public enum Effect: String, Codable, CaseIterable { case snow, leaves, petals, bats, fireflies, stars, lights }
+    public enum Effect: String, Codable, CaseIterable { case snow, leaves, petals, bats, fireflies, stars, lights, fireworks, eggs }
 
     /// How the theme looks at one time of the day. Between two of them the colors go slowly from one to the other.
     public struct Hour: Codable, Equatable {

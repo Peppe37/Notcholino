@@ -293,7 +293,8 @@ final class PluginManager: ObservableObject {
 
     private func refreshSideIcons() {
         let icons = loadedPlugins.compactMap { p -> SideIcon? in
-            guard let symbol = p.notchSideIcon, !symbol.isEmpty else { return nil }
+            // Asked all the same: some plugins do their work when they are
+            guard let symbol = p.notchSideIcon, !symbol.isEmpty, !hiddenButtons.contains(p.pluginIdentifier) else { return nil }
             return SideIcon(symbol: symbol, colorHex: p.notchSideIconColor ?? "")
         }
         if icons != sideIcons { sideIcons = icons }

@@ -5,16 +5,17 @@
   "description": "The last things you copied, each looking like what it is, ready to copy again.",
   "author": "Giuseppe",
   "icon": "doc.on.clipboard",
-  "version": "0.2.1-alpha",
+  "version": "0.3.0-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
-  "details": "Text, links, colors, code, images and files each look different in the gallery, with the app they came from. Clippy keeps the last 20, or from 5 to 50 if you change it in Settings. Click one to copy it again, or search by word or by app. The list lives in memory: it is never written to disk, and it is gone when Notcholino quits. Anything a password manager marks as secret is left out.",
+  "details": "Text, links, colors, code, images and files each look different in the gallery, with the app they came from. Files show what is in them, as in the Finder. Links can show the title and picture of their page, if you turn it on in Settings. Clippy keeps the last 20, or from 5 to 50 if you change it in Settings. Click one to copy it again, or search by word or by app. The list lives in memory: it is never written to disk, and it is gone when Notcholino quits. Anything a password manager marks as secret is left out.",
   "features": [
     "5 to 50 things, 20 to start with",
     "Search by word or by app",
+    "Previews of files, and of links if you want them",
     "Clear the whole list with one button"
   ],
-  "permissions": "Nothing. It reads the clipboard while Notcholino is open.",
+  "permissions": "No macOS permission. It reads the clipboard while Notcholino is open. With link previews on, it opens the addresses you copy, without cookies.",
   "category": "Productivity",
   "tags": [
     "clipboard",

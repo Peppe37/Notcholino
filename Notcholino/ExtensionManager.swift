@@ -21,6 +21,10 @@ final class ExtensionManager: ObservableObject {
     @Published private(set) var errors: [String] = []
     @Published private(set) var enabledIDs: Set<String>
     @Published private(set) var aiAllowedIDs: Set<String>
+    /// Hidden with the eye in Settings: no page, no wing, but they go on working (shortcuts, popups, the right-click menu)
+    @Published private(set) var hiddenIDs = Set(UserDefaults.standard.stringArray(forKey: "hiddenExtensions") ?? [])
+    /// The order of their icons in the notch, the one you gave them. New ones go last.
+    @Published private(set) var order = UserDefaults.standard.stringArray(forKey: "extensionOrder") ?? []
     /// The extensions that want their wing view beside the closed notch right now, and the views
     @Published private(set) var wingVisible: [String] = []
     private var wingViews: [String: NSView] = [:]
@@ -112,6 +116,7 @@ final class ExtensionManager: ObservableObject {
         registry[id] = nil
         storeIDs.remove(id)
         setEnabled(false, id)
+        setHidden(false, id)
         if let data = try? JSONEncoder().encode(registry) { try? data.write(to: registryURL) }
     }
 
@@ -130,7 +135,37 @@ final class ExtensionManager: ObservableObject {
 
     /// The extensions that have a page in the notch right now
     var pages: [NotcholinoExtension] {
-        loaded.filter { enabledIDs.contains($0.extensionIdentifier) && (storeIDs.contains($0.extensionIdentifier) || developerMode) && ($0.pageVisible ?? true) }
+        sorted.filter { enabledIDs.contains($0.extensionIdentifier) && !hiddenIDs.contains($0.extensionIdentifier)
+            && (storeIDs.contains($0.extensionIdentifier) || developerMode) && ($0.pageVisible ?? true) }
+    }
+
+    /// All of them, in your order
+    var sorted: [NotcholinoExtension] {
+        loaded.enumerated().sorted { a, b in
+            let x = order.firstIndex(of: a.element.extensionIdentifier) ?? .max, y = order.firstIndex(of: b.element.extensionIdentifier) ?? .max
+            return x == y ? a.offset < b.offset : x < y
+        }.map(\.element)
+    }
+
+    /// Puts an icon where another one is
+    func move(_ id: String, to target: String) {
+        var ids = sorted.map(\.extensionIdentifier)
+        guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target), from != to else { return }
+        ids.insert(ids.remove(at: from), at: to)
+        order = ids
+        UserDefaults.standard.set(ids, forKey: "extensionOrder")
+    }
+
+    /// One place earlier or later among the icons that show
+    func move(_ id: String, by offset: Int) {
+        let shown = pages.map(\.extensionIdentifier)
+        guard let i = shown.firstIndex(of: id), shown.indices.contains(i + offset) else { return }
+        move(id, to: shown[i + offset])
+    }
+
+    func setHidden(_ hidden: Bool, _ id: String) {
+        if hidden { hiddenIDs.insert(id) } else { hiddenIDs.remove(id) }
+        UserDefaults.standard.set(hiddenIDs.sorted(), forKey: "hiddenExtensions")
     }
 
     /// An extension brings its own icon; a name that is not a symbol would leave a hole
@@ -163,6 +198,9 @@ final class ExtensionManager: ObservableObject {
 
     /// Text or files sent from the right-click menu go to the extension that is the assistant
     var assistant: NotcholinoExtension? { loaded.first { ($0.isAssistant ?? false) && enabledIDs.contains($0.extensionIdentifier) } }
+
+    /// The one a file can be dropped on: the right half of the open notch is for it, and carries its name
+    var fileAssistant: NotcholinoExtension? { assistant.flatMap { $0.responds(to: Selector(("receiveFiles:"))) ? $0 : nil } }
 
     func deliver(text: String) {
         guard let a = assistant, a.responds(to: Selector(("receiveText:"))) else { notInstalledNotice(); return }
@@ -458,7 +496,7 @@ struct ExtensionManageView: View {
                     if ext.responds(to: Selector(("makeSettingsView"))) {
                         Button("Settings") { close(); SettingsRouter.shared.open(.function("x:" + id)) }
                     }
-                    Button("Remove", role: .destructive) { PluginStore.shared.remove(identifier: id); close() }
+                    Button("Delete", role: .destructive) { PluginStore.shared.remove(identifier: id); close() }
                 }
                 Text("Its settings and keys are kept if you install it again.").font(.caption).foregroundStyle(.secondary)
             }
@@ -471,6 +509,7 @@ struct ExtensionManageView: View {
 /// The settings of one extension: who and what it is, on or off, its permissions, removal, and its settings
 struct ExtensionDetail: View {
     let ext: NotcholinoExtension
+    @State private var deleting = false
     @ObservedObject private var manager = ExtensionManager.shared
 
     var body: some View {
@@ -500,10 +539,13 @@ struct ExtensionDetail: View {
                 }
                 Spacer()
                 if manager.storeIDs.contains(id) {
-                    Button("Remove", role: .destructive) { PluginStore.shared.remove(identifier: id) }
+                    Button("Delete…", role: .destructive) { deleting = true }
                 }
             }
             .padding(.horizontal, 20).padding(.bottom, 12)
+            .confirmationDialog("Delete \(ext.extensionName)?", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { PluginStore.shared.remove(identifier: id) }
+            } message: { Text(NotchFunction.deletion(extension: true)) }
             if manager.isEnabled(id) {
                 VStack(alignment: .leading, spacing: 6) {
                     ShortcutControls(id: id, actions: ExtensionShortcutAction.actions(for: ext).map { ($0.id, $0.title) })

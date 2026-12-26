@@ -6,7 +6,7 @@ A theme changes the colors of the notch and what its levels are made of. People 
 - `wave`: how high the ripple is, from 0 (flat) to 2. Leave it out for the usual one.
 - `dotSize` and `dotGap`: points, for `"dots"`.
 - `pixel`: the side of the squares the liquid is made of, from 2 to 8 points, for `"liquid"`.
-- `effects`: what moves in the open notch, any of `"snow"` (which also settles on the glasses), `"leaves"`, `"petals"`, `"bats"`, `"fireflies"`, `"stars"` and `"lights"`. One is usually enough. With Reduce Motion the lights and the stars stay still and the others do not show.
+- `effects`: what moves in the open notch, any of `"snow"` (which also settles on the glasses), `"leaves"`, `"petals"`, `"bats"`, `"fireflies"`, `"stars"`, `"lights"`, `"fireworks"` and `"eggs"` (in the grass, with a rabbit; these last two need `minAppVersion` 1.11.0). One is usually enough. With Reduce Motion the lights, the stars and the eggs stay still and the others do not show.
 - `colors`, each as `#RRGGBB`:
   - `accent`, what fills, and `onAccent`, what is written on it.
   - `top`, if you like: the color near the surface, so the liquid goes from `accent` to this.

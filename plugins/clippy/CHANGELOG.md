@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0-alpha] - 2026-12-26
+
+### Added
+- Files show what is in them, as in the Finder: the first page of a document, a frame of a video.
+- Links can show the title and picture of their page. It is off until you turn it on in Settings, because Clippy then contacts the sites you copied. Addresses that sign you in, or on your own network, are never opened.
+
+### Fixed
+- Commands and pieces of code are recognised wherever you copy them, even a single line from a web page, and from a terminal in any language.
+
 ## [0.2.1-alpha] - 2026-12-25
 
 ### Added

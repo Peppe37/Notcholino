@@ -119,9 +119,16 @@ def main():
             with open(path, encoding="utf-8") as f:
                 themes.append(json.load(f))
 
+    # The app itself, for the website's download button: visitors' browsers then ask GitHub's API nothing
+    app = next((r for r in all_releases if re.match(r"v\d", r["tag_name"])), None)
+    dmg = next((a for a in (app or {}).get("assets", []) if a["name"].endswith(".dmg")), None)
+    latest = {"version": app["tag_name"], "page": app["html_url"], "url": dmg["browser_download_url"],
+              "prerelease": bool(app.get("prerelease"))} if dmg else None
+
     out_path = os.path.join(ROOT, "docs", "plugins.json")
     with open(out_path, "w") as f:
         json.dump({"apiVersion": api_version, "plugins": plugins,
+                   **({"app": latest} if latest else {}),
                    **({"extensionApiVersion": ext_api_version, "extensions": extensions} if extensions else {}),
                    **({"themes": themes} if themes else {})}, f, indent=2)
         f.write("\n")

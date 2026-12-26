@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peppe37/Notcholino/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Peppe37/Notcholino?include_prereleases&label=release&color=7a3fc9"></a>
-  <a href="https://github.com/Peppe37/Notcholino/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Peppe37/Notcholino/total?color=4a35b8"></a>
-  <a href="https://github.com/Peppe37/Notcholino/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Peppe37/Notcholino?style=flat&color=e0a82e"></a>
-  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-blue">
-  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI-orange">
-  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
+  <a href="https://github.com/Peppe37/Notcholino/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Peppe37/Notcholino?include_prereleases&label=release&color=ffcf3f"></a>
+  <a href="https://github.com/Peppe37/Notcholino/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Peppe37/Notcholino/total?color=ffcf3f"></a>
+  <a href="https://github.com/Peppe37/Notcholino/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Peppe37/Notcholino?style=flat&color=ffcf3f"></a>
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-171716">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI-171716">
+  <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-171716"></a>
   <a href="https://github.com/Peppe37/Notcholino/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Peppe37/Notcholino"></a>
   <a href="https://github.com/Peppe37/Notcholino/issues"><img alt="Issues" src="https://img.shields.io/github/issues/Peppe37/Notcholino"></a>
   <a href="https://github.com/sponsors/Peppe37"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa"></a>
@@ -67,7 +67,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Any app**: besides Spotify and Music, Notcholino shows whatever macOS reports as playing, with play/pause, next, previous and seek: YouTube, Netflix or Prime Video in a browser, Amazon Music, Podcasts and more. Shuffle, repeat and like are only for Spotify and Music. Whether a site or app appears depends on it reporting to macOS "Now Playing", the same list you see in Control Center.
 - **The level**: while music plays, the closed notch shows the cover turning on one side and the time on the other; while a timer runs, the time and a thin line along its edge, as long as what is left. Open it, and every function is a glass that fills or drains.
 - **Spotify Like**: connect your account once (OAuth with PKCE) to like the current song from the notch.
-- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. There are eleven in the store: one for each season, snow and lights for Christmas, bats for Halloween, liquid made of pixels, boards of small lights, and one that follows the day from dawn to stars. [Make your own](themes/README.md): it is one file, with no code.
+- **Themes**: change the colors of the notch and what its levels are made of, from **Settings → Themes**. There are thirteen in the store: one for each season, snow and lights for Christmas, fireworks for New Year, painted eggs for Easter, bats for Halloween, liquid made of pixels, boards of small lights, and one that follows the day from dawn to stars. [Make your own](themes/README.md): it is one file, with no code.
 - **Calendar and Reminders**: your next event, the week or the whole month (scroll to move through the days, click the name of the month to open it), the day as a ribbon of hours that fills up to now, and the reminders due today (click the circle to complete one). Pick which calendars to show, and click an event to open it in Calendar.
 - **Shelf**: drag a screenshot, a recording or any file toward the notch and it opens on the Shelf, which keeps its own copy: nothing lands on your Desktop. Drag the file out again whenever you like. Its icon only appears while the Shelf holds something. Keep files until you remove them (the default), for 24 hours or until restart.
 - **Device popups**: a small message under the closed notch when AirPods or another Bluetooth device connects (with the battery when macOS says it), when the charger is plugged in or removed, or when a disk is connected.
@@ -75,7 +75,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Join meetings**: events with a Zoom, Meet, Teams or Webex link get a **Join** button in the Calendar panel.
 - **Permission buttons**: wherever something needs a permission (Calendar, Reminders, controlling Spotify or Music, Accessibility, Bluetooth, Focus status, your Spotify account), the notch shows an **Authorize** button, and **Settings → General → Permissions** lists them all.
 - **System HUDs**: volume and brightness feedback in the notch, replacing the native macOS HUD, with theme, label and decibel options.
-- **Notchy** (an extension you add from Settings, early): a small glass cube that lives in the notch and peeks out now and then. It is the first *extension*: plugins are simple buttons, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
+- **Notchy** (an extension you add from Settings, early): a furry little friend that lives in the notch and peeks out now and then. Write to it, talk to it or drop a file on it, and go on asking. It is the first *extension*: plugins are simple buttons, extensions have their own page and settings and can use AI with your own keys (Anthropic, Gemini, OpenAI, Ollama, vLLM), kept in the Keychain. Right-click text or a file and send it to Notchy for a summary, ask it to plan your day from the calendars you ticked, let it look at the screen (it reads the text on the Mac first), hold a shortcut to talk to it, or have it tell you about emails from senders you choose (through Mail.app, no AI involved).
 - **Jotter** (an extension): sticky notes in the notch. Write without leaving the app you are in, and save a note to Apple Notes only if it is worth keeping.
 - **Prompter** (an extension): a teleprompter. Your text rolls right under the camera, at the words a minute you choose, and a keyboard shortcut starts and pauses it from any app.
 - **Crew** (an extension): what your AI agents are doing, all in one place. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work; your own scripts can join with one line.
@@ -220,10 +220,12 @@ Quit it from the menu bar icon, then drag **Notcholino** from Applications to th
 ## Privacy
 
 - The camera is used only by the Mirror and Nudge plugins, if you install them. Mirror uses it while it is open, Nudge from Start to Stop (macOS shows its green dot all along). Pictures are looked at in memory on your Mac: none is saved or sent.
-- No analytics, no telemetry, no accounts. Notcholino never sends your music, calendar or reminders anywhere.
-- It talks to the network only to: Spotify (when you click **Connect**, and to load the cover art of the song playing), and GitHub (the plugin list, plugin downloads, the website's latest-release box, and, once a day, one small request for the list of releases to tell you when a newer version exists: switch it off in **Settings → About**).
+- No analytics, no telemetry, no accounts. Your calendar and reminders stay on the Mac, unless you ask Notchy about your day: then their titles and times go to the AI you chose.
+- It talks to the network only to: Spotify (when you click **Connect**, and to load the cover art of the song playing), and GitHub (the plugin list, plugin downloads, and, once a day, one small request for the list of releases to tell you when a newer version exists: switch it off in **Settings → General**). Notchy and Vikunja, if you add them, also contact the AI provider and the server you choose. Clippy asks the sites of the links you copy for a preview only if you turn that on. Pinger opens an empty connection to the address you pick, to time it.
 - Your Spotify token stays in your macOS Keychain, and you can revoke it from **Settings → Your notch → Music → Disconnect** or on spotify.com.
 - Plugins run inside the app, so install only plugins you trust. Notcholino downloads them only from this repository's releases and checks their checksum.
+
+The whole list, for the app and for the website, is in [Privacy and terms](https://notcholino.giulapi.dev/privacy.html).
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
 
