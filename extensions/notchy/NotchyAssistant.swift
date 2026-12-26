@@ -11,13 +11,41 @@ final class NotchyAssistant: ObservableObject {
     @Published private(set) var state: State = .idle
     /// What was just added by voice (and so can be taken back), for a few minutes
     @Published private(set) var undoLabel: String?
+    /// What the answer on screen is about, in your words
+    @Published private(set) var asked = ""
+    /// True for a few seconds after an answer arrives
+    @Published private(set) var fresh = false
+    private var freshTask: Task<Void, Never>?
+
+    /// What was said so far, so that "and tomorrow?" makes sense. Kept in memory only, for a quarter of an hour.
+    private var thread: [NotchyTurn] = []
+    private var lastTurn = Date.distantPast
+    var talking: Bool { if case .reply = state { return !thread.isEmpty } else { return false } }
+
+    private func remember(_ asked: String, image: Data? = nil, answer: String) {
+        thread.append(NotchyTurn(asked: asked, image: image, answered: answer))
+        thread = NotchyTurn.trimmed(thread)
+        lastTurn = Date()
+    }
+
+    /// The turns to send along with the next question
+    private func soFar(fresh: Bool) -> [NotchyTurn] {
+        if fresh || Date().timeIntervalSince(lastTurn) > 900 { thread = [] }
+        return thread
+    }
+
+    /// A picture sent earlier can still be asked about, by the AI chosen for pictures
+    private static func task(for turns: [NotchyTurn]) -> NotchyTask {
+        turns.contains { $0.image != nil } && NotchySettings.shared.providerID(for: .vision) != nil ? .vision : .text
+    }
+
     private var undoAction: (() async -> Void)?
     private var undoExpiry: Task<Void, Never>?
     private var task: Task<Void, Never>?
 
     private static let system = """
-        You are Notchy, a small, friendly assistant that lives in the Mac's notch. Be concise: at most three short sentences, \
-        or a few very short bullets for an outline. No greeting, no preamble, no sign-off. When the message carries facts you were \
+        You are Notchy, a small, friendly assistant that lives in the Mac's notch. Be concise: a few short sentences, \
+        or short bullets for an outline; longer only if they ask for detail. No greeting, no preamble, no sign-off. When the message carries facts you were \
         given (the time, the weather, the agenda), use them and never say you cannot access them. \
         Plain text only, no Markdown headings.
         """
@@ -34,7 +62,7 @@ final class NotchyAssistant: ObservableObject {
         guard !trimmed.isEmpty else { return }
         let isQuestion = trimmed.count < 400 && trimmed.hasSuffix("?")
         let prompt = isQuestion ? trimmed : "Summarize this in a few short lines. If it is a list or a plan, give the outline.\n\n\(trimmed.prefix(14_000))"
-        run(label: name ?? "text", prompt: prompt, image: nil, tools: isQuestion ? trimmed : nil)
+        run(label: name ?? String(trimmed.prefix(80)).replacingOccurrences(of: "\n", with: " "), prompt: prompt, image: nil, tools: isQuestion ? trimmed : nil, fresh: true)
     }
 
     /// Files sent from the right-click menu in Finder
@@ -44,14 +72,14 @@ final class NotchyAssistant: ObservableObject {
         let name = url.lastPathComponent
         if let image = NSImage(contentsOf: url), let png = Self.png(image) {
             run(label: name + extra, prompt: "Describe what is in this image in one or two short sentences. If it contains text, say what it says.",
-                image: png, task: .vision)
+                image: png, task: .vision, fresh: true)
             return
         }
         guard let text = Self.readText(url) else {
             finish(.failed("I can't read \(name) yet. Text, code, notes and PDFs work."))
             return
         }
-        run(label: name + extra, prompt: "This is the file \"\(name)\". Summarize it in a few short lines, or give its outline if it is long.\n\n\(text.prefix(14_000))", image: nil)
+        run(label: name + extra, prompt: "This is the file \"\(name)\". Summarize it in a few short lines, or give its outline if it is long.\n\n\(text.prefix(14_000))", image: nil, fresh: true)
     }
 
     /// What is left of today, from the calendars ticked in Notcholino's own Calendar settings (not the ones shown in Calendar.app)
@@ -62,7 +90,7 @@ final class NotchyAssistant: ObservableObject {
     func transcribeAndAsk(_ file: URL) {
         guard NotchySettings.shared.enabled else { return }
         task?.cancel()
-        state = .thinking("what you said")
+        state = .thinking("Writing down what you said")
         NotchyPresence.shared.peek(mood: .thinking, seconds: 90)
         task = Task { @MainActor [weak self] in
             defer { try? FileManager.default.removeItem(at: file) }
@@ -70,7 +98,7 @@ final class NotchyAssistant: ObservableObject {
                 let said = try await NotchyTranscriber.transcribe(file)
                 guard !Task.isCancelled else { return }
                 guard !said.isEmpty else { self?.finish(.failed("I didn't catch that.")); return }
-                self?.ask(spoken: said)
+                self?.ask(said)
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.finish(.failed(error.localizedDescription))
@@ -78,27 +106,29 @@ final class NotchyAssistant: ObservableObject {
         }
     }
 
-    /// Something said out loud. The day's agenda is added only when the words are about the day, so most questions cost nothing extra.
-    func ask(spoken: String) {
+    /// Something said out loud or typed. The day's agenda is added only when the words are about the day, so most questions cost nothing extra.
+    func ask(_ spoken: String) {
+        asked = spoken
         if NotchySettings.shared.voiceCommands { route(spoken); return }
         let lower = spoken.lowercased()
         let aboutDay = ["calendar", "calendario", "agenda", "today", "oggi", "giornata", "day", "impegn", "meeting", "riunion", "appuntament",
                         "schedule", "free time", "libero", "reminder", "promemoria"].contains { lower.contains($0) }
-        var prompt = "I said this to you out loud: \"\(spoken)\". Answer it."
+        var prompt = spoken
         if aboutDay {
             let lines = Self.agendaLines()
             prompt += lines.isEmpty ? "\n\nNothing is left on my calendar today." : "\n\nWhat is left of my day:\n\(lines.joined(separator: "\n"))"
         }
-        run(label: "“\(spoken.prefix(40))”", prompt: prompt, image: nil, tools: spoken)
+        run(label: spoken, prompt: prompt, image: nil, tools: spoken)
     }
 
-    /// A spoken request that may be a command: one AI call turns it into a JSON object, and plain code adds the event, the reminder
+    /// A request that may be a command: one AI call turns it into a JSON object, and plain code adds the event, the reminder
     /// or the note (or shows the answer). The agenda is added to the request only when the words are about the day.
     private func route(_ spoken: String) {
         guard NotchySettings.shared.enabled else { return }
         task?.cancel()
         clearUndo()
-        state = .thinking("what you said")
+        let before = soFar(fresh: false)
+        state = .thinking(spoken)
         NotchyPresence.shared.peek(mood: .thinking, seconds: 90)
         task = Task { @MainActor [weak self] in
             do {
@@ -106,10 +136,12 @@ final class NotchyAssistant: ObservableObject {
                 prompt += "\n\n" + (await NotchyTools.context(for: spoken))
                 let language = NotchySettings.shared.replyLanguage
                 let system = NotchyCommands.system + (language.isEmpty ? "" : " Write the \"text\" of answers in \(language).")
-                let raw = try await NotchyClient.complete(prompt: prompt, system: system, task: .text, json: true)
+                let raw = try await NotchyClient.complete(prompt: prompt, system: system, task: Self.task(for: before), json: true,
+                                                               history: before.map(\.asCommand))
                 guard !Task.isCancelled else { return }
                 let command = NotchyCommands.parse(raw)
                 if case .answer(let text) = command {
+                    if !text.isEmpty { self?.remember(prompt, answer: text) }
                     self?.finish(text.isEmpty ? .failed("It had nothing to say.") : .reply(text))
                     return
                 }
@@ -117,17 +149,22 @@ final class NotchyAssistant: ObservableObject {
                     // Read the calendar and the reminders for the days asked, then have them answered in a few words
                     let lines = await NotchyBridge.shared.agenda(from: from, to: to)
                     guard !Task.isCancelled else { return }
-                    if lines.isEmpty { self?.finish(.reply(ifEmpty ?? "Nothing.")); return }
-                    let answer = try await NotchyClient.complete(
-                        prompt: "The user asked: \"\(spoken)\"\n\nTheir calendar and reminders for those days:\n\(lines.prefix(60).joined(separator: "\n"))\n\nAnswer them briefly: say what is there, in order, with the times.",
-                        system: Self.systemPrompt(), task: .text)
+                    if lines.isEmpty {
+                        self?.remember(prompt, answer: ifEmpty ?? "Nothing.")
+                        self?.finish(.reply(ifEmpty ?? "Nothing.")); return
+                    }
+                    let withDays = "The user asked: \"\(spoken)\"\n\nTheir calendar and reminders for those days:\n\(lines.prefix(60).joined(separator: "\n"))\n\nAnswer them briefly: say what is there, in order, with the times."
+                    let answer = try await NotchyClient.complete(prompt: withDays, system: Self.systemPrompt(), task: .text)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !Task.isCancelled else { return }
-                    self?.finish(.reply(answer.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    self?.remember(withDays, answer: answer)
+                    self?.finish(.reply(answer))
                     return
                 }
                 let done = try await NotchyDoer.run(command)
                 guard !Task.isCancelled else { return }
                 self?.setUndo(done)
+                self?.remember(prompt, answer: "Done: " + done.summary)
                 self?.finish(.reply("✓ " + done.summary))
             } catch {
                 guard !Task.isCancelled else { return }
@@ -187,9 +224,9 @@ final class NotchyAssistant: ObservableObject {
                 let look = try await NotchyScreen.capture()
                 guard !Task.isCancelled else { return }
                 if let png = look.png {
-                    self?.run(label: "your screen", prompt: "Tell me in a couple of short sentences what I am looking at, and anything I should notice.", image: png, task: .vision)
+                    self?.run(label: "your screen", prompt: "Tell me in a couple of short sentences what I am looking at, and anything I should notice.", image: png, task: .vision, fresh: true)
                 } else {
-                    self?.run(label: "your screen", prompt: "This is the text on my screen, read on my Mac:\n\n\(look.text.prefix(10_000))\n\nTell me in a couple of short sentences what I am looking at, and anything I should notice.", image: nil)
+                    self?.run(label: "your screen", prompt: "This is the text on my screen, read on my Mac:\n\n\(look.text.prefix(10_000))\n\nTell me in a couple of short sentences what I am looking at, and anything I should notice.", image: nil, fresh: true)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -219,26 +256,32 @@ final class NotchyAssistant: ObservableObject {
             Help me organise it: what comes next, where there is free time, and one useful suggestion. \
             Three or four short lines at most.
             """
-        run(label: "your day", prompt: prompt, image: nil)
+        run(label: "Your day", prompt: prompt, image: nil, fresh: true)
     }
 
-    private func run(label: String, prompt: String, image: Data?, task kind: NotchyTask = .text, tools: String? = nil) {
+    private func run(label: String, prompt: String, image: Data?, task kind: NotchyTask = .text, tools: String? = nil, fresh: Bool = false) {
         guard NotchySettings.shared.enabled else {
             NotchyBridge.shared.popup(icon: "face.smiling", title: "Notchy is off", subtitle: "Turn it on in Settings → Notchy", seconds: 4)
             return
         }
         task?.cancel()
+        let before = soFar(fresh: fresh)
+        asked = label
         state = .thinking(label)
         NotchyPresence.shared.peek(mood: .thinking, seconds: 90)
-        NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: "Notchy is reading…", subtitle: label, seconds: 4, opensPage: true)
+        if !NotchyStage.shared.pageVisible {
+            NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: "Notchy is reading…", subtitle: label, seconds: 4, opensPage: true)
+        }
         task = Task { @MainActor [weak self] in
             do {
                 var full = prompt
                 // Before answering a question, find out what it needs: the time, and the weather if that is the subject
                 if let tools { full += "\n\n" + (await NotchyTools.context(for: tools)) }
-                let answer = try await NotchyClient.complete(prompt: full, system: Self.systemPrompt(), task: kind, image: image)
+                let answer = try await NotchyClient.complete(prompt: full, system: Self.systemPrompt(), task: kind == .text ? Self.task(for: before) : kind,
+                                                               image: image, history: before)
                 guard !Task.isCancelled else { return }
                 let clean = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !clean.isEmpty { self?.remember(full, image: image, answer: clean) }
                 self?.finish(clean.isEmpty ? .failed("It had nothing to say.") : .reply(clean))
             } catch {
                 guard !Task.isCancelled else { return }
@@ -249,13 +292,25 @@ final class NotchyAssistant: ObservableObject {
 
     private func finish(_ result: State) {
         state = result
+        // On its own page the answer is already in front of you
+        let onPage = NotchyStage.shared.pageVisible
+        freshTask?.cancel()
+        fresh = true
+        freshTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if !Task.isCancelled { self?.fresh = false }
+        }
         switch result {
         case .reply(let text):
             NotchyPresence.shared.peek(mood: .happy, seconds: 8)
+            NotchyStage.shared.close(after: NotchyStage.readingTime(text))
+            if onPage { return }
             let line = text.replacingOccurrences(of: "\n", with: " ")
             NotchyBridge.shared.popup(icon: "face.smiling", title: "Notchy", subtitle: String(line.prefix(110)) + (line.count > 110 ? "…" : ""), seconds: 12, opensPage: true)
         case .failed(let why):
             NotchyPresence.shared.peek(mood: .sleepy, seconds: 4)
+            NotchyStage.shared.close(after: NotchyStage.readingTime(why))
+            if onPage { return }
             NotchyBridge.shared.popup(icon: "exclamationmark.bubble", title: "Notchy could not", subtitle: String(why.prefix(110)), tint: .orange, seconds: 8, opensPage: true)
         default: break
         }
@@ -264,12 +319,39 @@ final class NotchyAssistant: ObservableObject {
     /// Something Notchy noticed by itself (an email from someone on your list): shown like an answer, without asking any AI
     func note(_ text: String, title: String) {
         guard NotchySettings.shared.enabled else { return }
+        asked = title
+        thread = []
         state = .reply(text)
         NotchyPresence.shared.peek(mood: .curious, seconds: 8)
         NotchyBridge.shared.popup(icon: "envelope.fill", title: title, subtitle: String(text.prefix(110)), seconds: 10, opensPage: true)
     }
 
-    func clear() { task?.cancel(); state = .idle; NotchyPresence.shared.peek(mood: .calm, seconds: 0.1) }
+    func clear() { task?.cancel(); thread = []; clearUndo(); state = .idle; NotchyPresence.shared.peek(mood: .calm, seconds: 0.1) }
+
+    // MARK: Remind me
+
+    /// Puts the answer in Reminders: its first line is the title, the rest its notes
+    func remind(_ text: String, at date: Date) {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+        let title = String((lines.first ?? "").prefix(120))
+        Task { @MainActor [weak self] in
+            do {
+                let done = try await NotchyDoer.run(.reminder(title: title, due: date, hasTime: true, notes: text == title ? nil : text, list: nil))
+                self?.setUndo(done)
+                self?.finish(.reply("✓ " + done.summary))
+            } catch { self?.finish(.failed(error.localizedDescription)) }
+        }
+    }
+
+    /// Seven this evening, while that is still to come
+    static func evening(_ now: Date = Date()) -> Date? {
+        Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: now).flatMap { $0.timeIntervalSince(now) > 900 ? $0 : nil }
+    }
+
+    static func morning(_ now: Date = Date()) -> Date {
+        let day = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now
+        return Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? now.addingTimeInterval(43_200)
+    }
 
     // MARK: Reading files
 

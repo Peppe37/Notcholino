@@ -20,6 +20,16 @@ final class ShelfManager: ObservableObject {
     @Published private(set) var pending = 0
     /// True while something is being dragged over the notch, so the shelf can open to receive it
     @Published var dragActive = false
+    /// Which notches it is over. With two displays each one has its say, so a single yes or no would flip at every movement.
+    private var under: Set<UUID> = []
+    func drag(over notch: UUID, _ inside: Bool) {
+        if inside { under.insert(notch) } else { under.remove(notch) }
+        if dragActive == under.isEmpty { dragActive = !under.isEmpty }
+    }
+    func dragEnded() {
+        under = []
+        if dragActive { dragActive = false }
+    }
     /// True while a file is being dragged out of the shelf: the notch must stay open until it lands
     @Published var draggingOut = false
     @Published private(set) var thumbnails: [UUID: NSImage] = [:]

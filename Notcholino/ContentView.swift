@@ -547,6 +547,11 @@ struct AboutSections: View {
                 Text("Notcholino checks GitHub once a day. Nothing is downloaded or installed until you press Update and restart, and your permissions are kept.")
             }
             Section {
+                Link("Privacy and terms", destination: URL(string: "https://notcholino.giulapi.dev/privacy.html")!)
+            } header: { Text("Privacy") } footer: {
+                Text("No accounts, no analytics, no telemetry. The page lists every service Notcholino can contact, when, and what it receives.")
+            }
+            Section {
                 Link("GitHub Repository",
                      destination: URL(string: "https://github.com/Peppe37/Notcholino")!)
                 // Opens the review form on GitHub with the version of this app already filled in

@@ -23,25 +23,51 @@ final class NotchDropView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard ShelfManager.shared.isEnabled, ShelfManager.shared.dragActive else { return [] }
-        NotificationCenter.default.post(name: .notchDropTargeted, object: notchID, userInfo: ["on": true])
+        guard ShelfManager.shared.isEnabled else { return [] }
+        aim(sender)
         return .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        ShelfManager.shared.isEnabled && ShelfManager.shared.dragActive ? .copy : []
+        guard ShelfManager.shared.isEnabled else { return [] }
+        aim(sender)
+        return .copy
+    }
+
+    /// The left half keeps the file on the shelf; the right half, if there is an assistant, asks it about the file
+    private func isForAssistant(_ sender: NSDraggingInfo) -> Bool {
+        ExtensionManager.shared.fileAssistant != nil && convert(sender.draggingLocation, from: nil).x > bounds.midX
+    }
+
+    private var aimed: Bool?
+    private func aim(_ sender: NSDraggingInfo) {
+        let ask = isForAssistant(sender)
+        guard aimed != ask else { return }
+        aimed = ask
+        NotificationCenter.default.post(name: .notchDropTargeted, object: notchID, userInfo: ["on": true, "ask": ask])
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
+        aimed = nil
         NotificationCenter.default.post(name: .notchDropTargeted, object: notchID, userInfo: ["on": false])
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        aimed = nil
         NotificationCenter.default.post(name: .notchDropTargeted, object: notchID, userInfo: ["on": false])
         guard ShelfManager.shared.isEnabled else { return false }
         let board = sender.draggingPasteboard
         var accepted = false
-        if let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
+        let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        if isForAssistant(sender), let assistant = ExtensionManager.shared.fileAssistant,
+           let asked = files.isEmpty ? Self.picture(on: board).map({ [$0] }) : files {
+            NotificationCenter.default.post(name: .notchDropped, object: notchID, userInfo: ["page": assistant.extensionIdentifier])
+            // Its page opens first, so the answer is written there and not in a message under the notch
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { ExtensionManager.shared.deliver(files: asked) }
+            return true
+        }
+        let urls = files
+        if !urls.isEmpty {
             urls.forEach { ShelfManager.shared.add(fileURL: $0) }
             accepted = true
         } else if let data = board.data(forType: .png) ?? board.data(forType: .tiff) {
@@ -50,6 +76,13 @@ final class NotchDropView: NSView {
         }
         if accepted { NotificationCenter.default.post(name: .notchDropped, object: notchID) }
         return accepted
+    }
+
+    /// A picture dragged from a web page has no file: the assistant gets a temporary one, always the same, so they do not pile up
+    private static func picture(on board: NSPasteboard) -> URL? {
+        guard let data = board.data(forType: .png) ?? board.data(forType: .tiff) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Picture." + (board.data(forType: .png) != nil ? "png" : "tiff"))
+        return (try? data.write(to: url)) == nil ? nil : url
     }
 }
 
@@ -227,11 +260,12 @@ class NotchWindowController: NSWindowController {
         // instead let clicks fall through to other apps whenever the cursor is
         // outside the visible notch.
         panel.ignoresMouseEvents = true
+        // Made now, so the first file does not wait for it
+        _ = catcher
         let handler: (NSEvent) -> Void = { [weak self] _ in
             // The mouse moves freely again: any drag to or from the shelf is over
             ShelfManager.shared.draggingOut = false
-            if ShelfManager.shared.dragActive { ShelfManager.shared.dragActive = false }
-            self?.hideCatcher()
+            self?.endDrag()
             self?.updateMouseTransparency()
         }
         // Dragging a file toward the notch opens the shelf. Events of other apps' drags come to the global monitors.
@@ -250,8 +284,7 @@ class NotchWindowController: NSWindowController {
         if let l = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { e in click(e); return e }) { monitors.append(l) }
         if let g = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged, handler: { [weak self] _ in self?.handleDrag() }) { monitors.append(g) }
         if let g = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp, handler: { [weak self] _ in
-            ShelfManager.shared.dragActive = false
-            self?.hideCatcher()
+            self?.endDrag()
             self?.updateMouseTransparency()
         }) { monitors.append(g) }
         if let g = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: handler) { monitors.append(g) }
@@ -346,6 +379,21 @@ class NotchWindowController: NSWindowController {
         return panel
     }()
 
+    /// The button was let go. macOS hands the file over just after that, sometimes later than it tells us of the button: the window
+    /// that takes it must still be there, or the file is lost and has to be dropped again.
+    private var ending: DispatchWorkItem?
+    private func endDrag() {
+        guard ending == nil, catcher.isVisible || ShelfManager.shared.dragActive else { return }
+        let work = DispatchWorkItem { [weak self] in
+            self?.ending = nil
+            ShelfManager.shared.dragEnded()
+            self?.hideCatcher()
+            self?.updateMouseTransparency()
+        }
+        ending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: work)
+    }
+
     private func hideCatcher() {
         if catcher.isVisible { catcher.orderOut(nil) }
     }
@@ -371,18 +419,16 @@ class NotchWindowController: NSWindowController {
         // Only a drag that put files or an image on the drag pasteboard (moving a window, selecting text, etc. don't)
         guard board.changeCount != pasteboardCountAtMouseDown,
               board.availableType(from: [.fileURL, .tiff, .png]) != nil else { return }
+        // Another drag began, or this one goes on
+        ending?.cancel(); ending = nil
         let zone = dragRect(in: window.frame)
         let mouse = NSEvent.mouseLocation
         let inside = zone.contains(mouse)
-        if ShelfManager.shared.dragActive != inside { ShelfManager.shared.dragActive = inside }
-        // The catcher has to be in place a little before the pointer arrives: the system picks the window under a drag
-        // at each movement
-        if zone.insetBy(dx: -30, dy: -30).contains(mouse) {
-            if catcher.frame != zone { catcher.setFrame(zone, display: false) }
-            if !catcher.isVisible { catcher.orderFrontRegardless() }
-        } else {
-            hideCatcher()
-        }
+        ShelfManager.shared.drag(over: notchID, inside)
+        // The catcher is in place as soon as a file is on the move, wherever that is: opening the notch takes a moment, and a quick
+        // hand would let go before the window was there
+        if catcher.frame != zone { catcher.setFrame(zone, display: false) }
+        if !catcher.isVisible { catcher.orderFrontRegardless() }
     }
 
     private func updateMouseTransparency() {
@@ -493,6 +539,7 @@ struct NotchContentView: View {
     @ObservedObject private var hider = NotchHider.shared
     private var isHidden: Bool { hider.hidden.contains(displayID) }
     @State private var dropTargeted = false
+    @State private var dropAsks = false
     /// Reverses the direction of the two-finger swipe (and of the mouse wheel)
     @AppStorage("invertScroll")         private var invertScroll = false
     @ObservedObject private var pluginManager = PluginManager.shared
@@ -532,6 +579,8 @@ struct NotchContentView: View {
         var pages = extensionManager.pages.map(\.extensionIdentifier)
         // An extension that opened the notch for itself is shown even if it keeps its page off the list (Snap)
         if let id = forcedID, !pages.contains(id) { pages.append(id) }
+        // So is a hidden one its shortcut has opened, until the notch closes
+        if case .page(let id) = activeTab, openedByShortcut, !pages.contains(id), extensionManager.isEnabled(id) { pages.append(id) }
         return own + pages.map(NotchTab.page)
     }
 
@@ -547,6 +596,9 @@ struct NotchContentView: View {
 
     /// The extension that opened the notch, or that did a moment ago while the notch is still folding
     private var forcedID: String? { forcedOpen ? extensionManager.forcedOpen?.id : lingerForcedID }
+
+    /// Snap opens a small notch. The assistant needs its whole page: there is an answer to read.
+    private var forcedSmall: Bool { forcedID != nil && forcedID != extensionManager.assistant?.extensionIdentifier }
 
     private var hoverExpands: Bool { (isHovering || (shelfEnabled && shelf.dragActive) || forcedOpen) && !enabledTabs.isEmpty }
 
@@ -568,7 +620,7 @@ struct NotchContentView: View {
 
     /// Icons that live inside the black, beside the hardware notch: the moon on the left, plugins' icons on the right
     /// Extensions that show a small view beside the closed notch (Notchy peeking out)
-    private var wings: [String] { isExpanded || isHidden ? [] : extensionManager.wingVisible.filter { extensionManager.isEnabled($0) } }
+    private var wings: [String] { isExpanded || isHidden ? [] : extensionManager.wingVisible.filter { extensionManager.isEnabled($0) && !extensionManager.hiddenIDs.contains($0) } }
     private var leftIconCount: Int { isExpanded || isHidden ? 0 : (focusOn ? 1 : 0) + wings.count }
     private var rightIconCount: Int { isExpanded || isHidden ? 0 : pluginManager.sideIcons.count }
     private let iconSlot: CGFloat = 22
@@ -597,7 +649,7 @@ struct NotchContentView: View {
     private var expandW: CGFloat {
         guard hoverExpands else { return isSystemHudActive ? 340 : 400 }
         // An extension that opened the notch for a moment (Snap) keeps it small. Every page is as wide as the others.
-        if forcedID != nil { return min(NotchStyle.notchWidth, max(420, NotchBar.width(left: barLeft.count, right: barRight.count, middle: barMiddle))) }
+        if forcedSmall { return min(NotchStyle.notchWidth, max(420, NotchBar.width(left: barLeft.count, right: barRight.count, middle: barMiddle))) }
         return NotchStyle.notchWidth
     }
 
@@ -606,7 +658,7 @@ struct NotchContentView: View {
         case .home:
             return HomeNotchView.height(cards: nowPlayingEnabled || calendarEnabled,
                                         tiles: controlCenterEnabled ? pluginManager.buttonPlugins.count : nil)
-        case .page where forcedID != nil: return 200
+        case .page where forcedSmall: return 200
         default: return NotchStyle.fullHeight
         }
     }
@@ -674,10 +726,10 @@ struct NotchContentView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .notchOpenPage)) { note in
                 guard (note.object as? UUID) == notchID, let id = note.userInfo?["id"] as? String,
-                      !forcedOpen, !shelf.dragActive, enabledTabs.contains(.page(id)) else { return }
+                      !forcedOpen, !shelf.dragActive, enabledTabs.contains(.page(id)) || extensionManager.isEnabled(id) else { return }
                 goingForward = true
-                activeTab = .page(id)
                 openedByShortcut = true
+                activeTab = .page(id)
                 setHovering(true, fromShortcut: true)
                 publishLayout()
             }
@@ -815,12 +867,13 @@ struct NotchContentView: View {
                 if (notif.object as? UUID) == notchID { typing = notif.userInfo?["on"] as? Bool ?? false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .notchDropTargeted)) { notif in
-                if (notif.object as? UUID) == notchID { dropTargeted = notif.userInfo?["on"] as? Bool ?? false }
+                if (notif.object as? UUID) == notchID { dropTargeted = notif.userInfo?["on"] as? Bool ?? false; dropAsks = notif.userInfo?["ask"] as? Bool ?? false }
             }
             .onReceive(NotificationCenter.default.publisher(for: .notchDropped)) { notif in
                 guard (notif.object as? UUID) == notchID else { return }
                 setHovering(true)            // stay open after the drop, as long as the pointer is on the notch
-                shelf.dragActive = false
+                if let id = notif.userInfo?["page"] as? String { goingForward = true; openedByShortcut = true; activeTab = .page(id) }
+                shelf.dragEnded()
             }
             .onChange(of: forcedOpen) { open in
                 // Open on the extension's page, and go back to the page that was showing when it closes
@@ -889,7 +942,7 @@ struct NotchContentView: View {
             HomeNotchView(music: music, showsMusic: nowPlayingEnabled, showsCalendar: calendarEnabled, showsTiles: controlCenterEnabled,
                           openPage: select) { id in withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { openOptions(id) } }
         case .plugin:        PluginOptionsView(request: pluginRequest, closing: closing)
-        case .shelf:         ShelfNotchView(dropTargeted: dropTargeted)
+        case .shelf:         ShelfNotchView(dropTargeted: dropTargeted, asks: dropAsks)
         case .music:         NowPlayingNotchView(music: music)
         case .calendar:      CalendarNotchView()
         case .page(let id):  ExtensionNotchView(id: id, closing: closing)

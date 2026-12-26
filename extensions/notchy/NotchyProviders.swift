@@ -163,13 +163,14 @@ enum NotchyClient {
         return (provider, key, config.baseURL(for: provider), config.model(for: provider, task: task))
     }
 
-    static func complete(prompt: String, system: String? = nil, task: NotchyTask = .text, image: Data? = nil, json: Bool = false) async throws -> String {
+    static func complete(prompt: String, system: String? = nil, task: NotchyTask = .text, image: Data? = nil, json: Bool = false,
+                         history: [NotchyTurn] = []) async throws -> String {
         let (provider, key, base, model) = try await resolve(task)
         guard !model.isEmpty else { throw NotchyAIError(message: "Choose a model for \(provider.name) in Settings → Notchy.") }
         switch provider.kind {
-        case .anthropic:        return try await anthropic(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json)
-        case .gemini:           return try await gemini(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json)
-        case .openAICompatible: return try await openAI(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json)
+        case .anthropic:        return try await anthropic(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
+        case .gemini:           return try await gemini(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
+        case .openAICompatible: return try await openAI(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
         case .elevenLabs, .system: throw NotchyAIError(message: "\(provider.name) does not write text.")
         }
     }
@@ -196,16 +197,20 @@ enum NotchyClient {
         return json
     }
 
-    private static func anthropic(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false) async throws -> String {
+    private static func anthropic(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false, history: [NotchyTurn]) async throws -> String {
         var r = URLRequest(url: URL(string: base + "/v1/messages")!)
         r.httpMethod = "POST"
         r.setValue(key, forHTTPHeaderField: "x-api-key")
         r.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         r.setValue("application/json", forHTTPHeaderField: "content-type")
-        var content: [[String: Any]] = []
-        if let image { content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": image.base64EncodedString()]]) }
-        content.append(["type": "text", "text": prompt])
-        var body: [String: Any] = ["model": model, "max_tokens": 1024, "messages": [["role": "user", "content": content]]]
+        func said(_ text: String, _ image: Data?) -> [String: Any] {
+            var content: [[String: Any]] = []
+            if let image { content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": image.base64EncodedString()]]) }
+            content.append(["type": "text", "text": text])
+            return ["role": "user", "content": content]
+        }
+        let messages = history.flatMap { [said($0.asked, $0.image), ["role": "assistant", "content": $0.answered]] } + [said(prompt, image)]
+        var body: [String: Any] = ["model": model, "max_tokens": 1024, "messages": messages]
         if let system { body["system"] = system }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
         let reply = try await send(r)
@@ -213,15 +218,19 @@ enum NotchyClient {
         return parts.compactMap { $0["text"] as? String }.joined()
     }
 
-    private static func gemini(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false) async throws -> String {
+    private static func gemini(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false, history: [NotchyTurn]) async throws -> String {
         var r = URLRequest(url: URL(string: "\(base)/v1beta/models/\(model):generateContent")!)
         r.httpMethod = "POST"
         r.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         r.setValue("application/json", forHTTPHeaderField: "content-type")
-        var parts: [[String: Any]] = []
-        if let image { parts.append(["inline_data": ["mime_type": "image/png", "data": image.base64EncodedString()]]) }
-        parts.append(["text": prompt])
-        var body: [String: Any] = ["contents": [["parts": parts]]]
+        func said(_ text: String, _ image: Data?) -> [String: Any] {
+            var parts: [[String: Any]] = []
+            if let image { parts.append(["inline_data": ["mime_type": "image/png", "data": image.base64EncodedString()]]) }
+            parts.append(["text": text])
+            return ["role": "user", "parts": parts]
+        }
+        let contents = history.flatMap { [said($0.asked, $0.image), ["role": "model", "parts": [["text": $0.answered]]]] } + [said(prompt, image)]
+        var body: [String: Any] = ["contents": contents]
         if let system { body["systemInstruction"] = ["parts": [["text": system]]] }
         if json { body["generationConfig"] = ["responseMimeType": "application/json"] }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -231,19 +240,20 @@ enum NotchyClient {
         return reply.compactMap { $0["text"] as? String }.joined()
     }
 
-    private static func openAI(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false) async throws -> String {
+    private static func openAI(base: String, key: String, model: String, prompt: String, system: String?, image: Data?, json: Bool = false, history: [NotchyTurn]) async throws -> String {
         var r = URLRequest(url: URL(string: base + "/chat/completions")!)
         r.httpMethod = "POST"
         if !key.isEmpty { r.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         r.setValue("application/json", forHTTPHeaderField: "content-type")
         var messages: [[String: Any]] = []
         if let system { messages.append(["role": "system", "content": system]) }
-        if let image {
-            messages.append(["role": "user", "content": [["type": "text", "text": prompt],
-                ["type": "image_url", "image_url": ["url": "data:image/png;base64," + image.base64EncodedString()]]]])
-        } else {
-            messages.append(["role": "user", "content": prompt])
+        func said(_ text: String, _ image: Data?) -> [String: Any] {
+            guard let image else { return ["role": "user", "content": text] }
+            return ["role": "user", "content": [["type": "text", "text": text],
+                                                ["type": "image_url", "image_url": ["url": "data:image/png;base64," + image.base64EncodedString()]]]]
         }
+        for turn in history { messages += [said(turn.asked, turn.image), ["role": "assistant", "content": turn.answered]] }
+        messages.append(said(prompt, image))
         var body: [String: Any] = ["model": model, "messages": messages]
         if json { body["response_format"] = ["type": "json_object"] }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)

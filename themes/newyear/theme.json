@@ -1,0 +1,22 @@
+{
+  "id": "newyear",
+  "name": "New Year",
+  "description": "Champagne at midnight, and fireworks over the page.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.0",
+  "surface": "liquid",
+  "effects": [
+    "fireworks"
+  ],
+  "colors": {
+    "accent": "#EBC46A",
+    "top": "#FFF1C4",
+    "onAccent": "#251A02",
+    "ink": "#F8F4E9",
+    "secondary": "#AEB5D2",
+    "card": "#0F1532",
+    "raised": "#1E2852",
+    "calm": "#5B6BAA"
+  }
+}

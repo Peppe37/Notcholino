@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-26
+
+### Added
+- In **Your notch**, the eye hides a function without removing it: it goes on working, and its shortcut still opens it.
+- Drag the icons of the extensions in the preview to put them in your order, as you do with the buttons.
+- With Notchy installed, a file dragged to the notch can go to the shelf (left half) or to Notchy (right half).
+- Two themes: **New Year**, champagne and fireworks at midnight, and **Easter**, painted eggs in the grass and a rabbit that hops by.
+- **Privacy and terms**, a [page](https://notcholino.giulapi.dev/privacy.html) that lists every service the app and the website contact, linked from **Settings → General**.
+
+### Fixed
+- A file dropped on the notch is kept the first time. The window that takes it could go away a moment too early, more often with two displays.
+
+### Changed
+- The trash can deletes a plugin or an extension from the Mac. To have it back, download it again.
+- The website no longer asks GitHub for the latest version from your browser: it comes with the page.
+
 ## [1.10.1] - 2026-12-26
 
 ### Fixed

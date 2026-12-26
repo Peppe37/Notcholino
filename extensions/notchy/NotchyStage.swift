@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import AppKit
+
+/// Opens the notch on Notchy's page while you talk to it, and folds it again once there was time to read the answer
+final class NotchyStage {
+    static let shared = NotchyStage()
+
+    /// The page is on the screen, whoever opened it
+    var pageVisible: Bool { !pages.isEmpty }
+    var pointerInside = false
+    private var pages: Set<ObjectIdentifier> = []
+    private var opened = false
+    private var closing: Task<Void, Never>?
+
+    func page(_ view: NSView, onScreen: Bool) {
+        if onScreen { pages.insert(ObjectIdentifier(view)) } else { pages.remove(ObjectIdentifier(view)); if pages.isEmpty { pointerInside = false } }
+    }
+
+    /// Only for something you just did, and only if the page is not already in front of you
+    func open() {
+        closing?.cancel()
+        guard NotchySettings.shared.opensWhileTalking, !opened, !pageVisible else { return }
+        opened = true
+        NotchyBridge.shared.host?.setNotchOpen(true)
+    }
+
+    func close(after seconds: Double) {
+        guard opened else { return }
+        closing?.cancel()
+        closing = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            // Someone is reading, or writing the next question: wait until the pointer has gone
+            while !Task.isCancelled, let self, self.pointerInside || (NSApp.keyWindow is NSPanel && self.pageVisible) {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+            }
+            guard !Task.isCancelled, let self, self.opened else { return }
+            self.opened = false
+            NotchyBridge.shared.host?.setNotchOpen(false)
+        }
+    }
+
+    /// Long enough to read it, between six and twenty-five seconds
+    static func readingTime(_ text: String) -> Double { min(max(Double(text.count) / 16, 6), 25) }
+}

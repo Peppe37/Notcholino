@@ -62,14 +62,14 @@ struct InstalledPluginDetail: View {
                 }
             }
             Section {
-                Button("Remove plugin…", role: .destructive) { confirmingRemoval = true }
+                Button("Delete plugin…", role: .destructive) { confirmingRemoval = true }
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Remove \(plugin.pluginName)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { PluginStore.shared.remove(identifier: id) }
+        .confirmationDialog("Delete \(plugin.pluginName)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { PluginStore.shared.remove(identifier: id) }
         } message: {
-            Text("This also clears its keyboard shortcut.")
+            Text(NotchFunction.deletion(extension: false))
         }
     }
 

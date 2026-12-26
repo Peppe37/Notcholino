@@ -1,5 +1,14 @@
 # Notchy
 
+## [0.4.0-alpha] - 2026-12-26
+
+- A new Notchy: a furry little monster with two horns and two teeth. Its eyes follow the pointer, its fur stands up when you speak, and it takes the color of your theme.
+- Write to it on its page, and go on asking: it remembers the last few questions for a quarter of an hour.
+- Drop a file on the right half of the notch to ask about it.
+- Answers have room, can be selected and copied, and can become a reminder.
+- The notch opens while you talk and closes after the answer. You can turn this off in Settings.
+- Needs Notcholino 1.11.0.
+
 ## [0.3.3-alpha] - 2026-12-26
 
 - Mail stays closed when you close it. Notchy used to open it again, hidden, to look for important emails; now it does so only if you turn on **Keep Mail open** in Settings.

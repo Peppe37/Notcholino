@@ -4,12 +4,12 @@
   "kind": "extension",
   "principalClass": "NotchyExtension",
   "name": "Notchy",
-  "description": "A small glass cube that summarizes, plans your day and answers you. Uses your own AI key.",
+  "description": "A furry little friend that answers you, reads your files and plans your day. Uses your own AI key.",
   "author": "Giuseppe",
   "icon": "face.smiling.inverse",
-  "version": "0.3.3-alpha",
+  "version": "0.4.0-alpha",
   "apiVersion": 1,
-  "minAppVersion": "0.28.0",
+  "minAppVersion": "1.11.0",
   "category": "AI",
   "tags": [
     "ai",
@@ -21,9 +21,9 @@
     "email",
     "companion"
   ],
-  "details": "Right-click text or a file and send it to Notchy for a summary. Ask it to plan your day, check the weather or look at the screen, or hold a key and speak. It can add events, reminders and notes, always with Undo, and tell you about emails from the people you choose. It peeks out now and then, and wears headphones when music plays. Notchy works with a key you provide for Anthropic, Gemini, OpenAI, Ollama or vLLM. The key is kept in the macOS Keychain, and what you ask is sent to that provider.",
+  "details": "Write to Notchy, hold a key and speak, or drop a file on the notch, and go on asking. Ask it to plan your day, check the weather or look at the screen. It can add events, reminders and notes, always with Undo, and tell you about emails from the people you choose. It peeks out now and then, and wears headphones when music plays. Notchy works with a key you provide for Anthropic, Gemini, OpenAI, Ollama or vLLM. The key is kept in the macOS Keychain, and what you ask is sent to that provider.",
   "features": [
-    "Summaries of text, notes, code, PDFs and images",
+    "Reads text, notes, code, PDFs and images",
     "Your day, from the calendars you tick",
     "Voice in any language, answers in writing",
     "Reads the screen on your Mac first, and only when you ask",

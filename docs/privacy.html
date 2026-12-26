@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy and terms – Notcholino</title>
+<meta name="description" content="What the Notcholino app and website send, and to whom. No accounts, no analytics in the app, no cookies.">
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://notcholino.giulapi.dev/privacy.html">
+<meta property="og:title" content="Privacy and terms – Notcholino">
+<meta property="og:image" content="https://notcholino.giulapi.dev/assets/social-preview.png?v=2">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+<style>
+  @font-face { font-family: Bricolage; src: url(assets/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+  :root { color-scheme: light dark; --yellow:#ffcf3f; --bg:#f6f5f1; --fg:#171716; --muted:#5d5b54; --card:#eae8e1; --line:#d8d5cb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111110; --fg:#f4f3ef; --muted:#b3b1aa; --card:#1e1e1c; --line:#33332f; } }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:400 17px/1.6 Bricolage, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  a { color:inherit; text-decoration:underline; text-decoration-color:var(--yellow); text-decoration-thickness:3px; text-underline-offset:4px; } a:hover { text-decoration-color:currentColor; }
+  :focus-visible { outline:3px solid var(--fg); outline-offset:3px; }
+  header { height:72px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; font-size:20px; letter-spacing:-.02em; text-decoration:none; } .brand svg { width:38px; height:17px; }
+  @media (prefers-color-scheme: dark) { .brand path:first-child { fill:#f4f3ef; } }
+  .lang { display:flex; gap:4px; } .lang button { font:500 15px Bricolage, sans-serif; border:0; background:transparent; color:var(--muted); min-width:44px; height:44px; border-radius:10px; cursor:pointer; touch-action:manipulation; }
+  .lang button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+  main { max-width:808px; margin:0 auto; padding:48px 24px 96px; }
+  h1, h2, h3 { font-weight:600; text-wrap:balance; scroll-margin-top:24px; }
+  h1 { font-size:52px; line-height:1.05; letter-spacing:-.03em; margin:0; } h2 { font-size:32px; line-height:1.15; letter-spacing:-.02em; margin:72px 0 16px; } h3 { font-size:20px; margin:32px 0 8px; }
+  p { margin:0 0 16px; text-wrap:pretty; } li { margin-bottom:8px; } ul { padding-left:20px; margin:0 0 16px; } li::marker { color:var(--muted); }
+  .date { color:var(--muted); margin:12px 0 32px; } .intro { font-size:22px; line-height:1.45; margin-bottom:24px; }
+  nav { display:flex; flex-wrap:wrap; gap:4px 24px; } nav a { display:inline-flex; align-items:center; min-height:44px; }
+  table { width:100%; border-collapse:collapse; margin:8px 0 24px; font-size:16px; line-height:1.45; } th, td { text-align:left; vertical-align:top; padding:14px 24px 14px 0; border-top:1px solid var(--line); } td:last-child { padding-right:0; }
+  thead th { font-weight:500; color:var(--muted); border-top:0; padding-bottom:8px; } tbody th { font-weight:600; width:26%; } td { width:37%; }
+  footer { max-width:808px; margin:0 auto; padding:24px 24px 56px; border-top:1px solid var(--line); } footer a { display:inline-flex; align-items:center; min-height:44px; }
+  @media (max-width:640px) {
+    header, main, footer { padding-left:20px; padding-right:20px; } main { padding-top:24px; } h1 { font-size:40px; } h2 { font-size:28px; margin-top:56px; } .intro { font-size:20px; }
+    thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } tbody, tr, tbody th, td { display:block; width:100%; padding:0; border:0; } tr { border-top:1px solid var(--line); padding:16px 0; } td { margin-top:6px; } td:last-child { color:var(--muted); }
+  }
+</style>
+<script defer src="https://stats.giulapi.dev/script.js" data-website-id="a1c50385-e1f0-4589-a2fa-01208fb09aec" data-domains="notcholino.giulapi.dev" data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><svg viewBox="18 40 76 34" aria-hidden="true"><path d="M18 40h76v14a20 20 0 0 1-20 20H38a20 20 0 0 1-20-20Z" fill="#111"/><path d="M18 52C30 46 38 48 48 53 62 60 74 50 94 50V54A20 20 0 0 1 74 74H38A20 20 0 0 1 18 54Z" fill="#ffcf3f"/></svg><span translate="no">Notcholino</span></a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+    <button type="button" data-lang="it" aria-pressed="false" aria-label="Italiano">IT</button>
+  </div>
+</header>
+<main>
+<article lang="en">
+<h1>Privacy and terms</h1>
+<p class="date">Last changed on 26 December 2026</p>
+<p class="intro">Notcholino has no accounts, no analytics and no telemetry. The app never tells its author who you are, that you use it, or how. This page lists everything the app and this website send, and to whom.</p>
+<nav aria-label="Privacy and terms"><a href="#app">The app</a><a href="#site">This website</a><a href="#rights">Your rights</a><a href="#terms">Terms</a></nav>
+<h2 id="app">The app</h2>
+<p>What you do in Notcholino stays on your Mac: your clipboard, notes, files on the shelf, temperatures, timers. Mirror and Nudge look at the camera in memory, and no picture is saved or sent. Passwords, keys and tokens are kept in the macOS Keychain.</p>
+<p>These are the only connections it makes. Most start only if you turn that function on. Each service sees your IP address, as with any connection, and follows its own privacy policy.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Who</th><th scope="col">When</th><th scope="col">What it receives</th></tr></thead>
+<tbody>
+<tr><th scope="row">GitHub</th><td>Once a day to look for updates (you can turn it off in Settings, General), and when you open or download from the store</td><td>A request for a public file. Nothing about you or your Mac beyond what a download carries</td></tr>
+<tr><th scope="row">Spotify</th><td>If you press Connect. Covers of songs playing in Spotify are loaded from its servers</td><td>Your Spotify sign-in and the player commands you give</td></tr>
+<tr><th scope="row">The AI you choose for Notchy</th><td>When you ask Notchy something, or another extension you allowed does</td><td>Your question and what it is about: the text, file or screen you gave it, or the titles and times of your events and reminders. If the AI runs on your Mac, it all stays there</td></tr>
+<tr><th scope="row">The voice service you choose</th><td>When you talk to Notchy</td><td>The recording, which Notcholino then deletes from your Mac. With the built-in macOS choice, Apple may receive it if your language is not recognised on the Mac</td></tr>
+<tr><th scope="row">Open-Meteo</th><td>When you ask Notchy about the weather</td><td>The name of the place you asked about</td></tr>
+<tr><th scope="row">Cloudflare, Google or Apple</th><td>Every five seconds if you add Pinger, to the one you choose (1.1.1.1, 8.8.8.8 or apple.com)</td><td>An empty connection, to time the answer</td></tr>
+<tr><th scope="row">The sites of links you copy</th><td>Only if you turn on link previews in Clippy, when you open its page</td><td>A request for the page and its picture, without cookies. Addresses that sign you in are left alone</td></tr>
+<tr><th scope="row">Your Vikunja server</th><td>If you connect it</td><td>The tasks you read and change</td></tr>
+</tbody></table></div>
+<p>Crew starts programs you already have on your Mac, like Claude Code or Codex. What those send is up to them.</p>
+<p>Plugins run inside the app with its permissions. The store only offers plugins whose source was reviewed and built by this project, and names who made them.</p>
+
+<h2 id="site">This website</h2>
+<p>The site has no cookies, no advertising and no trackers from other companies. Its fonts, images and data come from the site itself.</p>
+<h3>Visit statistics</h3>
+<p>Visits are counted with <a href="https://umami.is">Umami</a>, a program that runs on my own server. It is the only thing here that keeps statistics. For each visit it stores the page, the site you came from, the browser, system and type of device, the language, the screen size, and the country, region and city worked out from the IP address.</p>
+<p>The IP address itself is not stored. To count a returning visitor once, Umami turns it, together with the browser, into a code that cannot be turned back and that changes every month. I use the numbers to know whether people find the site, and share them with nobody. They have no expiry date today.</p>
+<p>If your browser sends Do Not Track, you are not counted. A content blocker works too, and the site stays the same.</p>
+<h3>Who carries the pages</h3>
+<p>Two companies move the data between you and the site, and so handle your IP address. I do not receive their logs.</p>
+<ul>
+<li>GitHub hosts the pages, and records visitors’ IP addresses for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</li>
+<li>Cloudflare sits in front of the statistics server. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</li>
+</ul>
+<h3>What stays in your browser</h3>
+<p>The language you pick is remembered in your browser and is not sent anywhere.</p>
+<h3>Reviews</h3>
+<p>Reviews are public GitHub issues. If you write one, your GitHub name, your words and the version you used appear here. Close or delete the issue and the review goes away the next time the site is updated.</p>
+
+<h2 id="rights">Your rights</h2>
+<p>Notcholino and this site are run by Giuseppe La Pietra, a private person in Italy. The statistics rest on a legitimate interest, knowing whether the site is useful, with as little data as that takes.</p>
+<p>You can ask what is held about you, or have it corrected or deleted. The statistics carry no name or address, so I may be unable to tell which visits were yours. Write through <a href="https://github.com/Peppe37">my GitHub profile</a>, and do not put personal details in a public issue. You can also complain to your data protection authority, in Italy the <a href="https://www.garanteprivacy.it">Garante</a>.</p>
+
+<h2 id="terms">Terms</h2>
+<p>Notcholino is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3</a>. You may use it for anything, study it, change it and share it, under that licence.</p>
+<ul>
+<li>It is given as it is, without warranty, to the extent the law allows. Sections 15 to 17 of the licence say this in full. Your rights as a consumer are not affected.</li>
+<li>It can control parts of your Mac: volume, brightness, sleep, windows, the screen with the lid closed. You decide what to turn on.</li>
+<li>Nudge and the temperature readings are not medical or safety devices.</li>
+<li>AI answers can be wrong. Check what matters. The AI providers bill you directly, under their own terms.</li>
+<li>Plugins made by other people belong to their authors, who answer for them. Each has its own licence.</li>
+<li>Sponsoring is a gift to the project. It buys no feature and no support.</li>
+<li>Mac, macOS, Spotify, GitHub and the other names belong to their owners. Notcholino is not connected with them.</li>
+</ul>
+<h3>Changes</h3>
+<p>When this page changes, the date at the top changes. Every version is in the <a href="https://github.com/Peppe37/Notcholino/commits/main/docs/privacy.html">public history of the project</a>.</p>
+</article>
+<article lang="it" hidden>
+<h1>Privacy e termini</h1>
+<p class="date">Ultima modifica: 26 dicembre 2026</p>
+<p class="intro">Notcholino non ha account, analisi o telemetria. L’app non dice mai al suo autore chi sei, che la usi o come. Qui trovi tutto quello che l’app e questo sito inviano, e a chi.</p>
+<nav aria-label="Privacy e termini"><a href="#it-app">L’app</a><a href="#it-site">Questo sito</a><a href="#it-rights">I tuoi diritti</a><a href="#it-terms">Termini</a></nav>
+<h2 id="it-app">L’app</h2>
+<p>Quello che fai in Notcholino resta sul tuo Mac: appunti copiati, note, file sulla mensola, temperature, timer. Mirror e Nudge guardano la fotocamera in memoria, e nessuna immagine viene salvata o inviata. Password, chiavi e token stanno nel Portachiavi di macOS.</p>
+<p>Queste sono le sole connessioni che fa. Quasi tutte partono solo se accendi quella funzione. Ogni servizio vede il tuo indirizzo IP, come in qualunque connessione, e segue la propria informativa.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Chi</th><th scope="col">Quando</th><th scope="col">Che cosa riceve</th></tr></thead>
+<tbody>
+<tr><th scope="row">GitHub</th><td>Una volta al giorno per cercare aggiornamenti (si spegne in Settings, General), e quando apri lo store o scarichi qualcosa</td><td>La richiesta di un file pubblico. Niente su di te o sul Mac, oltre a ciò che ogni download porta con sé</td></tr>
+<tr><th scope="row">Spotify</th><td>Se premi Connect. Le copertine dei brani in riproduzione su Spotify arrivano dai suoi server</td><td>Il tuo accesso a Spotify e i comandi che dai al player</td></tr>
+<tr><th scope="row">La AI che scegli per Notchy</th><td>Quando chiedi qualcosa a Notchy, o lo fa un’altra estensione a cui l’hai permesso</td><td>La domanda e ciò di cui parla: il testo, il file o la schermata che gli hai dato, oppure titoli e orari di eventi e promemoria. Se la AI gira sul tuo Mac, resta tutto lì</td></tr>
+<tr><th scope="row">Il servizio vocale che scegli</th><td>Quando parli a Notchy</td><td>La registrazione, che poi viene cancellata dal Mac. Con la scelta integrata di macOS può riceverla Apple, se la tua lingua non è riconosciuta sul Mac</td></tr>
+<tr><th scope="row">Open-Meteo</th><td>Quando chiedi il meteo a Notchy</td><td>Il nome del luogo che hai chiesto</td></tr>
+<tr><th scope="row">Cloudflare, Google o Apple</th><td>Ogni cinque secondi se aggiungi Pinger, verso quello che scegli (1.1.1.1, 8.8.8.8 o apple.com)</td><td>Una connessione vuota, per misurare la risposta</td></tr>
+<tr><th scope="row">I siti dei link che copi</th><td>Solo se accendi le anteprime dei link in Clippy, quando apri la sua pagina</td><td>La richiesta della pagina e della sua immagine, senza cookie. Gli indirizzi che danno accesso a un account non vengono aperti</td></tr>
+<tr><th scope="row">Il tuo server Vikunja</th><td>Se lo colleghi</td><td>Le attività che leggi e modifichi</td></tr>
+</tbody></table></div>
+<p>Crew avvia programmi che hai già sul Mac, come Claude Code o Codex. Quello che inviano dipende da loro.</p>
+<p>I plugin girano dentro l’app con i suoi permessi. Lo store offre solo plugin il cui codice è stato controllato e compilato da questo progetto, e dice chi li ha fatti.</p>
+
+<h2 id="it-site">Questo sito</h2>
+<p>Il sito non ha cookie, pubblicità o tracciatori di altre aziende. Font, immagini e dati arrivano dal sito stesso.</p>
+<h3>Statistiche delle visite</h3>
+<p>Le visite sono contate con <a href="https://umami.is">Umami</a>, un programma che gira su un mio server. È l’unica cosa qui che conserva statistiche. Per ogni visita salva la pagina, il sito da cui arrivi, il browser, il sistema e il tipo di dispositivo, la lingua, la dimensione dello schermo, e paese, regione e città ricavati dall’indirizzo IP.</p>
+<p>L’indirizzo IP non viene salvato. Per contare una volta sola chi ritorna, Umami lo trasforma, insieme al browser, in un codice da cui non si torna indietro e che cambia ogni mese. Uso i numeri per sapere se le persone trovano il sito, e non li condivido con nessuno. Oggi non hanno una scadenza.</p>
+<p>Se il tuo browser invia Do Not Track, non vieni contato. Va bene anche un blocco dei contenuti: il sito resta uguale.</p>
+<h3>Chi trasporta le pagine</h3>
+<p>Due aziende spostano i dati tra te e il sito, e quindi trattano il tuo indirizzo IP. Io non ricevo i loro registri.</p>
+<ul>
+<li>GitHub ospita le pagine, e registra gli indirizzi IP dei visitatori per sicurezza. Vedi l’<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">informativa di GitHub</a>.</li>
+<li>Cloudflare sta davanti al server delle statistiche. Vedi l’<a href="https://www.cloudflare.com/privacypolicy/">informativa di Cloudflare</a>.</li>
+</ul>
+<h3>Che cosa resta nel tuo browser</h3>
+<p>La lingua che scegli viene ricordata nel browser e non viene inviata.</p>
+<h3>Recensioni</h3>
+<p>Le recensioni sono segnalazioni pubbliche su GitHub. Se ne scrivi una, qui appaiono il tuo nome GitHub, le tue parole e la versione che usavi. Chiudi o elimina la segnalazione e la recensione sparisce al prossimo aggiornamento del sito.</p>
+
+<h2 id="it-rights">I tuoi diritti</h2>
+<p>Notcholino e questo sito sono gestiti da Giuseppe La Pietra, un privato in Italia. Le statistiche si basano su un legittimo interesse, sapere se il sito è utile, con i pochi dati che servono.</p>
+<p>Puoi chiedere che cosa c’è su di te, farlo correggere o cancellare. Le statistiche non contengono nomi o indirizzi, quindi potrei non riuscire a capire quali visite siano tue. Scrivi dal <a href="https://github.com/Peppe37">mio profilo GitHub</a>, e non mettere dati personali in una segnalazione pubblica. Puoi anche rivolgerti al <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.</p>
+
+<h2 id="it-terms">Termini</h2>
+<p>Notcholino è software libero, con licenza <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, versione 3</a>. Puoi usarlo per qualunque scopo, studiarlo, modificarlo e condividerlo, secondo quella licenza.</p>
+<ul>
+<li>È fornito così com’è, senza garanzia, nei limiti permessi dalla legge. Lo dicono per intero le sezioni da 15 a 17 della licenza. I tuoi diritti di consumatore restano intatti.</li>
+<li>Può controllare parti del Mac: volume, luminosità, stop, finestre, lo schermo con il coperchio chiuso. Decidi tu che cosa accendere.</li>
+<li>Nudge e le letture della temperatura non sono dispositivi medici o di sicurezza.</li>
+<li>Le risposte della AI possono essere sbagliate. Controlla ciò che conta. I fornitori di AI ti addebitano l’uso direttamente, secondo i loro termini.</li>
+<li>I plugin fatti da altri appartengono ai loro autori, che ne rispondono. Ognuno ha la sua licenza.</li>
+<li>Sostenere il progetto è un regalo. Non compra funzioni o assistenza.</li>
+<li>Mac, macOS, Spotify, GitHub e gli altri nomi appartengono ai rispettivi proprietari. Notcholino non è legato a loro.</li>
+</ul>
+<h3>Modifiche</h3>
+<p>Quando questa pagina cambia, cambia la data in alto. Tutte le versioni sono nella <a href="https://github.com/Peppe37/Notcholino/commits/main/docs/privacy.html">storia pubblica del progetto</a>.</p>
+</article>
+</main>
+<footer><a href="./" id="back">Back to Notcholino</a></footer>
+<script>
+(function () {
+  var KEY = 'notcholino-lang', saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  function show(lang) {
+    document.documentElement.lang = lang;
+    document.title = (lang === 'it' ? 'Privacy e termini' : 'Privacy and terms') + ' – Notcholino';
+    document.getElementById('back').textContent = lang === 'it' ? 'Torna a Notcholino' : 'Back to Notcholino';
+    document.querySelectorAll('article').forEach(function (a) { a.hidden = a.lang !== lang; });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+  }
+  /* A link to #terms goes to the terms in the language on screen */
+  function go() {
+    var id = location.hash.slice(1).replace(/^it-/, ''), it = document.documentElement.lang === 'it';
+    var el = id && document.getElementById((it ? 'it-' : '') + id);
+    if (el) el.scrollIntoView();
+  }
+  show(saved === 'it' || saved === 'en' ? saved : (/^it/i.test(navigator.language || '') ? 'it' : 'en'));
+  go();
+  document.querySelectorAll('.lang button').forEach(function (b) { b.addEventListener('click', function () {
+    show(b.dataset.lang);
+    try { localStorage.setItem(KEY, b.dataset.lang); } catch (e) {}
+  }); });
+})();
+</script>
+</body>
+</html>

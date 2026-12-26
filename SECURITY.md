@@ -20,5 +20,5 @@ Only the latest release receives fixes.
 
 ## Good to know
 
-- Notcholino has no analytics and no telemetry. It talks to the network only to: Spotify (when you connect your account, and to load cover art), GitHub (the plugin list, plugin downloads, and the website showing the latest release).
+- Notcholino has no analytics and no telemetry. It talks to the network only to: Spotify (when you connect your account, and to load cover art), GitHub (the plugin list, plugin downloads, updates), and the services of the functions you turn on. The list is in [Privacy and terms](https://notcholino.giulapi.dev/privacy.html).
 - The app is not notarized by Apple yet: see the first launch guide in the [README](README.md#first-launch-allowing-the-app).
