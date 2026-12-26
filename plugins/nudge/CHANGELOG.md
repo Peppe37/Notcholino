@@ -1,5 +1,9 @@
 # Nudge
 
+## [0.3.2-beta] - 2026-12-26
+
+- The hand beside the notch is off until you turn it on in Settings.
+
 ## [0.3.1-beta] - 2026-12-25
 
 - Shorter texts on its page.

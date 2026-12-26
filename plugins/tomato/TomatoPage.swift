@@ -100,7 +100,7 @@ struct TomatoPage: View {
         set((turning ?? Double(chosen)) - (now - before) / TomatoDial.degrees)
     }
 
-    /// The wheel of the mouse, or two fingers up and down
+    /// The wheel of the mouse, or two fingers in any direction
     private func turned(_ minutes: Double) {
         guard !plugin.isActive else { return }
         wheel += minutes
@@ -173,10 +173,11 @@ private struct DialWheel: NSViewRepresentable {
             monitor = nil
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-                guard let self, event.window === self.window, self.bounds.contains(self.convert(event.locationInWindow, from: nil)),
-                      abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return event }
+                guard let self, event.window === self.window, self.bounds.contains(self.convert(event.locationInWindow, from: nil)) else { return event }
+                // Sideways the dial goes with the fingers, like when it is dragged
+                let by = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) ? event.scrollingDeltaY : -event.scrollingDeltaX
                 // The coasting after the fingers left would run past the minute you wanted
-                if event.momentumPhase.isEmpty { self.turn?(event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 10 : (event.scrollingDeltaY > 0 ? 1 : -1)) }
+                if event.momentumPhase.isEmpty { self.turn?(event.hasPreciseScrollingDeltas ? by / 10 : (by > 0 ? 1 : by < 0 ? -1 : 0)) }
                 return nil
             }
         }

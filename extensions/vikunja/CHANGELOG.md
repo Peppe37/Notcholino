@@ -1,5 +1,11 @@
 # Vikunja changelog
 
+## [0.2.0]
+
+- Drag a card to another column. If Vikunja refuses the move, the card goes back.
+- Click a card to read it in the notch: description, due date, priority, people and labels, with a button that opens it in Vikunja.
+- Cards show their due date, and the text is larger.
+
 ## [0.1.3]
 
 - macOS no longer asks for the Keychain password on its own when Notcholino starts after an update. The Vikunja page shows an Unlock button, and the question comes only when you click it.

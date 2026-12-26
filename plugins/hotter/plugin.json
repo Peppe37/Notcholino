@@ -5,10 +5,10 @@
   "description": "Your Mac's temperature, on the button.",
   "author": "Giuseppe",
   "icon": "thermometer.medium",
-  "version": "0.1.2-alpha",
+  "version": "0.1.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
-  "details": "The button shows the temperature and turns from green to red as it climbs. Choose between the average of all sensors and the hottest one, in Celsius or Fahrenheit, and turn on the graph for the last few minutes. It works on Macs with Apple silicon.",
+  "details": "The button shows the temperature and turns from green to red as it climbs. Choose between the average of all sensors and the hottest one, in Celsius or Fahrenheit, and turn on the graph for the last hour. It works on Macs with Apple silicon.",
   "features": [
     "Average or hottest sensor",
     "Celsius or Fahrenheit",

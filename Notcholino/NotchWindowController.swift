@@ -93,6 +93,7 @@ final class NotchPanel: NSPanel {
     var notchID = UUID()
     private var sorter = SwipeSorter()
     private var held: [NSEvent] = []
+    private var owner: SidewaysArea.Owner?
 
     /// Decides who a two-finger gesture is for before any view sees it
     override func sendEvent(_ event: NSEvent) {
@@ -103,7 +104,9 @@ final class NotchPanel: NSPanel {
             : event.phase.contains(.began) ? .began
             : event.phase.contains(.ended) || event.phase.contains(.cancelled) ? .ended : .changed
         if phase == .began { held = [] }
-        switch sorter.sort(phase, dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) {
+        if phase == .began || phase == .wheel { owner = contentView.flatMap { SidewaysArea.owner(at: event.locationInWindow, in: $0) } }
+        let overRow = if case .row = owner { true } else { false }
+        switch sorter.sort(phase, dx: event.scrollingDeltaX, dy: event.scrollingDeltaY, sideways: overRow) {
         case .hold: held.append(event)
         case .drop: held = []
         case .content(let first):
@@ -111,6 +114,7 @@ final class NotchPanel: NSPanel {
             super.sendEvent(event)
         case .page(let dx, let first):
             held = []
+            if case .area(let area) = owner { area.moved?(CGFloat(dx), first, phase == .wheel); return }
             NotificationCenter.default.post(name: .notchScrollWheel, object: notchID, userInfo: [
                 "dx": CGFloat(dx), "first": first, "wheel": phase == .wheel, "inverted": event.isDirectionInvertedFromDevice
             ])

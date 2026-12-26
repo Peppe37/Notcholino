@@ -239,7 +239,7 @@ private final class LiquidView<Content: View>: NSView {
     override func layout() {
         super.layout()
         host.frame = bounds
-        place(animated: false)
+        place(.none)
     }
 
     /// Animations are dropped when the view leaves its window
@@ -253,14 +253,19 @@ private final class LiquidView<Content: View>: NSView {
         guard surface != self.surface else { return }
         let before = self.surface
         self.surface = surface
-        // Only a jump is animated: a song or a timer moves by a hair every second, and animating each step costs for nothing
-        place(animated: animated && !surface.still && (abs(before.level - surface.level) > 0.02 || before.wave != surface.wave))
+        let move = !animated || surface.still ? Move.none
+            // A song goes on by a few points every second: the surface takes the whole second to get there, so it never stops
+            : before.edge == surface.edge && before.wave == surface.wave && abs(before.level - surface.level) <= 0.02 ? .glide : .jump
+        place(move)
         if (before.edge, before.step, before.square, before.still) != (surface.edge, surface.step, surface.square, surface.still) { run() }
     }
 
     private var sideways: Bool { surface.edge == .leading }
 
-    private func place(animated: Bool) {
+    private enum Move { case none, jump, glide }
+
+    private func place(_ move: Move) {
+        let animated = move != .none
         let size = bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let depth = sideways ? size.width : size.height
@@ -269,8 +274,9 @@ private final class LiquidView<Content: View>: NSView {
         let wave: CGFloat = min(surface.wave, depth * CGFloat(min(level, 1 - level)) * 0.6)
         CATransaction.begin()
         CATransaction.setDisableActions(!animated)
-        CATransaction.setAnimationDuration(0.26)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1))
+        CATransaction.setAnimationDuration(move == .glide ? 1.1 : 0.6)
+        CATransaction.setAnimationTimingFunction(move == .glide ? CAMediaTimingFunction(name: .linear) : CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1))
+        let drawnBefore = drawn != nil
         if drawn == nil || drawn!.square != surface.square || drawn!.size != size || abs(drawn!.wave - wave) > 0.05 {
             let path = path(size: size, wave: wave)
             if animated, let old = sheet.path {
@@ -282,7 +288,20 @@ private final class LiquidView<Content: View>: NSView {
             drawn = (size, wave, surface.square)
         }
         // AppKit keeps the layers of a flipped view flipped too: y goes down
-        cut.position = sideways ? CGPoint(x: size.width * level, y: 0) : CGPoint(x: 0, y: size.height * (1 - level))
+        let place = sideways ? CGPoint(x: size.width * level, y: 0) : CGPoint(x: 0, y: size.height * (1 - level))
+        if place != cut.position {
+            let from = cut.presentation()?.position ?? cut.position
+            cut.removeAnimation(forKey: "place")
+            // Less than a fifth of a point is not seen: a long timer does without
+            if animated, drawnBefore, hypot(place.x - from.x, place.y - from.y) > 0.2 {
+                let slide = CABasicAnimation(keyPath: "position")
+                slide.fromValue = from; slide.toValue = place
+                slide.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+                cut.add(slide, forKey: "place")
+            }
+            CATransaction.setDisableActions(true)
+            cut.position = place
+        }
         CATransaction.commit()
     }
 

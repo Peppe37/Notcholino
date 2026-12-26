@@ -7,7 +7,7 @@
   "description": "A small glass cube that summarizes, plans your day and answers you. Uses your own AI key.",
   "author": "Giuseppe",
   "icon": "face.smiling.inverse",
-  "version": "0.3.2-alpha",
+  "version": "0.3.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.28.0",
   "category": "AI",

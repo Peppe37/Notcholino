@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.2-alpha] - 2026-12-26
+
+### Fixed
+- Two fingers sideways turn the dial too.
+
 ## [0.4.1-alpha] - 2026-12-25
 
 ### Changed

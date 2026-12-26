@@ -27,7 +27,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         static let on = "nudgeOn", resume = "nudgeResume", off = "nudgeNotWatching", popup = "nudgePopup", sound = "nudgeSound"
         static let soundName = "nudgeSoundName", hands = "nudgeHandSeconds", posture = "nudgePostureSeconds"
         static let good = "nudgeGoodPosture", sensitivity = "nudgeSensitivity"
-        static let pause = "nudgePauseSeconds", camera = "nudgeCamera", day = "nudgeDay", counts = "nudgeCounts"
+        static let pause = "nudgePauseSeconds", camera = "nudgeCamera", day = "nudgeDay", icon = "nudgeIcon", counts = "nudgeCounts"
     }
     private static let sounds = ["Pop", "Tink", "Glass", "Ping"]
     private let defaults = UserDefaults.standard
@@ -42,6 +42,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     }
     private var popupOn: Bool { flag(Key.popup, default: true) }
     private var soundOn: Bool { flag(Key.sound, default: true) }
+    private var iconOn: Bool { flag(Key.icon, default: false) }
     private var resumes: Bool { flag(Key.resume, default: true) }
     private var soundName: String { defaults.string(forKey: Key.soundName) ?? Self.sounds[0] }
     private var cameraID: String? { defaults.string(forKey: Key.camera) }
@@ -131,8 +132,8 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         return ongoing.isEmpty ? "Watching" : "Hand up"
     }
 
-    /// While the camera is on there is always an icon beside the notch, orange while your hand is where it should not be
-    var notchSideIcon: String { running && !away && problem == nil ? "hand.raised.fill" : "" }
+    /// Only if you ask for it: an icon beside the notch while Nudge watches, orange while your hand is where it should not be
+    var notchSideIcon: String { iconOn && running && !away && problem == nil ? "hand.raised.fill" : "" }
     var notchSideIconColor: String { ongoing.isEmpty ? "#FFFFFF" : "#FF9F0A" }
 
     // MARK: Its page (Notcholino 1.6.0 and later)
@@ -214,6 +215,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         items += habitItems
         items += [
             ["header": "How"],
+            ["id": "icon", "title": "Icon beside the notch while it watches", "checked": iconOn],
             ["id": "popup", "title": "Popup under the notch", "checked": popupOn],
             ["id": "sound", "title": "Sound", "checked": soundOn]
         ]
@@ -264,6 +266,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             case "toggle": running ? stop() : askThenStart()
             case "learn": learnPosture()
             case "popup": defaults.set(!popupOn, forKey: Key.popup)
+            case "icon": defaults.set(!iconOn, forKey: Key.icon)
             case "sound": defaults.set(!soundOn, forKey: Key.sound); if soundOn { playSound() }
             case "resume": defaults.set(!resumes, forKey: Key.resume)
             default: break

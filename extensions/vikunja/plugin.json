@@ -7,7 +7,7 @@
   "description": "Your Vikunja Kanban boards in the notch.",
   "author": "Giuseppe",
   "icon": "rectangle.split.3x1",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "apiVersion": 1,
   "minAppVersion": "0.1.0",
   "category": "Productivity",
@@ -18,9 +18,10 @@
     "vikunja",
     "self-hosted"
   ],
-  "details": "Connect Vikunja Cloud or your own server over HTTPS, then choose a board. You can move cards between columns, add tasks to the project, and open any of them in Vikunja. Cards can be moved on boards with manual columns.",
+  "details": "Connect Vikunja Cloud or your own server over HTTPS, then choose a board. Drag cards from one column to another, click one to read its description, date, people and labels, and add tasks to the project. Any of them opens in Vikunja. Cards can be moved on boards with manual columns.",
   "features": [
-    "Move and add tasks without opening the browser",
+    "Drag cards between columns",
+    "Read a task in the notch, and open it in Vikunja",
     "Test the connection from Settings",
     "Works behind Cloudflare Access with a service token"
   ],

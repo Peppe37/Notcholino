@@ -13,5 +13,5 @@ For writing, also allow creating project tasks and moving tasks to a bucket. The
 and only sends the token to the configured API. **Disconnect** removes the saved connection from this Mac.
 
 Open the extensions page in the notch and select Vikunja. Choose a board using the picker and scroll to see all columns.
-Open a task by clicking its title. Use **…** on a card to move it to another manual column, or **+** to create a task in the project.
+Click a card to read it in the notch, with a button that opens it in Vikunja. Drag a card to move it to another manual column (or right-click it), and use **+** to create a task in the project.
 Vikunja applies its own rules for the default and done columns. Filtered columns can be browsed; move tasks in Vikunja when they require changing a filter field.

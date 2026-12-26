@@ -129,9 +129,50 @@ private struct VikunjaProject: Decodable {
 }
 
 struct VikunjaTask: Decodable, Identifiable {
+    struct Label: Decodable { let title: String }
+    struct Person: Decodable { let name: String?, username: String? }
+
     let id: Int
     let title: String
     let done: Bool
+    var identifier: String?
+    var description: String?
+    var dueDate: String?
+    var priority: Int?
+    var percentDone: Double?
+    var labels: [Label]?
+    var assignees: [Person]?
+
+    /// Vikunja writes "no date" as the year 1
+    var due: Date? {
+        guard let dueDate, !dueDate.hasPrefix("0001") else { return nil }
+        return try? Date(dueDate, strategy: .iso8601)
+    }
+    var priorityName: String? {
+        switch priority ?? 0 { case 1: "Low priority"; case 2: "Medium priority"; case 3: "High priority"; case 4: "Urgent"; case 5...: "Do now"; default: nil }
+    }
+    var people: [String] { (assignees ?? []).compactMap { person in [person.name, person.username].compactMap { $0 }.first { !$0.isEmpty } } }
+    /// The description is HTML. Only its words are shown: a page from a server is never loaded in the notch.
+    var text: String { VikunjaText.plain(description ?? "") }
+}
+
+enum VikunjaText {
+    static func plain(_ html: String) -> String {
+        var text = html.replacingOccurrences(of: "\n", with: " ")
+        func swap(_ pattern: String, _ with: String) { text = text.replacingOccurrences(of: pattern, with: with, options: [.regularExpression, .caseInsensitive]) }
+        swap("<(script|style)[^>]*>.*?</\\1>", "")
+        swap("<li[^>]*data-checked=\"true\"[^>]*>", "\n✓ ")
+        swap("<li[^>]*>", "\n• ")
+        swap("<br[^>]*>|</(p|h[1-6]|div|ul|ol|blockquote|pre|tr)>", "\n")
+        swap("<[^>]+>", "")
+        for (code, sign) in [("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#34;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&amp;", "&")] {
+            text = text.replacingOccurrences(of: code, with: sign)
+        }
+        swap("[ \\t]+", " ")
+        swap("• *\n+ *", "• "); swap("✓ *\n+ *", "✓ ")
+        swap(" *\n *", "\n"); swap("([•✓][^\n]*)\n+(?=[•✓])", "$1\n"); swap("\n{3,}", "\n\n")
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 struct VikunjaBucket: Decodable, Identifiable {
@@ -195,16 +236,20 @@ struct VikunjaClient {
         _ = try await request("projects/\(board.project)/tasks", method: "PUT", body: data)
     }
 
-    private func pages<T: Decodable>(_ path: String) async throws -> [T] {
+    static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return decoder
+    }()
+
+    private func pages<T: Decodable>(_ path: String) async throws -> [T] {
         var result: [T] = []
         var page = 1
         while true {
             let (data, response) = try await request(path, query: [
                 URLQueryItem(name: "page", value: String(page)), URLQueryItem(name: "per_page", value: "100")
             ])
-            do { result += try decoder.decode([T]?.self, from: data) ?? [] }
+            do { result += try Self.decoder.decode([T]?.self, from: data) ?? [] }
             catch { throw VikunjaError.response }
             guard page < (response.value(forHTTPHeaderField: "x-pagination-total-pages").flatMap(Int.init) ?? 1) else { return result }
             page += 1

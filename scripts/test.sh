@@ -19,9 +19,11 @@ t ribbon Notcholino/DayRibbon.swift
 t themes Shared/LevelTheme.swift
 t song Notcholino/SeekHold.swift Notcholino/CoverPalette.swift
 t swipes Notcholino/SwipeSorter.swift
+t heat plugins/hotter/HotterLog.swift
 t clips plugins/clippy/ClipKind.swift
 t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
+t vikunja extensions/vikunja/VikunjaClient.swift
 t prompter extensions/prompter/PrompterStore.swift
 t crew extensions/crew/CrewJSON.swift extensions/crew/CrewAgents.swift extensions/crew/CrewReader.swift extensions/crew/CrewServer.swift extensions/crew/CrewProcess.swift extensions/crew/CrewStore.swift
 
