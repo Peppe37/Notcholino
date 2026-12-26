@@ -31,7 +31,7 @@ final class MusicManager: NSObject, ObservableObject {
         var loved, uri: String
         var playing: Bool
     }
-    /// The two sources: what AppleScript reads from Spotify/Music, and what the system reports for everything
+    /// The two sources: what Spotify and Music say of themselves, and what the system reports for everything
     private var scriptInfo: ScriptInfo?
     private var systemInfo: SystemNowPlaying?
     private var systemCancellable: AnyCancellable?
@@ -85,7 +85,10 @@ final class MusicManager: NSObject, ObservableObject {
         observers.forEach { $0.center.removeObserver($0.token) }
     }
 
-    /// True when Spotify or Music is open: with neither, there is nothing to ask (and no process to spawn)
+    /// One question at a time, never on the main thread
+    private static let playerQueue = DispatchQueue(label: "com.giuseppe.Notcholino.player", qos: .userInitiated)
+
+    /// True when Spotify or Music is open: with neither, there is nothing to ask
     private var isAnyPlayerRunning: Bool {
         Self.playerBundleIDs.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
     }
@@ -122,7 +125,6 @@ final class MusicManager: NSObject, ObservableObject {
         guard !isFetching else { return }
 
         guard isAnyPlayerRunning else {
-            // Nothing to read: no need to launch osascript
             DispatchQueue.main.async {
                 self.scriptInfo = nil
                 self.recompute()
@@ -134,34 +136,19 @@ final class MusicManager: NSObject, ObservableObject {
 
         // Default player preference: 0 auto, 1 Music, 2 Spotify
         let preferred = UserDefaults.standard.integer(forKey: "npPlayer")
-        let script = PlayerScript.reading(spotify: preferred == 1 ? nil : PlayerScript.process(of: "Spotify"),
-                                          music: preferred == 2 ? nil : PlayerScript.process(of: "Music"))
+        let ask: [PlayerEvents.Player] = preferred == 1 ? [.music] : preferred == 2 ? [.spotify] : [.spotify, .music]
 
-        runOsascript(script, javaScript: true, qos: .utility) { [weak self] result in
+        Self.playerQueue.async { [weak self] in
+            // Whatever is playing wins, then what is paused
+            let songs = ask.compactMap { PlayerEvents($0)?.song() }
+            let song = songs.first(where: \.playing) ?? songs.first
             guard let self else { return }
             self.isFetching = false
             self.schedulePoll()
-            guard let raw = result, !raw.isEmpty, raw != "None|||" else {
-                DispatchQueue.main.async {
-                    self.scriptInfo = nil
-                    self.recompute()
-                }
-                return
+            let info = song.map {
+                ScriptInfo(player: $0.player.rawValue, name: $0.name, artist: $0.artist, duration: $0.duration, position: $0.position, artURL: $0.artURL,
+                           shuffle: $0.shuffle, repeating: $0.repeating, loved: $0.player == .spotify ? "unknown" : $0.loved ? "true" : "false", uri: $0.uri, playing: $0.playing)
             }
-
-            let parts = raw.components(separatedBy: "|||")
-            guard parts.count >= 5 else { return }
-            let number: (String) -> Double = { Double($0.replacingOccurrences(of: ",", with: ".")) ?? 0 }
-            let player = parts[0]
-            let info = ScriptInfo(
-                player: player, name: parts[1], artist: parts[2],
-                duration: number(parts[3]), position: number(parts[4]),
-                artURL: parts.count > 5 ? parts[5] : "",
-                shuffle: parts.count > 6 ? parts[6] == "true" : false,
-                repeating: parts.count > 7 ? (parts[7] == "true" || parts[7] == "all" || parts[7] == "one") : false,
-                loved: parts.count > 8 ? parts[8] : "false",
-                uri: (player == "Spotify" && parts.count > 9) ? parts[9] : "",
-                playing: (parts.count > 10 ? parts[10] : "playing") == "playing")
             DispatchQueue.main.async {
                 self.scriptInfo = info
                 self.recompute()
@@ -281,28 +268,10 @@ final class MusicManager: NSObject, ObservableObject {
                 }
             }.resume()
         } else if player == "Music" {
-            // Apple Music: extract artwork via osascript saving to temp file
-            let tmp = NSTemporaryDirectory() + "notcholino_art.jpg"
-            let artScript = """
-            if application "Music" is not running then return "err"
-            tell application "Music"
-                try
-                    set artData to data of artwork 1 of current track
-                    set f to open for access POSIX file "\(tmp)" with write permission
-                    set eof f to 0
-                    write artData to f
-                    close access f
-                    return "ok"
-                on error
-                    return "err"
-                end try
-            end tell
-            """
-            runOsascript(artScript) { [weak self] result in
-                guard result == "ok",
-                      let img = NSImage(contentsOfFile: tmp) else { return }
-                DispatchQueue.main.async { 
-                    self?.albumArt = img 
+            Self.playerQueue.async { [weak self] in
+                guard let data = PlayerEvents(.music)?.cover(), let img = NSImage(data: data) else { return }
+                DispatchQueue.main.async {
+                    self?.albumArt = img
                     self?.updateColors(for: img)
                 }
             }
@@ -343,11 +312,12 @@ final class MusicManager: NSObject, ObservableObject {
     // MARK: - Controls
 
     /// Tells the player shown in the notch what to do; with nothing known yet, whichever is open
-    private func control(spotify: String, music: String, then done: @escaping () -> Void = {}) {
-        for player in ["Spotify": ["Spotify"], "Music": ["Music"]][activePlayer] ?? ["Spotify", "Music"] {
-            guard let pid = PlayerScript.process(of: player) else { continue }
-            runOsascript(PlayerScript.command(player == "Spotify" ? spotify : music, to: pid), javaScript: true) { _ in done() }
-            return
+    private func control(then done: @escaping () -> Void = {}, _ tell: @escaping (PlayerEvents) -> Void) {
+        let players: [PlayerEvents.Player] = PlayerEvents.Player(rawValue: activePlayer).map { [$0] } ?? [.spotify, .music]
+        Self.playerQueue.async {
+            guard let player = players.lazy.compactMap({ PlayerEvents($0) }).first else { return }
+            tell(player)
+            done()
         }
     }
 
@@ -361,24 +331,24 @@ final class MusicManager: NSObject, ObservableObject {
 
     func playPause() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.togglePlayPause); return }
-        control(spotify: "app.playpause()", music: "app.playpause()") { [weak self] in self?.refreshSoon() }
+        control(then: { [weak self] in self?.refreshSoon() }) { $0.playPause() }
     }
 
     func nextTrack() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.next); return }
-        control(spotify: "app.nextTrack()", music: "app.nextTrack()") { [weak self] in self?.refreshSoon(forgetTrack: true) }
+        control(then: { [weak self] in self?.refreshSoon(forgetTrack: true) }) { $0.next() }
     }
 
     func previousTrack() {
         if isGenericSource { SystemNowPlayingMonitor.shared.send(.previous); return }
-        control(spotify: "app.previousTrack()", music: "app.previousTrack()") { [weak self] in self?.refreshSoon(forgetTrack: true) }
+        control(then: { [weak self] in self?.refreshSoon(forgetTrack: true) }) { $0.previous() }
     }
 
     func seek(to position: Double) {
         let pos = max(0, position)
         hold.start(at: pos)
         trackPosition = pos
-        // The system reaches the player at once, and it is the one that says what it plays; AppleScript takes its time
+        // The system reaches the player at once, and it is the one that says what it plays; an event takes its time
         if let sys = systemInfo, SystemNowPlayingMonitor.shared.isEnabled, isGenericSource || sys.appBundleID == activeBundleID {
             // Some web pages never report the new position
             systemInfo?.elapsed = pos
@@ -386,17 +356,17 @@ final class MusicManager: NSObject, ObservableObject {
             SystemNowPlayingMonitor.shared.seek(to: pos)
             return
         }
-        control(spotify: "app.playerPosition = \(pos)", music: "app.playerPosition = \(pos)")
+        control { $0.seek(to: pos) }
     }
 
     func toggleShuffle() {
         guard !isGenericSource else { return }
-        control(spotify: "app.shuffling = !app.shuffling()", music: "app.shuffleEnabled = !app.shuffleEnabled()")
+        control { $0.toggleShuffle() }
     }
 
     func toggleRepeat() {
         guard !isGenericSource else { return }
-        control(spotify: "app.repeating = !app.repeating()", music: "app.songRepeat = app.songRepeat() === 'off' ? 'all' : 'off'")
+        control { $0.toggleRepeat() }
     }
 
     private func refreshSpotifyLike(uri: String) {
@@ -432,17 +402,12 @@ final class MusicManager: NSObject, ObservableObject {
             }
             return
         }
-        control(spotify: "", music: "const t = app.currentTrack; try { t.favorited = !t.favorited() } catch (e) { t.loved = !t.loved() }")
+        control { $0.toggleLove() }
     }
 
     func toggleAirPlay() {
         // Open Sound Settings in macOS Control Center/Settings
-        runOsascript("""
-        tell application "System Settings"
-            activate
-            reveal pane id "com.apple.Sound-Settings.extension"
-        end tell
-        """) { _ in }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension") { NSWorkspace.shared.open(url) }
     }
 
 
@@ -452,26 +417,5 @@ final class MusicManager: NSObject, ObservableObject {
         guard s.isFinite && s >= 0 else { return "0:00" }
         let t = Int(s)
         return String(format: "%d:%02d", t / 60, t % 60)
-    }
-
-    private func runOsascript(_ source: String, javaScript: Bool = false, qos: DispatchQoS.QoSClass = .userInitiated, completion: @escaping (String?) -> Void) {
-        DispatchQueue.global(qos: qos).async {
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            proc.arguments     = (javaScript ? ["-l", "JavaScript"] : []) + ["-e", source]
-            let pipe           = Pipe()
-            proc.standardOutput = pipe
-            proc.standardError  = Pipe()
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-                let data   = pipe.fileHandleForReading.readDataToEndOfFile()
-                let result = String(data: data, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                completion(result?.isEmpty == false ? result : nil)
-            } catch {
-                completion(nil)
-            }
-        }
     }
 }
