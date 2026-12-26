@@ -46,9 +46,29 @@ jobs:
         env:
           SIGNING_P12: ${{ secrets.SIGNING_P12 }}
           SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
           APP=build/Build/Products/Release/Notcholino.app
-          if [ -n "$SIGNING_P12" ]; then
+          if [ -n "$DEVELOPER_ID_P12" ]; then
+            # Developer ID, with the hardened runtime that notarization requires. Inner code first, never --deep.
+            KC="$RUNNER_TEMP/sign.keychain-db"; KCPW="$(uuidgen)"
+            echo "$DEVELOPER_ID_P12" | base64 -d > "$RUNNER_TEMP/id.p12"
+            security create-keychain -p "$KCPW" "$KC"
+            security set-keychain-settings -lut 21600 "$KC"
+            security unlock-keychain -p "$KCPW" "$KC"
+            security import "$RUNNER_TEMP/id.p12" -k "$KC" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+            rm -f "$RUNNER_TEMP/id.p12"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+            security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+            ID=$(security find-identity -v -p codesigning "$KC" | awk '/Developer ID Application/ { print $2; exit }')
+            if [ -z "$ID" ]; then echo "DEVELOPER_ID_P12 holds no valid Developer ID Application identity"; exit 1; fi
+            codesign --force --timestamp --options runtime --sign "$ID" --keychain "$KC" \
+              "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
+            codesign --force --timestamp --options runtime --entitlements Notcholino/Notcholino.entitlements \
+              --sign "$ID" --keychain "$KC" "$APP"
+            echo "DEVELOPER_ID=$ID" >> "$GITHUB_ENV"
+          elif [ -n "$SIGNING_P12" ]; then
             # Fixed self-signed identity: macOS keeps Keychain and privacy permissions across updates
             KC="$RUNNER_TEMP/sign.keychain-db"; KCPW="$(uuidgen)"
             echo "$SIGNING_P12" | base64 -d > "$RUNNER_TEMP/id.p12"
@@ -105,6 +125,28 @@ jobs:
             rm -f "$DMG"
             hdiutil create -volname Notcholino -srcfolder stage -ov -format UDZO "$DMG"
           fi
+
+      - name: Notarize
+        if: env.DEVELOPER_ID != ''
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          DMG="Notcholino-$VERSION.dmg"
+          KEY="$RUNNER_TEMP/notary.p8"
+          AUTH=(--key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$NOTARY_KEY" > "$KEY"
+          codesign --force --timestamp --sign "$DEVELOPER_ID" "$DMG"
+          xcrun notarytool submit "$DMG" "${AUTH[@]}" --wait --timeout 30m --output-format json | tee notary.json
+          if [ "$(plutil -extract status raw notary.json)" != "Accepted" ]; then
+            xcrun notarytool log "$(plutil -extract id raw notary.json)" "${AUTH[@]}" || true
+            exit 1
+          fi
+          xcrun stapler staple "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
 
       - name: Upload DMG (manual run)
         if: github.ref_type != 'tag'
