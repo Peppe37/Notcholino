@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-26
+
+### Fixed
+- Spotify and Music really stay closed. In 1.10.0 they could still come back if you quit them while Notcholino was reading the song. It now speaks to the open player directly, in a way that cannot start it.
+
+### Changed
+- Reading the song no longer starts another process every few seconds, so it costs less.
+
 ## [1.10.0] - 2026-12-26
 
 ### Fixed
