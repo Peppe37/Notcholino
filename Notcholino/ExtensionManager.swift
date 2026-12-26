@@ -121,7 +121,8 @@ final class ExtensionManager: ObservableObject {
     }
 
     private func loadStoreExtensions() {
-        for (id, record) in registry {
+        // By name: a dictionary comes in a different order at each launch, and the icons would too
+        for (id, record) in registry.sorted(by: { $0.key < $1.key }) {
             let url = storeDirectory.appendingPathComponent("\(id).bundle")
             guard FileManager.default.fileExists(atPath: url.path) else { registry[id] = nil; continue }
             guard contentHash(of: url) == record.hash else {

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-26
+
+### Fixed
+- The icons of the extensions keep their place. Until you moved one, they came in a different order each time Notcholino started.
+
 ## [1.11.0] - 2026-12-26
 
 ### Added
