@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.2-alpha] - 2026-12-26
+
+### Changed
+- Its page shows the new themes of Notcholino 1.9.0 in full: snow on the glass, liquid of two colors and of little squares.
+
 ## [0.2.1-alpha] - 2026-12-25
 
 ### Changed

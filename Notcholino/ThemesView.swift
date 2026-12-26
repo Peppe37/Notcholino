@@ -125,7 +125,8 @@ struct ThemesView: View {
 
 /// The first page of the notch in a theme, drawn small with the real thing
 private struct ThemePicture: View {
-    let theme: LevelTheme
+    private let theme: LevelTheme
+    init(theme: LevelTheme) { self.theme = theme.look(at: LevelTheme.hour()) }
 
     var body: some View {
         let c = theme.colors
@@ -152,6 +153,8 @@ private struct ThemePicture: View {
             .frame(height: 72)
         }
         .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 14)
+        .overlay { ThemeWeather(effects: theme.effects ?? []) }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
         .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
         .padding(.horizontal, 18).padding(.bottom, 18)
         .background(Color.secondary.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))

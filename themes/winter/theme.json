@@ -1,0 +1,22 @@
+{
+  "id": "winter",
+  "name": "Winter",
+  "description": "Ice that fills the glass, and snow that settles on it.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "effects": [
+    "snow"
+  ],
+  "colors": {
+    "accent": "#A9D6F2",
+    "top": "#F0F9FF",
+    "onAccent": "#0B2133",
+    "ink": "#F2F8FC",
+    "secondary": "#A5B7C5",
+    "card": "#0F1922",
+    "raised": "#1D2D3B",
+    "calm": "#567A95"
+  }
+}

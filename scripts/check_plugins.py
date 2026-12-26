@@ -105,7 +105,8 @@ def contrast(a, b):
     return (a + 0.05) / (b + 0.05)
 
 
-THEME_KEYS = {"id", "name", "description", "author", "version", "minAppVersion", "surface", "wave", "dotSize", "dotGap", "colors"}
+THEME_KEYS = {"id", "name", "description", "author", "version", "minAppVersion", "surface", "wave", "dotSize", "dotGap", "pixel", "effects", "colors", "hours"}
+THEME_EFFECTS = {"snow", "leaves", "petals", "bats", "fireflies", "stars", "lights"}
 THEME_COLORS = {"accent", "onAccent", "ink", "secondary", "card", "raised", "calm"}
 themes_dir = os.path.join(ROOT, "themes")
 themes = [d for d in sorted(os.listdir(themes_dir)) if os.path.isdir(os.path.join(themes_dir, d))] if os.path.isdir(themes_dir) else []
@@ -123,12 +124,31 @@ for name in themes:
     if len(t.get("description", "")) > 90: fail(label, "description: one line, under 90 characters")
     if t.get("surface") not in ("liquid", "dots"): fail(label, "surface: \"liquid\" or \"dots\"")
     if set(t) - THEME_KEYS: fail(label, f"unknown keys {sorted(set(t) - THEME_KEYS)}")
-    c = t.get("colors") or {}
-    if set(c) != THEME_COLORS or any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(v)) for v in c.values()):
-        fail(label, f"colors: exactly {sorted(THEME_COLORS)}, each like #FF8A2A"); continue
-    for front, back, least in (("ink", "card", 7), ("ink", "raised", 7), ("secondary", "card", 4.5), ("onAccent", "accent", 4.5), ("accent", "card", 3), ("ink", "calm", 3)):
-        got = contrast(c[front], c[back])
-        if got < least: fail(label, f"{front} on {back} has a contrast of {got:.1f}, it needs {least}")
+    if t.get("surface") == "dots" and "pixel" in t: fail(label, "pixel: only for \"liquid\"")
+    if "pixel" in t and t["pixel"] not in range(2, 9): fail(label, "pixel: a whole number from 2 to 8")
+    hours = t.get("hours")
+    if hours is not None:
+        times = [h.get("at") for h in hours] if isinstance(hours, list) and all(isinstance(h, dict) for h in hours) else []
+        if not times or any(isinstance(a, bool) or not isinstance(a, (int, float)) or not 0 <= a < 24 for a in times) or any(a >= b for a, b in zip(times, times[1:])):
+            fail(label, "hours: a list in order, each with \"at\" from 0 up to 24"); continue
+        if any(set(h) - {"at", "colors", "effects"} for h in hours): fail(label, "hours: only \"at\", \"colors\" and \"effects\"")
+    if any(not isinstance(e, list) or set(e) - THEME_EFFECTS for e in [t.get("effects", [])] + [h.get("effects", []) for h in hours or []]):
+        fail(label, f"effects: a list of any of {sorted(THEME_EFFECTS)}")
+    looks = [("", t.get("colors") or {})] + [(f" at {h['at']}", h.get("colors") or {}) for h in hours or []]
+    if any(set(c) - {"top"} != THEME_COLORS or any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(v)) for v in c.values()) for _, c in looks):
+        fail(label, f"colors: {sorted(THEME_COLORS)} and, if you like, top, each like #FF8A2A"); continue
+    # The colors on the way from one hour to the next have to be readable too
+    timed = [(h["at"], h["colors"]) for h in hours or []]
+    for (a, x), (b, y) in zip(timed, timed[1:] + [(timed[0][0] + 24, timed[0][1])] if timed else []):
+        for i in range(1, 8):
+            both = lambda k: (x.get(k, x["accent"]), y.get(k, y["accent"]))
+            looks.append((f" at {(a + (b - a) * i / 8) % 24:.1f}", {k: "#" + "".join(f"{round(int(p[j:j+2], 16) + (int(q[j:j+2], 16) - int(p[j:j+2], 16)) * i / 8):02X}" for j in (1, 3, 5))
+                                                                  for k in THEME_COLORS | {"top"} for p, q in [both(k)]}))
+    for when, c in looks:
+        for front, back, least in (("ink", "card", 7), ("ink", "raised", 7), ("secondary", "card", 4.5), ("onAccent", "accent", 4.5), ("onAccent", "top", 4.5), ("accent", "card", 3), ("ink", "calm", 3)):
+            if back not in c: continue
+            got = contrast(c[front], c[back])
+            if got < least: fail(label, f"{front} on {back}{when} has a contrast of {got:.1f}, it needs {least}")
 
 # The generated targets of the community items must be the ones in the repository
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

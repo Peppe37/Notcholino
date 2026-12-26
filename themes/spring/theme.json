@@ -1,0 +1,22 @@
+{
+  "id": "spring",
+  "name": "Spring",
+  "description": "Blossom pink on moss, and petals in the air.",
+  "author": "Notcholino",
+  "version": "1.0.0",
+  "minAppVersion": "1.9.0",
+  "surface": "liquid",
+  "effects": [
+    "petals"
+  ],
+  "colors": {
+    "accent": "#F59DBC",
+    "top": "#FFD6E3",
+    "onAccent": "#3A0C1E",
+    "ink": "#FBF5F1",
+    "secondary": "#B6C0AB",
+    "card": "#131A11",
+    "raised": "#26331F",
+    "calm": "#66804F"
+  }
+}

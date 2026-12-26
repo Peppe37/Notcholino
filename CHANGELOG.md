@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
+### Added
+- Eight themes in the store. **Christmas** and **Winter** have snow that falls and settles on the glasses, and Christmas a string of lights. **Spring**, **Summer** and **Autumn** have petals, fireflies and leaves, **Halloween** a few bats. **Pixel** is made of little squares.
+- **Day and night**, a theme that follows the hours: dawn, day, sunset and a night with stars, one fading into the next.
+- Themes can have liquid of two colors, something that moves in the open notch, and colors for each part of the day. The [guide](themes/README.md) says how. Nothing moves with Reduce Motion, or while the notch is closed.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added
