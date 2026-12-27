@@ -58,7 +58,7 @@
   .lang { display:flex; gap:4px; }
   .lang button { border:0; background:transparent; min-width:40px; height:36px; border-radius:10px; font-size:15px; font-weight:500; cursor:pointer; color:#55534b; }
   .lang button[aria-pressed="true"] { background:var(--ink); color:#f6f5f1; }
-  .stage { position:relative; z-index:2; height: 396px; flex:none; }
+  .stage { position:relative; z-index:2; height: 396px; flex:none; pointer-events:none; } .notch { pointer-events:auto; }
   .pitch { position:relative; z-index:1; width:100%; max-width:1120px; margin:auto; padding: 24px 24px 40px; display:grid; grid-template-columns: 1.25fr 1fr; gap: 24px 64px; align-items:end; color:var(--on-yellow); }
   h1 { font-size: clamp(44px, 7.4vw, 92px); line-height:.98; margin:0; letter-spacing:-.035em; }
   .tag { font-size: 20px; line-height:1.45; margin: 0 0 24px; max-width: 34em; }
@@ -638,6 +638,7 @@
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     renderRelease();
     updateWriteLink();
+    document.querySelectorAll('[data-word]').forEach(function (el) { el.textContent = n_(el.dataset.word); });
     renderReviews();
     render();
   }
@@ -774,6 +775,27 @@
     { t: 'Stairway to Notchven',          a: 'Led Notchelin',        c1: '#d0b06a', c2: '#5e3b2c', d: 482 },
     { t: 'Notch Around the Clock',        a: 'Bill Notchley',        c1: '#8fc3cf', c2: '#7a3344', d: 133 }
   ];
+  /* The words inside the notch: English here, Italian from this list */
+  var NOTCH_IT = {
+    "Functions": "Funzioni", "Now playing": "In ascolto", "Calendar": "Calendario", "Open ": "Apri ", "Pause": "Pausa", "Play": "Riproduci", "Shuffle": "Casuale",
+    "Previous": "Precedente", "Next": "Successivo", "Repeat": "Ripeti", "Position in the song": "Punto della canzone", " of ": " di ", "Off": "Spento", "On": "Acceso",
+    "Start": "Avvia", "Watching": "Attivo", "4 things": "4 cose", "Copied": "Copiato", "Copy text": "Copia testo", "Pick": "Scegli", "Cleaning": "Pulisco",
+    "Clean": "Pulisci", "Stand-up": "Riunione", "Lunch with Marta": "Pranzo con Marta", "Dentist": "Dentista", "Download Notcholino": "Scarica Notcholino",
+    "Download": "Scarica", "Join": "Partecipa", "Now is a good time": "Adesso è il momento giusto", "How long to stay awake": "Quanto tenere sveglio il Mac",
+    "Minutes of work": "Minuti di lavoro", "Work, then 5 min of break": "Lavoro, poi 5 min di pausa", "Break": "Pausa", ", paused": ", in pausa", "First": "Primo",
+    "Second": "Secondo", "Third": "Terzo", "Fourth": "Quarto", " round of four": " giro di quattro", "Resume": "Riprendi", "Skip": "Salta", "Stop": "Ferma",
+    "Copied today": "Copiati oggi", "See you at 20:00 outside the cinema, I have the tickets": "Ci vediamo alle 20:00 davanti al cinema, ho io i biglietti",
+    "Messages, just now": "Messaggi, adesso", "Terminal, 9:58": "Terminale, 9:58", "A picture": "Un'immagine", "Nudge is off": "Nudge è spento",
+    "You are doing fine": "Stai andando bene", "You are sinking a little": "Ti stai abbassando un po'",
+    "The dotted line is how you want to sit": "La linea tratteggiata è come vuoi stare seduto",
+    "Sit the way you want to sit, then start": "Siediti come vuoi stare, poi avvia", "Sit up": "Raddrizzati", "nails": "unghie", "face": "viso", "hair": "capelli",
+    "slouches": "schiena curva", "Health": "Salute", "Cycles": "Cicli", "Using": "Consumo", "8.4 W": "8,4 W", "Time left": "Rimane", "Temperature": "Temperatura",
+    "Average": "Media", "Highest": "Massima", "Pressure": "Pressione", "Normal": "Normale", "To": "Verso", "Lost": "Persi", "0 of 30": "0 di 30",
+    "Your Mac sleeps as usual. Drag up": "Il Mac va in stop come sempre. Trascina in su", "Awake until ": "Sveglio fino alle ", ". Drag me": ". Trascinami",
+    "Liquid": "Liquido", "Christmas": "Natale", "New Year": "Capodanno", "Winter": "Inverno", "Easter": "Pasqua", "Spring": "Primavera", "Summer": "Estate",
+    "Autumn": "Autunno", "Day and night": "Giorno e notte", "Dots": "Puntini", "Platform": "Tabellone"
+  };
+  function n_(s) { return lang === 'it' && NOTCH_IT[s] || s; }
   var $ = function (id) { return document.getElementById(id); };
   var notch = $('notch'), box = $('n-box'), pageEl = $('n-page');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -951,7 +973,7 @@
       var b = document.createElement('button'), dot = document.createElement('i'), c = look(th).colors;
       b.type = 'button'; b.dataset.theme = th.id; b.title = th.description || '';
       dot.style.background = 'linear-gradient(' + c.card + ' 40%, ' + (c.top || c.accent) + ' 40%, ' + c.accent + ')';
-      b.appendChild(dot); b.appendChild(document.createTextNode(th.name));
+      b.appendChild(dot); var name = document.createElement('span'); name.dataset.word = th.name; name.textContent = n_(th.name); b.appendChild(name);
       b.onclick = function () { dress(th); };
       $('dress-row').appendChild(b);
     });
@@ -991,6 +1013,7 @@
     else if (a === 'pause') tom.paused = !tom.paused; else if (a === 'skip') tomNext();
   }
 
+  function weekday(d) { var w = new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(d); return w.charAt(0).toUpperCase() + w.slice(1); }
   /* The day: hours from midnight */
   function dayEvents() {
     var now = new Date(), h = now.getHours() + now.getMinutes() / 60, start = Math.min(Math.max(h + 0.3, 8.2), 20.5);
@@ -998,59 +1021,59 @@
       .filter(function (e) { return e.b < start - 0.2 || e.a > start + 1.8; })
       .concat([{ n: 'Download Notcholino', a: start, b: start + 0.75, next: 1 }]).sort(function (x, y) { return x.a - y.a; });
   }
-  function nextIn() { var n = new Date(), h = n.getHours() + n.getMinutes() / 60, e = dayEvents().filter(function (x) { return x.next; })[0], m = Math.round((e.a - h) * 60); return m > 0 ? 'In ' + (m < 60 ? m + ' minutes' : Math.round(m / 60) + ' hours') : 'Now is a good time'; }
+  function nextIn() { var n = new Date(), h = n.getHours() + n.getMinutes() / 60, e = dayEvents().filter(function (x) { return x.next; })[0], m = Math.round((e.a - h) * 60); var one = m < 60 ? m === 1 : Math.round(m / 60) === 1, c = m < 60 ? m : Math.round(m / 60); return m > 0 ? (lang === 'it' ? 'Tra ' + c + (m < 60 ? (one ? ' minuto' : ' minuti') : one ? ' ora' : ' ore') : 'In ' + c + (m < 60 ? ' minute' : ' hour') + (one ? '' : 's')) : n_('Now is a good time'); }
 
   var PAGES = {
     home: function () {
       var tr = TRACKS[idx];
       return '<div class="h-top"><div style="position:relative">' +
         glass('song', art(idx) + '<span style="min-width:0"><b class="trim">' + tr.t + '</b><small class="trim">' + tr.a + '</small></span>', { cls: 'song', lv: pos / tr.d, edge: 'side', c: tr.c1, move: playing, attr: 'data-go="music"' }) +
-        '<button type="button" class="round over" style="right:14px;top:30px" data-act="pp" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button></div>' +
-        glass('next', '<span>' + new Intl.DateTimeFormat('en', { weekday: 'short' }).format(new Date()) + ' ' + new Date().getDate() + '</span><span><b class="trim">Download Notcholino</b><small class="trim">' + nextIn() + '</small></span>', { cls: 'next', tag: 'button', attr: 'data-go="cal"' }) + '</div>' +
+        '<button type="button" class="round over" style="right:14px;top:30px" data-act="pp" aria-label="' + n_(playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button></div>' +
+        glass('next', '<span>' + weekday(new Date()) + ' ' + new Date().getDate() + '</span><span><b class="trim">' + n_('Download Notcholino') + '</b><small class="trim">' + nextIn() + '</small></span>', { cls: 'next', tag: 'button', attr: 'data-go="cal"' }) + '</div>' +
         '<div class="tiles">' + F.map(function (f) {
           var lv = f.lv ? f.lv() : 0;
-          return '<div class="tile">' + glass('t-' + f.id, svg(f.icon) + '<span><b class="trim">' + f.name + '</b><small class="trim">' + f.st() + '</small></span>', { tag: 'button', lv: lv, move: !f.still, attr: (f.open ? 'data-go="' : 'data-tap="') + f.id + '"' }) +
-            (f.page ? '<button type="button" class="more over" data-go="' + f.id + '" aria-label="Open ' + f.name + '" style="color:' + (lv > 0.8 ? 'var(--on-yellow)' : 'var(--n-ink)') + '"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>' : '') + '</div>';
+          return '<div class="tile">' + glass('t-' + f.id, svg(f.icon) + '<span><b class="trim">' + f.name + '</b><small class="trim">' + n_(f.st()) + '</small></span>', { tag: 'button', lv: lv, move: !f.still, attr: (f.open ? 'data-go="' : 'data-tap="') + f.id + '"' }) +
+            (f.page ? '<button type="button" class="more over" data-go="' + f.id + '" aria-label="' + n_('Open ') + f.name + '" style="color:' + (lv > 0.8 ? 'var(--on-yellow)' : 'var(--n-ink)') + '"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>' : '') + '</div>';
         }).join('') + '</div>';
     },
     music: function () {
       var tr = TRACKS[idx];
       return '<div style="position:relative">' + glass('player', art(idx) + '<b class="trim">' + tr.t + '</b><small class="trim">' + tr.a + '</small><span class="t"><span data-pos>' + fmt(pos) + '</span><span>' + fmt(tr.d) + '</span></span>',
-        { cls: 'big player', lv: pos / tr.d, edge: 'side', c: tr.c1, move: playing, attr: 'data-drag="song" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="' + tr.d + '" aria-valuenow="' + Math.floor(pos) + '" aria-valuetext="' + fmt(pos) + ' of ' + fmt(tr.d) + '"' }) +
-        '<div class="pc over"><button type="button" class="dim" data-act="shuffle" aria-pressed="' + shuffle + '" aria-label="Shuffle"><svg class="i" viewBox="0 0 24 24"><path d="M16 4h4v4M4 19L20 4M20 16v4h-4M14 14l6 6M4 5l5 5"/></svg></button>' +
-        '<button type="button" data-act="prev" aria-label="Previous">' + shape(PREV) + '</button><button type="button" class="round" data-act="pp" aria-label="' + (playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button><button type="button" data-act="next" aria-label="Next">' + shape(NEXT) + '</button>' +
-        '<button type="button" class="dim" data-act="repeat" aria-pressed="' + repeat + '" aria-label="Repeat"><svg class="i" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button></div></div>';
+        { cls: 'big player', lv: pos / tr.d, edge: 'side', c: tr.c1, move: playing, attr: 'data-drag="song" role="slider" tabindex="0" aria-label="' + n_('Position in the song') + '" aria-valuemin="0" aria-valuemax="' + tr.d + '" aria-valuenow="' + Math.floor(pos) + '" aria-valuetext="' + fmt(pos) + n_(' of ') + fmt(tr.d) + '"' }) +
+        '<div class="pc over"><button type="button" class="dim" data-act="shuffle" aria-pressed="' + shuffle + '" aria-label="' + n_('Shuffle') + '"><svg class="i" viewBox="0 0 24 24"><path d="M16 4h4v4M4 19L20 4M20 16v4h-4M14 14l6 6M4 5l5 5"/></svg></button>' +
+        '<button type="button" data-act="prev" aria-label="' + n_('Previous') + '">' + shape(PREV) + '</button><button type="button" class="round" data-act="pp" aria-label="' + n_(playing ? 'Pause' : 'Play') + '">' + shape(playing ? PAUSE : PLAY) + '</button><button type="button" data-act="next" aria-label="' + n_('Next') + '">' + shape(NEXT) + '</button>' +
+        '<button type="button" class="dim" data-act="repeat" aria-pressed="' + repeat + '" aria-label="' + n_('Repeat') + '"><svg class="i" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button></div></div>';
     },
     cal: function () {
       var now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - (now.getDay() + 6) % 7);
-      var week = ''; for (var i = 0; i < 7; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i); week += '<span' + (d.toDateString() === now.toDateString() ? ' class="now"' : '') + '>' + new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d) + '<b>' + d.getDate() + '</b></span>'; }
+      var week = ''; for (var i = 0; i < 7; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i); week += '<span' + (d.toDateString() === now.toDateString() ? ' class="now"' : '') + '>' + weekday(d) + '<b>' + d.getDate() + '</b></span>'; }
       var X = function (h) { return ((h - 8) / 14 * 100).toFixed(2) + '%'; }, rib = '';
       for (var h = 8; h < 22; h += 2) rib += '<i style="left:calc(' + X(h) + ' + 8px)">' + h + '</i>';
-      dayEvents().forEach(function (e, i, all) { var room = ((all[i + 1] ? all[i + 1].a : 22) - e.a) / 14 * 100; rib += '<u style="left:' + X(e.a) + ';width:calc(' + ((e.b - e.a) / 14 * 100).toFixed(2) + '% - 2px)"></u><em class="trim" style="left:' + X(e.a) + ';max-width:calc(' + room.toFixed(2) + '% - 8px)">' + (e.next ? 'Download' : e.n) + '</em>'; });
-      return '<div class="cal-top"><div class="cal-next"><span><b class="trim">Download Notcholino</b><small class="trim">' + nextIn() + '</small></span><a class="n-btn acc" href="' + downloadUrl + '">Join</a></div><div class="week">' + week + '</div></div>' +
+      dayEvents().forEach(function (e, i, all) { var room = ((all[i + 1] ? all[i + 1].a : 22) - e.a) / 14 * 100; rib += '<u style="left:' + X(e.a) + ';width:calc(' + ((e.b - e.a) / 14 * 100).toFixed(2) + '% - 2px)"></u><em class="trim" style="left:' + X(e.a) + ';max-width:calc(' + room.toFixed(2) + '% - 8px)">' + n_(e.next ? 'Download' : e.n) + '</em>'; });
+      return '<div class="cal-top"><div class="cal-next"><span><b class="trim">' + n_('Download Notcholino') + '</b><small class="trim">' + nextIn() + '</small></span><a class="n-btn acc" href="' + downloadUrl + '">' + n_('Join') + '</a></div><div class="week">' + week + '</div></div>' +
         glass('day', rib, { cls: 'ribbon', edge: 'side', lv: Math.min(Math.max((now.getHours() + now.getMinutes() / 60 - 8) / 14, 0), 1) });
     },
     espresso: function () {
       var m = esMin(), marks = [6, 4, 2].map(function (h) { return '<span class="h" style="top:' + (1 - h / 8) * 100 + '%">' + h + ' h</span>'; }).join('');
-      return '<div style="position:relative">' + glass('es', '<span class="top">' + svg('cup') + 'Espresso</span><span><b data-es>' + (m ? hm(m) : 'Off') + '</b><small class="trim" style="margin-top:6px" data-es2>' + esLine(m) + '</small></span>' + marks,
-        { cls: 'big es', lv: Math.min(m / 480, 1), move: m > 0, attr: 'data-drag="es" role="slider" tabindex="0" aria-label="How long to stay awake" aria-valuemin="0" aria-valuemax="480" aria-valuenow="' + m + '" aria-valuetext="' + (m ? hm(m) : 'Off') + '"' }) + '</div>';
+      return '<div style="position:relative">' + glass('es', '<span class="top">' + svg('cup') + 'Espresso</span><span><b data-es>' + (m ? hm(m) : n_('Off')) + '</b><small class="trim" style="margin-top:6px" data-es2>' + esLine(m) + '</small></span>' + marks,
+        { cls: 'big es', lv: Math.min(m / 480, 1), move: m > 0, attr: 'data-drag="es" role="slider" tabindex="0" aria-label="' + n_('How long to stay awake') + '" aria-valuemin="0" aria-valuemax="480" aria-valuenow="' + m + '" aria-valuetext="' + (m ? hm(m) : n_('Off')) + '"' }) + '</div>';
     },
     tomato: function () {
-      var N = ['First', 'Second', 'Third', 'Fourth'], line = !tom.on ? 'Work, then 5 min of break' : (tom.work ? N[tom.round - 1] + ' round of four' : 'Break') + (tom.paused ? ', paused' : '');
-      var B = function (a, l, c) { return '<button type="button" class="n-btn ' + (c || '') + '" data-tom="' + a + '">' + l + '</button>'; };
-      return '<div class="deck-t"><svg class="dial" preserveAspectRatio="xMidYMax meet" viewBox="0 0 400 208"' + (tom.on ? ' aria-hidden="true"' : ' data-drag="tom" role="slider" tabindex="0" aria-label="Minutes of work" aria-valuemin="1" aria-valuemax="60" aria-valuenow="' + tom.min + '"') + '>' + dial() + '</svg>' +
+      var N = ['First', 'Second', 'Third', 'Fourth'], line = !tom.on ? n_('Work, then 5 min of break') : (tom.work ? n_(N[tom.round - 1]) + n_(' round of four') : n_('Break')) + (tom.paused ? n_(', paused') : '');
+      var B = function (a, l, c) { return '<button type="button" class="n-btn ' + (c || '') + '" data-tom="' + a + '">' + n_(l) + '</button>'; };
+      return '<div class="deck-t"><svg class="dial" preserveAspectRatio="xMidYMax meet" viewBox="0 0 400 208"' + (tom.on ? ' aria-hidden="true"' : ' data-drag="tom" role="slider" tabindex="0" aria-label="' + n_('Minutes of work') + '" aria-valuemin="1" aria-valuemax="60" aria-valuenow="' + tom.min + '"') + '>' + dial() + '</svg>' +
         '<div><b data-tm>' + (tom.on ? fmt(tom.left) : tom.min + ' min') + '</b><p>' + line + '</p><span>' + (tom.on ? B('pause', tom.paused ? 'Resume' : 'Pause', 'ink') + B('skip', 'Skip') + B('stop', 'Stop') : B('start', 'Start', 'acc')) + '</span></div></div>';
     },
     clippy: function () {
-      var S = function (i, s) { return '<small>' + (flash['c' + i] ? 'Copied' : s) + '</small>'; };
-      return '<div class="p-head"><b>Copied today</b></div><div class="clips"><button type="button" class="clip" data-clip="1"><span>See you at 20:00 outside the cinema, I have the tickets</span>' + S(1, 'Messages, just now') + '</button>' +
-        '<button type="button" class="clip" data-clip="2" style="width:120px;background:#e9785c"><span style="font-weight:600">#E9785C</span>' + S(2, 'Picker, 10:42') + '</button><button type="button" class="clip pic" data-clip="3" aria-label="A picture">' + art(7).replace('class="art"', '') + '</button>' +
+      var S = function (i, s) { return '<small>' + n_(flash['c' + i] ? 'Copied' : s) + '</small>'; };
+      return '<div class="p-head"><b>' + n_('Copied today') + '</b></div><div class="clips"><button type="button" class="clip" data-clip="1"><span>' + n_('See you at 20:00 outside the cinema, I have the tickets') + '</span>' + S(1, 'Messages, just now') + '</button>' +
+        '<button type="button" class="clip" data-clip="2" style="width:120px;background:#e9785c"><span style="font-weight:600">#E9785C</span>' + S(2, 'Picker, 10:42') + '</button><button type="button" class="clip pic" data-clip="3" aria-label="' + n_('A picture') + '">' + art(7).replace('class="art"', '') + '</button>' +
         '<button type="button" class="clip code" data-clip="4"><span>git switch main\ngit pull --ff-only\nnpm test</span>' + S(4, 'Terminal, 9:58') + '</button></div>';
     },
     nudge: function () {
       var P = 'M56 208v-10c0-42 41-62 72-72v-18c-17-12-22-31-22-50 0-34 20-50 44-50s44 16 44 50c0 19-5 38-22 50v18c31 10 72 30 72 72v10z';
-      return '<div class="two"><svg class="bust" viewBox="0 0 300 208" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (on.nudge ? '<path class="me" d="' + P + '" style="transform:' + (flash.sit ? 'none' : 'translateY(24px) rotate(-4deg)') + '"/>' : '') + '<path d="' + P + '" fill="none" stroke="#b3b1aa" stroke-width="1.6" stroke-dasharray="5 5"/></svg><div><h4>' + (!on.nudge ? 'Nudge is off' : flash.sit ? 'You are doing fine' : 'You are sinking a little') + '</h4><p>' + (on.nudge ? 'The dotted line is how you want to sit' : 'Sit the way you want to sit, then start') + '</p>' +
-        '<span style="display:flex;gap:8px"><button type="button" class="n-btn ' + (on.nudge ? '' : 'acc') + '" data-tap="nudge">' + (on.nudge ? 'Stop' : 'Start') + '</button>' + (on.nudge ? '<button type="button" class="n-btn" data-act="sit">Sit up</button>' : '') + '</span><div class="counts"><span><b>1</b>nails</span><span><b>2</b>face</span><span><b>0</b>hair</span><span><b>3</b>slouches</span></div></div></div>';
+      return '<div class="two"><svg class="bust" viewBox="0 0 300 208" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (on.nudge ? '<path class="me" d="' + P + '" style="transform:' + (flash.sit ? 'none' : 'translateY(24px) rotate(-4deg)') + '"/>' : '') + '<path d="' + P + '" fill="none" stroke="#b3b1aa" stroke-width="1.6" stroke-dasharray="5 5"/></svg><div><h4>' + n_(!on.nudge ? 'Nudge is off' : flash.sit ? 'You are doing fine' : 'You are sinking a little') + '</h4><p>' + n_(on.nudge ? 'The dotted line is how you want to sit' : 'Sit the way you want to sit, then start') + '</p>' +
+        '<span style="display:flex;gap:8px"><button type="button" class="n-btn ' + (on.nudge ? '' : 'acc') + '" data-tap="nudge">' + n_(on.nudge ? 'Stop' : 'Start') + '</button>' + (on.nudge ? '<button type="button" class="n-btn" data-act="sit">' + n_('Sit up') + '</button>' : '') + '</span><div class="counts"><span><b>1</b>' + n_('nails') + '</span><span><b>2</b>' + n_('face') + '</span><span><b>0</b>' + n_('hair') + '</span><span><b>3</b>' + n_('slouches') + '</span></div></div></div>';
     }
   };
   /* The kitchen timer: the minute under the mark is the one that counts */
@@ -1069,9 +1092,9 @@
   }
   function generic(id) {
     var f = byId[id], R = { batlife: [['Health', '91 %'], ['Cycles', '214'], ['Using', '8.4 W'], ['Time left', '5h 12m'], ['Temperature', '31 °C']], hotter: [['Average', Math.round(hot) + ' °C'], ['Highest', Math.round(hot + 5) + ' °C'], ['Pressure', 'Normal']], pinger: [['To', '1.1.1.1'], ['Lost', '0 of 30'], ['VPN', 'Off']] }[id];
-    return '<div class="two gen">' + glass('g-' + id, svg(f.icon) + '<span><b>' + f.st() + '</b><small>' + f.name + '</small></span>', { cls: 'big', lv: f.lv ? f.lv() : 0, move: false }) + '<dl class="rows">' + R.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div>';
+    return '<div class="two gen">' + glass('g-' + id, svg(f.icon) + '<span><b>' + n_(f.st()) + '</b><small>' + f.name + '</small></span>', { cls: 'big', lv: f.lv ? f.lv() : 0, move: false }) + '<dl class="rows">' + R.map(function (r) { return '<div><dt>' + n_(r[0]) + '</dt><dd>' + n_(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
   }
-  function esLine(m) { return m ? 'Awake until ' + clock(new Date(Date.now() + m * 60000)) + '. Drag me' : 'Your Mac sleeps as usual. Drag up'; }
+  function esLine(m) { return m ? n_('Awake until ') + clock(new Date(Date.now() + m * 60000)) + n_('. Drag me') : n_('Your Mac sleeps as usual. Drag up'); }
 
   function render() {
     var had = document.activeElement && pageEl.contains(document.activeElement) ? document.activeElement : null, sel = '';
@@ -1080,7 +1103,7 @@
     pageEl.innerHTML = PAGES[page] ? PAGES[page]() : generic(page);
     if (x && pageEl.querySelector('.clips')) pageEl.querySelector('.clips').scrollLeft = x;
     if (sel) { var again = pageEl.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
-    $('n-top').innerHTML = [['home', 'Functions'], ['music', 'Now playing'], ['cal', 'Calendar']].map(function (p) { return '<button type="button" data-go="' + p[0] + '" aria-label="' + p[1] + '" aria-current="' + (page === p[0] || (p[0] === 'home' && byId[page] !== undefined)) + '">' + svg(p[0]) + '</button>'; }).join('');
+    $('n-top').innerHTML = [['home', 'Functions'], ['music', 'Now playing'], ['cal', 'Calendar']].map(function (p) { return '<button type="button" data-go="' + p[0] + '" aria-label="' + n_(p[1]) + '" aria-current="' + (page === p[0] || (p[0] === 'home' && byId[page] !== undefined)) + '">' + svg(p[0]) + '</button>'; }).join('');
     size(); if (still || !raf) draw(performance.now());
   }
   /* Once a second: only what changed, so focus and screen readers stay where they are */
@@ -1136,8 +1159,8 @@
   function setEs(m) {
     m = Math.max(0, Math.min(480, m)); es = m ? { end: Date.now() + m * 60000, total: m } : { end: null };
     var g = pageEl.querySelector('.es'); if (!g) return;
-    g.dataset.lv = m / 480; g.setAttribute('aria-valuenow', m); g.setAttribute('aria-valuetext', m ? hm(m) : 'Off');
-    g.querySelectorAll('[data-es]').forEach(function (s) { s.textContent = m ? hm(m) : 'Off'; }); g.querySelectorAll('[data-es2]').forEach(function (s) { s.textContent = esLine(m); });
+    g.dataset.lv = m / 480; g.setAttribute('aria-valuenow', m); g.setAttribute('aria-valuetext', m ? hm(m) : n_('Off'));
+    g.querySelectorAll('[data-es]').forEach(function (s) { s.textContent = m ? hm(m) : n_('Off'); }); g.querySelectorAll('[data-es2]').forEach(function (s) { s.textContent = esLine(m); });
   }
   pageEl.addEventListener('pointerdown', function (e) { var g = e.target.closest('[data-drag]'); if (!g || e.button) return; drag = g; g.setPointerCapture(e.pointerId); dragTo(e); });
   pageEl.addEventListener('pointermove', function (e) { if (drag) dragTo(e); });
