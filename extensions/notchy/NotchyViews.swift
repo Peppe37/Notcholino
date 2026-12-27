@@ -143,7 +143,7 @@ struct NotchyNotchView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(words.title), \(words.detail)")
+        .accessibilityLabel(words.detail.isEmpty ? words.title : "\(words.title), \(words.detail)")
     }
 
     static func words(_ meaning: NotchyIntent, hasAI: Bool) -> (symbol: String, title: String, detail: String) {
@@ -357,10 +357,15 @@ private struct TimerRow: View {
                     PlainIcon(symbol: timer.paused == nil ? "pause.fill" : "play.fill", name: timer.paused == nil ? String(localized: "Pause") : String(localized: "Go on"), ink: Level.ink) { NotchyDay.shared.pause(timer) }
                     PlainIcon(symbol: "xmark", name: String(localized: "Remove the timer"), ink: Level.ink) { NotchyDay.shared.remove(timer) }
                 }
-                .background(Level.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).padding(.trailing, 4)
+                .background(Level.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).padding(.trailing, 4).accessibilityHidden(true)
             }
         }
         .onHover { over = $0 }
+        // The buttons are there only under the pointer: the same things, for who does not use one
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Five more minutes")) { NotchyDay.shared.add(minutes: 5, to: timer) }
+        .accessibilityAction(named: timer.paused == nil ? Text("Pause") : Text("Go on")) { NotchyDay.shared.pause(timer) }
+        .accessibilityAction(named: Text("Remove the timer")) { NotchyDay.shared.remove(timer) }
     }
 }
 
@@ -400,6 +405,7 @@ private struct TaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.title).accessibilityValue(ticked ? String(localized: "done") : String(localized: "to do"))
+            .accessibilityAction(named: Text("Move it to tomorrow")) { if !ticked { NotchyDay.shared.postpone(task) } }
             if over && !ticked { Button("Tomorrow") { NotchyDay.shared.postpone(task) }.buttonStyle(LevelButtonStyle(height: 28)).help("Move it to tomorrow") }
             else { Text(due).font(Level.font(14)).foregroundStyle(Level.secondary) }
         }

@@ -45,6 +45,9 @@ struct ShelfNotchView: View {
                 }
                 Spacer()
                 if !shelf.items.isEmpty {
+                    Button("AirDrop") { shelf.airDrop(shelf.items) }
+                        .buttonStyle(LevelButtonStyle())
+                        .help("Send everything on the Shelf with AirDrop")
                     Button("Clear") { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { shelf.removeAll() } }
                         .buttonStyle(LevelButtonStyle())
                 }
@@ -108,7 +111,7 @@ private struct ShelfTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                 if hovered {
-                    Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { shelf.remove(item) } } label: {
+                    Button(action: remove) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 17))
                             .symbolRenderingMode(.palette)
@@ -116,6 +119,7 @@ private struct ShelfTile: View {
                     }
                     .buttonStyle(.plain)
                     .offset(x: 5, y: -5)
+                    .help("Remove").accessibilityLabel("Remove")
                 }
             }
             Text(item.name)
@@ -134,7 +138,32 @@ private struct ShelfTile: View {
             shelf.draggingOut = true
             return NSItemProvider(contentsOf: shelf.url(for: item)) ?? NSItemProvider()
         }
-        .onTapGesture(count: 2) { NSWorkspace.shared.open(shelf.url(for: item)) }
-        .help("Drag it where you need it. Double-click to open.")
+        .onTapGesture(count: 2) { open() }
+        .contextMenu {
+            Button("Open", action: open)
+            Button("Show in Finder", action: reveal)
+            Divider()
+            Button("Copy", action: copy)
+            Button("Send with AirDrop") { shelf.airDrop([item]) }
+            Divider()
+            Button("Remove", action: remove)
+        }
+        .help("Drag it where you need it. Double-click to open, right-click for more.")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.name)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open() }
+        .accessibilityAction(named: Text("Show in Finder")) { reveal() }
+        .accessibilityAction(named: Text("Copy")) { copy() }
+        .accessibilityAction(named: Text("Send with AirDrop")) { shelf.airDrop([item]) }
+        .accessibilityAction(named: Text("Remove")) { remove() }
     }
+
+    private func open() { NSWorkspace.shared.open(shelf.url(for: item)) }
+    private func reveal() { NSWorkspace.shared.activateFileViewerSelecting([shelf.url(for: item)]) }
+    private func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([shelf.url(for: item) as NSURL])
+    }
+    private func remove() { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { shelf.remove(item) } }
 }

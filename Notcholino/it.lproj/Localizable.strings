@@ -199,6 +199,10 @@
 
 /* Shelf */
 "Shelf" = "Shelf";
+"Send everything on the Shelf with AirDrop" = "Manda con AirDrop tutto quello che c'è sullo Shelf";
+"Send with AirDrop" = "Manda con AirDrop";
+"AirDrop" = "AirDrop";
+"Drag it where you need it. Double-click to open, right-click for more." = "Trascinalo dove ti serve. Doppio clic per aprirlo, clic destro per il resto.";
 "Show the Shelf" = "Mostra lo Shelf";
 "On the Shelf" = "Sullo Shelf";
 "Empty the Shelf" = "Svuota lo Shelf";
@@ -215,7 +219,6 @@
 "Keep it here" = "Tienilo qui";
 "Ask %@" = "Chiedi a %@";
 "Clear" = "Svuota";
-"Drag it where you need it. Double-click to open." = "Trascinalo dove ti serve. Doppio clic per aprirlo.";
 "Image" = "Immagine";
 
 /* Music */

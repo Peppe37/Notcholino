@@ -119,5 +119,7 @@ private struct CityRow: View {
             Button("Remove \(city.name)") { cities.remove(city) }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Show on the Button")) { cities.first(city) }
+        .accessibilityAction(named: Text("Remove \(city.name)")) { cities.remove(city) }
     }
 }
