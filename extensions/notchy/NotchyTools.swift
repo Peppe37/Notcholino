@@ -41,6 +41,44 @@ enum NotchyTools {
         }
     }
 
+    /// The weather as an answer, without an AI
+    static func weatherReply(for text: String) async -> String {
+        let place = placeName(in: text) ?? lastWords(of: text) ?? NotchySettings.shared.homeCity.trimmingCharacters(in: .whitespaces)
+        guard !place.isEmpty else { return "Which city? Write “weather Rome”, or set your city in Settings → Notchy." }
+        do {
+            guard let spot = try await geocode(place) else { return "There is no place called \(place)." }
+            return "\(spot.name)\(spot.region.isEmpty ? "" : ", \(spot.region)")\n" + (try await forecast(spot, dates: false))
+        } catch { return "The weather could not be read right now: \(error.localizedDescription)" }
+    }
+
+    /// "meteo Bari": the place is all that is left
+    private static func lastWords(of text: String) -> String? {
+        let gone: Set<String> = ["meteo", "weather", "forecast", "previsioni", "che", "tempo", "fa", "piove", "pioverà", "oggi", "domani", "today", "tomorrow", "will", "it", "rain", "is", "raining", "the"]
+        let left = text.replacingOccurrences(of: "[?!.,;:]", with: " ", options: .regularExpression).split(separator: " ").filter { !gone.contains($0.lowercased()) }
+        return left.isEmpty ? nil : left.joined(separator: " ")
+    }
+
+    /// What time it is somewhere else, and how far that is from here
+    static func clock(in place: String) async throws -> String {
+        guard let spot = try await geocode(place), let zone = spot.zone.flatMap(TimeZone.init(identifier:)) else { return "There is no place called \(place)." }
+        let f = DateFormatter(); f.timeZone = zone; f.setLocalizedDateFormatFromTemplate("EEE HH:mm")
+        let hours = Double(zone.secondsFromGMT() - TimeZone.current.secondsFromGMT()) / 3600
+        let gap = hours == 0 ? "Same time as here" : "\(NotchySums.write(abs(hours))) hour\(abs(hours) == 1 ? "" : "s") \(hours > 0 ? "ahead of" : "behind") you"
+        return "\(f.string(from: Date())) in \(spot.name)\n\(gap)"
+    }
+
+    /// The European Central Bank's rates of the day (frankfurter.dev, no key). Only the two currencies leave the Mac.
+    static func exchange(_ amount: Double, from: String, to: String) async throws -> String {
+        var c = URLComponents(string: "https://api.frankfurter.dev/v1/latest")!
+        c.queryItems = [URLQueryItem(name: "base", value: from), URLQueryItem(name: "symbols", value: to)]
+        let (data, _) = try await URLSession.shared.data(from: c.url!)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any], let rate = (json["rates"] as? [String: Any])?[to] as? Double else {
+            throw NotchyAIError(message: "The exchange rate could not be read right now.")
+        }
+        let f = NumberFormatter(); f.numberStyle = .currency; f.currencyCode = to
+        return "\(f.string(from: NSNumber(value: amount * rate)) ?? NotchySums.write(amount * rate))\n1 \(from) = \(NotchySums.write(rate)) \(to), European Central Bank, \(json["date"] as? String ?? "today")"
+    }
+
     /// "che tempo fa a Palo del Colle domani" → "Palo del Colle". Looks for a place after a preposition, stopping at time words.
     static func placeName(in text: String) -> String? {
         let stops = ["oggi", "domani", "dopodomani", "stasera", "stanotte", "stamattina", "adesso", "ora", "today", "tomorrow", "tonight", "now", "this", "next", "questa", "settimana", "week"]
@@ -60,7 +98,7 @@ enum NotchyTools {
         return nil
     }
 
-    private struct Spot { let name: String; let region: String; let lat: Double; let lon: Double }
+    private struct Spot { let name: String; let region: String; let lat: Double; let lon: Double; let zone: String? }
 
     private static func geocode(_ place: String) async throws -> Spot? {
         // The name as said, then without its last word (a stray "domani" or "adesso" would make it fail)
@@ -75,13 +113,13 @@ enum NotchyTools {
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let r = (json["results"] as? [[String: Any]])?.first,
                let lat = r["latitude"] as? Double, let lon = r["longitude"] as? Double {
-                return Spot(name: r["name"] as? String ?? name, region: (r["admin1"] as? String) ?? (r["country"] as? String) ?? "", lat: lat, lon: lon)
+                return Spot(name: r["name"] as? String ?? name, region: (r["admin1"] as? String) ?? (r["country"] as? String) ?? "", lat: lat, lon: lon, zone: r["timezone"] as? String)
             }
         }
         return nil
     }
 
-    private static func forecast(_ s: Spot) async throws -> String {
+    private static func forecast(_ s: Spot, dates: Bool = true) async throws -> String {
         var c = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         c.queryItems = [
             URLQueryItem(name: "latitude", value: String(s.lat)), URLQueryItem(name: "longitude", value: String(s.lon)),
@@ -103,7 +141,7 @@ enum NotchyTools {
             let rain = d["precipitation_probability_max"] as? [Int] ?? []
             for (i, day) in days.enumerated() where i < 3 {
                 let label = ["Today", "Tomorrow", "Day after tomorrow"][i]
-                lines.append("\(label) (\(day)): \(describe(i < codes.count ? codes[i] : nil)), \(i < lo.count ? String(format: "%.0f", lo[i]) : "?")–\(i < hi.count ? String(format: "%.0f", hi[i]) : "?")°C, rain chance \(i < rain.count ? "\(rain[i])%" : "?").")
+                lines.append("\(label)\(dates ? " (\(day))" : ""): \(describe(i < codes.count ? codes[i] : nil)), \(i < lo.count ? String(format: "%.0f", lo[i]) : "?")–\(i < hi.count ? String(format: "%.0f", hi[i]) : "?")°C, rain chance \(i < rain.count ? "\(rain[i])%" : "?").")
             }
         }
         return lines.joined(separator: "\n")
@@ -126,5 +164,37 @@ enum NotchyTools {
         case 95...99: return "thunderstorm"
         default: return "unknown"
         }
+    }
+}
+
+/// Finds the apps and the folders of this Mac by name
+enum NotchyFinder {
+    private static let folders: [String: FileManager.SearchPathDirectory] = [
+        "downloads": .downloadsDirectory, "download": .downloadsDirectory, "scaricati": .downloadsDirectory, "desktop": .desktopDirectory, "scrivania": .desktopDirectory,
+        "documents": .documentDirectory, "documenti": .documentDirectory, "pictures": .picturesDirectory, "immagini": .picturesDirectory, "movies": .moviesDirectory,
+        "filmati": .moviesDirectory, "music folder": .musicDirectory, "applications": .applicationDirectory, "applicazioni": .applicationDirectory
+    ]
+
+    static func find(_ name: String) -> URL? {
+        let wanted = name.lowercased().trimmingCharacters(in: .whitespaces)
+        guard !wanted.isEmpty else { return nil }
+        if let folder = folders[wanted] { return FileManager.default.urls(for: folder, in: folder == .applicationDirectory ? .localDomainMask : .userDomainMask).first }
+        let named = apps()
+        return named.first { $0.name == wanted }?.url ?? named.first { $0.name.hasPrefix(wanted) }?.url
+            ?? named.first { $0.name.split(separator: " ").contains { $0.hasPrefix(wanted) } }?.url
+            ?? named.first { $0.name.contains(wanted) }?.url
+    }
+
+    /// By the name in Finder, in the Mac's language, and by the name of the file
+    private static func apps() -> [(name: String, url: URL)] {
+        let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path
+        let found = ["/Applications", "/System/Applications", "/Applications/Utilities", "/System/Applications/Utilities", "/System/Cryptexes/App/System/Applications", home].flatMap { path in
+            ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "app" }
+        }
+        return found.flatMap { url -> [(name: String, url: URL)] in
+            let file = url.deletingPathExtension().lastPathComponent.lowercased()
+            let shown = FileManager.default.displayName(atPath: url.path).lowercased().replacingOccurrences(of: ".app", with: "")
+            return shown == file ? [(file, url)] : [(file, url), (shown, url)]
+        }.sorted { $0.name.count < $1.name.count }
     }
 }

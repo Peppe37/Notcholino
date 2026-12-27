@@ -25,6 +25,7 @@ t nudge plugins/nudge/NudgeDetector.swift
 t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
 t vikunja extensions/vikunja/VikunjaClient.swift
 t notchy extensions/notchy/NotchyTurn.swift
+t understanding extensions/notchy/NotchyUnderstanding.swift
 t prompter extensions/prompter/PrompterStore.swift
 t crew extensions/crew/CrewJSON.swift extensions/crew/CrewAgents.swift extensions/crew/CrewReader.swift extensions/crew/CrewServer.swift extensions/crew/CrewProcess.swift extensions/crew/CrewStore.swift
 

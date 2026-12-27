@@ -109,6 +109,12 @@ final class NotchyAssistant: ObservableObject {
     /// Something said out loud or typed. The day's agenda is added only when the words are about the day, so most questions cost nothing extra.
     func ask(_ spoken: String) {
         asked = spoken
+        if NotchySettings.shared.providerID(for: .text) == nil {
+            // Without an AI, what is said is understood as what is written
+            if let intent = NotchyUnderstanding.read(spoken).first, !{ if case .ask = intent { true } else { false } }() { perform(intent) }
+            else { finish(.failed("Choose an AI in Settings to ask questions. Timers, reminders and sums work without one.")) }
+            return
+        }
         if NotchySettings.shared.voiceCommands { route(spoken); return }
         let lower = spoken.lowercased()
         let aboutDay = ["calendar", "calendario", "agenda", "today", "oggi", "giornata", "day", "impegn", "meeting", "riunion", "appuntament",
@@ -189,6 +195,88 @@ final class NotchyAssistant: ObservableObject {
         undoLabel = nil
     }
 
+    // MARK: What was understood without any AI
+
+    /// The last thing it did for you, in a few words, for as long as it can be taken back
+    @Published private(set) var did: String?
+    private var didTask: Task<Void, Never>?
+
+    /// Does what a line was understood to mean. True if the field can be emptied.
+    func perform(_ intent: NotchyIntent) {
+        guard NotchySettings.shared.enabled else { return }
+        task?.cancel(); clearUndo()
+        state = .idle
+        switch intent {
+        case .timer(let seconds, let label):
+            NotchyDay.shared.addTimer(seconds, label: label)
+            // It is on the page already
+            if !NotchyStage.shared.pageVisible { tell("\(NotchyDay.words(Double(seconds)))\(label.isEmpty ? "" : ", \(label)")") }
+            NotchyPresence.shared.peek(mood: .happy, seconds: 2)
+        case .reminder(let title, let due, let hasTime): save(.reminder(title: title, due: due, hasTime: hasTime, notes: nil, list: nil))
+        case .event(let title, let start, let end): save(.event(title: title, start: start, end: end, allDay: false, location: nil, notes: nil, calendar: nil))
+        case .note(let text): save(.note(title: nil, body: text))
+        case .result(let value, _):
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string)
+            tell("\(value) copied")
+        case .open(let name):
+            guard let url = NotchyFinder.find(name) else { asked = name; finish(.failed("There is no app or folder called \(name) on this Mac.")); return }
+            NSWorkspace.shared.open(url)
+            NotchyStage.shared.close(after: 0)
+        case .site(let url):
+            NSWorkspace.shared.open(url)
+            NotchyStage.shared.close(after: 0)
+        case .money(let amount, let from, let to): look(up: "\(NotchySums.write(amount)) \(from) in \(to)") { try await NotchyTools.exchange(amount, from: from, to: to) }
+        case .clock(let place): look(up: "Time in \(place)") { try await NotchyTools.clock(in: place) }
+        case .weather(let question): look(up: question) { await NotchyTools.weatherReply(for: question) }
+        case .ask(let question):
+            guard NotchySettings.shared.providerID(for: .text) != nil else { NotchyBridge.shared.host?.openSettings(); return }
+            ask(question)
+        }
+    }
+
+    private func save(_ command: NotchyCommand) {
+        task = Task { @MainActor [weak self] in
+            do {
+                let done = try await NotchyDoer.run(command)
+                guard let self, !Task.isCancelled else { return }
+                self.setUndo(done)
+                self.tell(done.summary)
+                NotchyPresence.shared.peek(mood: .happy, seconds: 2)
+                NotchyDay.shared.refresh()
+            } catch { self?.finish(.failed(error.localizedDescription)) }
+        }
+    }
+
+    /// Something that has to be looked up, but not by an AI
+    private func look(up label: String, _ find: @escaping () async throws -> String) {
+        asked = label
+        state = .thinking(label)
+        thread = []
+        task = Task { @MainActor [weak self] in
+            do {
+                let found = try await find()
+                if !Task.isCancelled { self?.finish(.reply(found)) }
+            } catch { if !Task.isCancelled { self?.finish(.failed(error.localizedDescription)) } }
+        }
+    }
+
+    /// Something you did on the page itself, that can be taken back too
+    func didByHand(_ text: String, undo: (() async -> Void)?) {
+        clearUndo()
+        if let undo { undoAction = undo; undoLabel = text }
+        tell(text)
+    }
+
+    private func tell(_ text: String) {
+        did = text
+        if !NotchyStage.shared.pageVisible { NotchyBridge.shared.popup(icon: "checkmark", title: "Done", subtitle: text, seconds: 4) }
+        didTask?.cancel()
+        didTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            if !Task.isCancelled { self?.did = nil }
+        }
+    }
+
     #if DEBUG
     /// The demo video's made-up answer: Notchy looks thoughtful for a moment, then answers with the text it was given
     func demoReply(thinking seconds: Double, text: String) {
@@ -209,7 +297,9 @@ final class NotchyAssistant: ObservableObject {
         clearUndo()
         Task { @MainActor [weak self] in
             await action()
-            self?.finish(.reply("Undone."))
+            NotchyDay.shared.refresh()
+            // On its page the thing is seen to go
+            if self?.did != nil { self?.did = nil } else { self?.finish(.reply("Undone.")) }
         }
     }
 
