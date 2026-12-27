@@ -127,6 +127,13 @@ final class ShelfManager: ObservableObject {
         save()
     }
 
+    /// Opens the AirDrop window of macOS with the files in it: who receives them is chosen there
+    func airDrop(_ sent: [ShelfItem]) {
+        let files = sent.map { url(for: $0) }
+        guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: files) else { NSSound.beep(); return }
+        service.perform(withItems: files)
+    }
+
     func removeAll() {
         let old = items
         items = []

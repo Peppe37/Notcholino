@@ -5,7 +5,7 @@
   "description": "The last things you copied, each looking like what it is, ready to copy again.",
   "author": "Giuseppe",
   "icon": "doc.on.clipboard",
-  "version": "0.3.1-alpha",
+  "version": "0.3.2-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
   "details": "Text, links, colors, code, images and files each look different in the gallery, with the app they came from. Files show what is in them, as in the Finder. Links can show the title and picture of their page, if you turn it on in Settings. Clippy keeps the last 20, or from 5 to 50 if you change it in Settings. Click one to copy it again, or search by word or by app. The list lives in memory: it is never written to disk, and it is gone when Notcholino quits. Anything a password manager marks as secret is left out.",

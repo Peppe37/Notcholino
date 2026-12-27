@@ -5,7 +5,7 @@
   "description": "Tells you when you bite your nails, touch your face or hair, or slouch.",
   "author": "Giuseppe",
   "icon": "hand.raised.fill",
-  "version": "0.3.3-beta",
+  "version": "0.3.4-beta",
   "apiVersion": 1,
   "minAppVersion": "1.2.0",
   "details": "Press Start, sit the way you want to sit, and carry on working. If your fingers stay at your mouth, your hand on your face or in your hair, or you sink in the chair, a small message comes out of the notch. You choose which habits it watches for, how many seconds to wait, and whether you get a message, a sound or both. The camera looks at about three small pictures a second. They are read on your Mac and discarded, never saved or sent. Nudge can't tell a hand on your face from one in front of it, so eating or a phone call can set it off.",

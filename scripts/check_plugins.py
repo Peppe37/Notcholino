@@ -65,6 +65,10 @@ for it in store_items.items():
     found, bad = store_items.scan(folder)
     if official:
         if f"\n  {m.get('target')}:" not in project: fail(label, f"project.yml has no target \"{m.get('target')}\"")
+        else:
+            # The bundle takes its version from project.yml: a release stops when the two differ
+            built = re.search(r'MARKETING_VERSION: "?([^"\n]+)', project.split(f"\n  {m.get('target')}:", 1)[1])
+            if not built or built.group(1) != m.get("version"): fail(label, f"project.yml: MARKETING_VERSION of {m.get('target')} must be \"{m.get('version')}\"")
         continue
 
     # --- Community items: made by someone else, so everything has to be visible to the reviewer ---

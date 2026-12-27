@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2-beta] - 2026-12-27
+
+### Fixed
+- When a shortcut does not finish, the popup shows only the reason.
+
 ## [0.1.1-beta] - 2026-12-27
 
 ### Added

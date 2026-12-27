@@ -5,7 +5,7 @@
   "description": "Locks the screen, turns the display off or starts the screen saver.",
   "author": "Giuseppe",
   "icon": "lock.display",
-  "version": "0.1.1-alpha",
+  "version": "0.1.2-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "Three actions macOS keeps in menus and corners, one click away in the notch. Each happens as soon as you click it, and you can give your favorite a keyboard shortcut.",

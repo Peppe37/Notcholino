@@ -1,6 +1,11 @@
 # Notchy
 
-## [0.5.1-beta] - 2026-12-27
+## [0.5.3-beta] - 2026-12-27
+
+- With VoiceOver you can pause, lengthen and remove a timer, and move a reminder to tomorrow: these were only under the pointer.
+- VoiceOver says whose address the button removes, in the list of senders.
+
+## [0.5.2-beta] - 2026-12-27
 
 - In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
 

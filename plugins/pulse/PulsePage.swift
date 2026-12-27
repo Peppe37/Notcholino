@@ -71,6 +71,7 @@ struct PulsePage: View {
             Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(Level.secondary)
             Text("\(PulseMeter.size(speed))/s").font(Level.font(18, .semibold)).foregroundStyle(Level.ink)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(icon == "arrow.down" ? String(localized: "Download \(PulseMeter.size(speed)) a second") : String(localized: "Upload \(PulseMeter.size(speed)) a second"))
     }
 }

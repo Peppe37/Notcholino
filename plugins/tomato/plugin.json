@@ -5,7 +5,7 @@
   "description": "A Pomodoro timer that alternates work and breaks until you stop it.",
   "author": "Giuseppe",
   "icon": "stopwatch",
-  "version": "0.4.3-alpha",
+  "version": "0.4.4-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.13.0",
   "details": "Turn the dial to set the minutes of work and of break, then press Start. While it runs, the time left is beside the closed notch and a line under it shows how far along you are, yellow for work and grey for a break. A sound marks each switch. Four rounds make a set, then it starts again.",

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-27
+
+### Added
+- On the Shelf, right-click a file to open it, show it in the Finder, copy it or send it with AirDrop. The AirDrop button sends everything there.
+
+### Fixed
+- Two texts were still in English on an Italian Mac: Music in the settings, and what the Liquid theme looks like.
+- With VoiceOver, the files on the Shelf have a name and the same actions.
+- VoiceOver no longer reads the technical names of the icons in the store, and says what the button that closes a plugin's page does.
+
 ## [1.13.0] - 2026-12-27
 
 ### Added

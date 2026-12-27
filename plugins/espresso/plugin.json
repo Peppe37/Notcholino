@@ -5,7 +5,7 @@
   "description": "Keeps your Mac and its screen awake for as long as you choose.",
   "author": "Giuseppe",
   "icon": "cup.and.saucer.fill",
-  "version": "0.2.3-alpha",
+  "version": "0.2.4-alpha",
   "apiVersion": 1,
   "details": "Drag the glass up to set how long, up to 8 hours, pick a time of day, or leave it on until you turn it off. It uses the same macOS request as the caffeinate command, so your sleep settings are never touched and the Mac sleeps as usual when it ends.",
   "features": [
