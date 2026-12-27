@@ -1,6 +1,6 @@
 # Notchy
 
-## [0.5.1-beta] - 2026-12-27
+## [0.5.2-beta] - 2026-12-27
 
 - In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
 

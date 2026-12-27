@@ -7,7 +7,7 @@
   "description": "See what your AI agents are doing, and answer them from the notch.",
   "author": "Giuseppe",
   "icon": "person.3.fill",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiVersion": 1,
   "minAppVersion": "1.11.0",
   "category": "AI",

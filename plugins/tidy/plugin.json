@@ -5,7 +5,7 @@
   "description": "Hides the icons on your desktop, and brings them back.",
   "author": "Giuseppe",
   "icon": "menubar.dock.rectangle",
-  "version": "0.1.2-alpha",
+  "version": "0.1.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "One click clears the desktop before you share or record your screen. Another brings the icons back, and so does quitting Notcholino. Your files stay where they are. Finder restarts each time, which takes about a second.",

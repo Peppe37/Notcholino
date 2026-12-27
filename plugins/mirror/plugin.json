@@ -5,7 +5,7 @@
   "description": "Check how you look before a call, right under the camera.",
   "author": "Giuseppe",
   "icon": "person.crop.square",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "apiVersion": 1,
   "minAppVersion": "1.2.0",
   "details": "Open Mirror and your camera appears in the notch. Move the pointer away and it closes, turning the camera off with it. The picture is shown on screen and goes nowhere else: nothing is recorded, saved or sent.",

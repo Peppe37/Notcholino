@@ -5,7 +5,7 @@
   "description": "Keeps your Mac running with the lid closed, for as long as you choose.",
   "author": "Giuseppe",
   "icon": "laptopcomputer",
-  "version": "0.3.2-alpha",
+  "version": "0.3.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "Choose how long, close the lid, and downloads, music or a build carry on. The screen goes dark to keep the heat down. CloseMe does this by switching off a macOS sleep setting, and it switches it back on when the time is up, when you turn it off, when the battery runs low, or when Notcholino quits or crashes. If it is ever left off, the page shows a Restore sleep button. A closed Mac that is running gets hot, so turn CloseMe off before you put it in a bag.",

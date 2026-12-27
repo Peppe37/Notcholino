@@ -5,7 +5,7 @@
   "description": "Copies the color of any pixel on your screen as HEX, RGB or HSL.",
   "author": "Giuseppe",
   "icon": "eyedropper",
-  "version": "0.1.2-alpha",
+  "version": "0.1.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
   "details": "Choose Pick a color, move the loupe over a pixel and click. The color is copied in the format you prefer, and the last eight stay on the page to copy again.",

@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.1-beta] - 2026-12-27
+## [0.1.2-beta] - 2026-12-27
 
 ### Added
 - In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
