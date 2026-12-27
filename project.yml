@@ -13,6 +13,8 @@ targets:
       - Notcholino
       - Shared
       - ExtensionAPI
+      # Reads "lunch with Anna at 13": the calendar page and Notchy understand a line in the same way
+      - path: extensions/notchy/NotchyUnderstanding.swift
       # Script that reads the system "Now Playing" through the helper framework (see third_party/mediaremote-adapter)
       - path: third_party/mediaremote-adapter/bin/mediaremote-adapter.pl
         buildPhase: resources
