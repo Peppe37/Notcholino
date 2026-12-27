@@ -27,15 +27,17 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Notcholino shows a small popup when a Bluetooth device, such as your AirPods, connects.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Notcholino needs access to display your upcoming events.</string>
+	<string>Notcholino needs access to show your events, and to add one when you write it on a day.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Plugins you install and switch on, such as Mirror and Nudge, use the camera. The picture is handled on your Mac: it is never saved or sent.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Fetchy, a plugin you started, tells you when a download is finished. It reads the names and sizes of the files, and never opens them.</string>
 	<key>NSFocusStatusUsageDescription</key>
 	<string>Notcholino shows a moon beside the notch while a Focus, such as Do Not Disturb, is on.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Notchy listens only while you hold its shortcut, to turn your voice into text.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Notcholino needs access to show the reminders due today.</string>
+	<string>Notcholino needs access to show your reminders, tick them off, and add one when you write it on a day.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>

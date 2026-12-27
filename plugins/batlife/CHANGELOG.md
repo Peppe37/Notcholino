@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0-alpha] - 2026-12-27
+
+### Added
+- A popup when the battery is charged to the level you choose, to unplug it. It is off until you set the level in the settings.
+
 ## [0.1.0-alpha] - 2026-10-14
 
 ### Added

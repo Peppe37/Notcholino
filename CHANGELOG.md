@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-27
+
+### Added
+- The calendar shows what there is to do on any day, not only today: the reminders of the day you choose, to tick off there.
+- Write on a day: the plus on the calendar adds an event or a reminder to the day you are looking at. "Dentist 15:30" is enough, and Undo takes it back.
+- In the month, a dot marks the days with something to do.
+
+### Changed
+- A reminder you tick off stays for a few seconds, so you can change your mind.
+
+
 ## [1.11.1] - 2026-12-26
 
 ### Fixed

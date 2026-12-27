@@ -1,0 +1,28 @@
+{
+  "id": "breather",
+  "target": "Breather",
+  "name": "Breather",
+  "description": "Reminds you to look away from the screen, and breathes with you.",
+  "author": "Giuseppe",
+  "icon": "leaf.fill",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "Utilities",
+  "tags": [
+    "break",
+    "rest",
+    "eyes",
+    "breathe",
+    "screen time",
+    "health"
+  ],
+  "details": "Every 50 minutes, or as often as you choose, Breather asks you to look at something far away for a minute. Open it during a break and its glass rises and falls slowly: breathe with it. If you have been away from the Mac, that counts as a break and the time starts again.",
+  "features": [
+    "A break every 10 minutes to 3 hours, 20 seconds to 10 minutes long",
+    "A glass to breathe with",
+    "Time away from the Mac counts as a break",
+    "The time left of the break beside the notch"
+  ],
+  "permissions": "No permission needed."
+}

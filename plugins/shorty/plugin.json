@@ -1,0 +1,26 @@
+{
+  "id": "shorty",
+  "target": "Shorty",
+  "name": "Shorty",
+  "description": "Runs the shortcuts you made in the Shortcuts app.",
+  "author": "Giuseppe",
+  "icon": "square.2.layers.3d",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "Productivity",
+  "tags": [
+    "shortcuts",
+    "automation",
+    "apple shortcuts",
+    "run",
+    "workflow"
+  ],
+  "details": "Every shortcut you have in Apple's Shortcuts app, one click away. A shortcut fills up while it runs and shows a tick when it is done. If one stops with an error, a popup says why. Right-click to pin the ones you use most to the top.",
+  "features": [
+    "All your shortcuts, one click each",
+    "A tick when it is done, the reason when it fails",
+    "Pin the ones you use most"
+  ],
+  "permissions": "None of its own. A shortcut may ask for the permissions it needs, as it does in the Shortcuts app."
+}

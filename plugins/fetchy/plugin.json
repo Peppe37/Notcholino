@@ -1,0 +1,27 @@
+{
+  "id": "fetchy",
+  "target": "Fetchy",
+  "name": "Fetchy",
+  "description": "Tells you when a download is finished, and keeps the last ones at hand.",
+  "author": "Giuseppe",
+  "icon": "arrow.down.circle",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "Utilities",
+  "tags": [
+    "downloads",
+    "files",
+    "safari",
+    "chrome",
+    "finished",
+    "folder"
+  ],
+  "details": "A popup says when a file has finished downloading, from any browser or app that saves to your Downloads folder. On its page are the last six: click one to open it, drag it where you need it, or show it in the Finder. It reads the names, sizes and dates of the files in that folder, on your Mac, and never opens them.",
+  "features": [
+    "A popup when a download is finished, with its name and size",
+    "The last six downloads, to open or drag out",
+    "Works with every browser"
+  ],
+  "permissions": "Access to your Downloads folder. macOS asks for it when you start Fetchy the first time."
+}

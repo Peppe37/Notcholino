@@ -186,6 +186,13 @@ Open **Settings → Your notch** and click an installed plugin for its settings.
 | [**Tidy**](plugins/tidy) | Hides the icons on your desktop, and brings them back. |
 | [**Mirror**](plugins/mirror) | Check how you look before a call, right under the camera. Needs the camera. |
 | [**Nudge**](plugins/nudge) | Tells you when you bite your nails, touch your face or hair, or slouch. Needs the camera. |
+| [**Sippy**](plugins/sippy) | Counts the water you drink, and fills up as you go. |
+| [**Breather**](plugins/breather) | Reminds you to look away from the screen, and breathes with you. |
+| [**Pulse**](plugins/pulse) | Processor, memory, disk and network of your Mac at a glance. |
+| [**Jetlag**](plugins/jetlag) | The time in other cities, and a slider to find an hour that suits everybody. |
+| [**Shorty**](plugins/shorty) | Runs the shortcuts you made in the Shortcuts app. |
+| [**Drizzle**](plugins/drizzle) | The weather where you are, and a word before it rains. |
+| [**Fetchy**](plugins/fetchy) | Tells you when a download is finished, and keeps the last ones at hand. |
 
 Plugins can also show a popup under the closed notch, an icon beside it, and take a whole row for longer options: see [plugins/README.md](plugins/README.md).
 
