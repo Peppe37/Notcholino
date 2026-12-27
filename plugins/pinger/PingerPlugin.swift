@@ -20,7 +20,7 @@ final class PingerPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: PingerPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "How fast your connection responds, in milliseconds, and whether a VPN is on." }
+    var pluginDescription: String { String(localized: "How fast your connection responds, in milliseconds, and whether a VPN is on.") }
 
     // MARK: State
 
@@ -132,20 +132,20 @@ final class PingerPlugin: NSObject, NotcholinoPlugin {
         return Self.color(forMs: ms)
     }
 
-    var statusText: String { offline ? "No answer from \(target)" : "to \(target)" }
+    var statusText: String { offline ? String(localized: "No answer from \(target)") : "to \(target)" }
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
         if good.count > 1 {
-            items.append(["graph": good, "caption": "Last \(max(1, samples.count * Int(Self.interval) / 60)) min", "color": controlCenterTintColor])
+            items.append(["graph": good, "caption": String(localized: "Last \(max(1, samples.count * Int(Self.interval) / 60)) min"), "color": controlCenterTintColor])
         }
         if let average = good.isEmpty ? nil : good.reduce(0, +) / Double(good.count) {
-            items.append(["info": "Average", "value": "\(Int(average.rounded())) ms"])
+            items.append(["info": String(localized: "Average"), "value": String(localized: "\(Int(average.rounded())) ms")])
         }
         let lost = samples.filter { $0 == nil }.count
-        items.append(["info": "Lost", "value": samples.isEmpty ? "–" : "\(lost) of \(samples.count)"])
-        items.append(["info": "VPN", "value": Self.vpnIsOn ? "On" : "Off"])
-        items.append(["header": "Measure the way to"])
+        items.append(["info": String(localized: "Lost"), "value": samples.isEmpty ? "–" : "\(lost) of \(samples.count)"])
+        items.append(["info": "VPN", "value": Self.vpnIsOn ? String(localized: "On") : String(localized: "Off")])
+        items.append(["header": String(localized: "Measure the way to")])
         for t in Self.targets { items.append(["id": t, "title": t, "checked": target == t]) }
         return items
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.3-alpha] - 2026-12-27
+
+### Added
+- In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
+
 ## [0.4.2-alpha] - 2026-12-26
 
 ### Fixed

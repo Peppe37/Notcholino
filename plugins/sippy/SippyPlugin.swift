@@ -13,7 +13,7 @@ final class SippyPlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Sippy" }
     var pluginVersion: String { Bundle(for: SippyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Counts the water you drink, and fills up as you go." }
+    var pluginDescription: String { String(localized: "Counts the water you drink, and fills up as you go.") }
 
     // MARK: State
 
@@ -37,7 +37,7 @@ final class SippyPlugin: NSObject, NotcholinoPlugin {
         let t = Timer(fire: max(next, Date().addingTimeInterval(1)), interval: 0, repeats: false) { [weak self] _ in
             guard let self else { return }
             if self.water.count < self.water.goal, self.water.every > 0 {
-                self.popup?(["title": "Time for some water", "subtitle": "\(self.water.count) of \(self.water.goal) glasses today", "icon": "drop.fill", "seconds": 5.0])
+                self.popup?(["title": String(localized: "Time for some water"), "subtitle": String(localized: "\(self.water.count) of \(self.water.goal) glasses today"), "icon": "drop.fill", "seconds": 5.0])
             }
             self.water.last = Date()
         }
@@ -58,23 +58,23 @@ final class SippyPlugin: NSObject, NotcholinoPlugin {
     // MARK: Options
 
     func menuItems() -> [[String: Any]] {
-        [["id": "drink", "title": "A glass of water"], ["id": "back", "title": "Take one back"]] + settingsItems()
+        [["id": "drink", "title": String(localized: "A glass of water")], ["id": "back", "title": String(localized: "Take one back")]] + settingsItems()
     }
 
     func settingsItems() -> [[String: Any]] {
-        [["stepper": "Glasses a day", "id": "goal", "value": water.goal, "min": 1, "max": 20],
-         ["stepper": "Size of a glass", "id": "size", "value": water.size, "min": 50, "max": 1000, "step": 50, "unit": "ml"],
-         ["stepper": "Remind me every (0 is never)", "id": "every", "value": water.every, "min": 0, "max": 240, "step": 15, "unit": "min"]]
+        [["stepper": String(localized: "Glasses a day"), "id": "goal", "value": water.goal, "min": 1, "max": 20],
+         ["stepper": String(localized: "Size of a glass"), "id": "size", "value": water.size, "min": 50, "max": 1000, "step": 50, "unit": "ml"],
+         ["stepper": String(localized: "Remind me every (0 is never)"), "id": "every", "value": water.every, "min": 0, "max": 240, "step": 15, "unit": "min"]]
     }
 
-    func shortcutActions() -> [[String: String]] { [["id": "drink", "title": "A glass of water"]] }
+    func shortcutActions() -> [[String: String]] { [["id": "drink", "title": String(localized: "A glass of water")]] }
 
     func performMenuAction(_ id: String) {
         let parts = id.split(separator: "="), value = parts.count == 2 ? Int(parts[1]) : nil
         switch parts.first.map(String.init) ?? id {
         case "drink":
             water.drink(1)
-            if water.count == water.goal { popup?(["title": "That is all your water for today", "subtitle": water.amount, "icon": "drop.fill", "seconds": 4.0]) }
+            if water.count == water.goal { popup?(["title": String(localized: "That is all your water for today"), "subtitle": water.amount, "icon": "drop.fill", "seconds": 4.0]) }
         case "back": water.drink(-1)
         case "goal": if let value { water.goal = value }
         case "size": if let value { water.size = value }
@@ -109,6 +109,6 @@ final class SippyWater: ObservableObject {
     /// "1.25 litres"
     var amount: String {
         let litres = Double(count * size) / 1000
-        return litres == 1 ? "1 litre" : "\(litres.formatted(.number.precision(.fractionLength(0...2)))) litres"
+        return litres == 1 ? String(localized: "1 litre") : String(localized: "\(litres.formatted(.number.precision(.fractionLength(0...2)))) litres")
     }
 }

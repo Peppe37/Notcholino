@@ -21,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: scripts/test.sh
+      - run: python3 scripts/check_words.py
       - name: Make, build and load a plugin and an extension with the SDK
         env:
           NOTCHOLINO_SDK: ${{ github.workspace }}

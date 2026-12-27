@@ -189,7 +189,7 @@ struct FunctionLook {
         running = plugin.isActive && reading.isEmpty
         level = PluginPreferences.level(own: plugin.controlCenterLevel, reading: reading, active: plugin.isActive)
         moving = level < 1 && (plugin.controlCenterLevelMoves ?? plugin.isActive)
-        status = PluginPreferences.status(reading: reading, text: plugin.statusText, active: plugin.isActive, idle: quick?.idle ?? (plugin.pluginIdentifier == "mirror" ? "Look" : nil))
+        status = PluginPreferences.status(reading: reading, text: translated(plugin.statusText), active: plugin.isActive, idle: quick?.idle ?? (plugin.pluginIdentifier == "mirror" ? String(localized: "Look") : nil))
     }
 }
 
@@ -218,9 +218,9 @@ private struct MusicCard: View {
     @State private var lastDrag = Date.distantPast
 
     private var line: String {
-        guard music.hasTrack else { return "Open Spotify or Music" }
+        guard music.hasTrack else { return String(localized: "Open Spotify or Music") }
         // While it moves, where it is going
-        return dragged.map { "\(music.formatTime($0 * music.trackDuration)) of \(music.formatTime(music.trackDuration))" } ?? music.artistName
+        return dragged.map { String(localized: "\(music.formatTime($0 * music.trackDuration)) of \(music.formatTime(music.trackDuration))") } ?? music.artistName
     }
 
     var body: some View {
@@ -232,14 +232,14 @@ private struct MusicCard: View {
                     Color.clear.frame(width: 80, height: 80)
                     if !music.hasTrack, let blocked = permissions.blockedPlayer {
                         VStack(alignment: .leading, spacing: 6) {
-                            title("\(blocked.name) needs permission")
-                            AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") {
+                            title(String(localized: "\(blocked.name) needs permission"))
+                            AuthorizeButton(title: blocked.state == .denied ? String(localized: "Open Settings") : String(localized: "Authorize")) {
                                 permissions.requestAutomation(bundleID: blocked.bundleID)
                             }
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 1) {
-                            title(music.hasTrack ? music.trackName : "Nothing playing")
+                            title(music.hasTrack ? music.trackName : String(localized: "Nothing playing"))
                             Text(line).font(Level.font(14)).lineLimit(1)
                         }
                     }
@@ -253,7 +253,7 @@ private struct MusicCard: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle())
-                        .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
+                        .accessibilityLabel(music.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
                     }
                 }
                 .padding(12)
@@ -274,11 +274,11 @@ private struct MusicCard: View {
             .dragsSong(music, width: geo.size.width, dragged: $dragged)
         }
         .onChange(of: dragged) { old, new in if old != nil, new == nil { lastDrag = Date() } }
-        .help(music.canSeek ? "Click to open the player, drag to move in the song" : "Open the player")
+        .help(music.canSeek ? String(localized: "Click to open the player, drag to move in the song") : String(localized: "Open the player"))
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Open the player", open)
-        .accessibilityAction(named: "Forward 15 seconds") { if music.canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
-        .accessibilityAction(named: "Back 15 seconds") { if music.canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
+        .accessibilityAction(named: String(localized: "Open the player"), open)
+        .accessibilityAction(named: String(localized: "Forward 15 seconds")) { if music.canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
+        .accessibilityAction(named: String(localized: "Back 15 seconds")) { if music.canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
     }
 
     private func title(_ text: String) -> some View { Text(text).font(Level.font(18, .semibold)).lineLimit(1) }
@@ -308,16 +308,16 @@ private struct NextEventCard: View {
             .onTapGesture(perform: open)
             .help("Open the day")
             .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Open the day", open)
+            .accessibilityAction(named: String(localized: "Open the day"), open)
         }
     }
 
     @ViewBuilder private func content(now: Date) -> some View {
         if !calendar.hasAccess {
             HStack {
-                title("Your next event")
+                title(String(localized: "Your next event"))
                 Spacer(minLength: 8)
-                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow") { permissions.requestCalendar() }
+                AuthorizeButton(title: permissions.calendar == .denied ? String(localized: "Open Settings") : String(localized: "Allow")) { permissions.requestCalendar() }
             }
         } else {
             let left = calendar.todayEvents.filter { !$0.isAllDay && $0.endDate > now }
@@ -325,7 +325,7 @@ private struct NextEventCard: View {
             if let next = left.first {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        title(next.title ?? "Event")
+                        title(next.title ?? String(localized: "Event"))
                         line(Self.when(start: next.startDate, end: next.endDate, now: now, clock: calendar.formatTime))
                     }
                     Spacer(minLength: 0)
@@ -337,12 +337,12 @@ private struct NextEventCard: View {
                     }
                 }
             } else if let first = reminders.first {
-                title(first.title ?? "Reminder")
-                line((calendar.dueTime(of: first).map { "Due at \($0)" } ?? (calendar.isOverdue(first) ? "Overdue" : "Due today"))
-                     + (reminders.count > 1 ? ", and \(reminders.count - 1) more" : ""))
+                title(first.title ?? String(localized: "Reminder"))
+                line((calendar.dueTime(of: first).map { String(localized: "Due at \($0)") } ?? (calendar.isOverdue(first) ? String(localized: "Overdue") : String(localized: "Due today")))
+                     + (reminders.count > 1 ? String(localized: ", and \(reminders.count - 1) more") : ""))
             } else {
-                title(calendar.todayEvents.first(where: \.isAllDay)?.title ?? "No more events")
-                line("The rest of the day is free")
+                title(calendar.todayEvents.first(where: \.isAllDay)?.title ?? String(localized: "No more events"))
+                line(String(localized: "The rest of the day is free"))
             }
         }
     }
@@ -352,11 +352,11 @@ private struct NextEventCard: View {
 
     /// "11:00, in 18 minutes", or "Now, until 12:00"
     static func when(start: Date, end: Date, now: Date, clock: (Date) -> String) -> String {
-        if start <= now { return "Now, until \(clock(end))" }
+        if start <= now { return String(localized: "Now, until \(clock(end))") }
         let minutes = Int((start.timeIntervalSince(now) / 60).rounded(.up))
-        if minutes < 60 { return "\(clock(start)), in \(minutes) minute\(minutes == 1 ? "" : "s")" }
+        if minutes < 60 { return minutes == 1 ? String(localized: "\(clock(start)), in 1 minute") : String(localized: "\(clock(start)), in \(minutes) minutes") }
         let hours = Int((Double(minutes) / 60).rounded())
-        return "\(clock(start)), in \(hours) hour\(hours == 1 ? "" : "s")"
+        return hours == 1 ? String(localized: "\(clock(start)), in 1 hour") : String(localized: "\(clock(start)), in \(hours) hours")
     }
 }
 
@@ -396,7 +396,7 @@ struct NotchBar: View {
             Color.clear.frame(width: middle + Self.edge * 2)
             HStack(spacing: 0) {
                 ForEach(right) { button($0, count: right.count + 1) }
-                BarButton(icon: "gearshape", name: "Settings", selected: false, badge: 0, width: Self.pitch(right.count + 1)) {
+                BarButton(icon: "gearshape", name: String(localized: "Settings"), selected: false, badge: 0, width: Self.pitch(right.count + 1)) {
                     SettingsRouter.shared.open(.notch)
                 }
             }

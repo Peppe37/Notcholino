@@ -12,7 +12,7 @@ final class DrizzlePlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Drizzle" }
     var pluginVersion: String { Bundle(for: DrizzlePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "The weather where you are, and a word before it rains." }
+    var pluginDescription: String { String(localized: "The weather where you are, and a word before it rains.") }
 
     let weather = DrizzleWeather()
     func setPopupHandler(_ handler: @escaping ([String: Any]) -> Void) { weather.say = handler }
@@ -32,12 +32,12 @@ final class DrizzlePlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         guard let place = weather.place, let sky = weather.sky else { return settingsItems() }
-        return [["info": place.name, "value": "\(weather.degrees(sky.degrees)), \(DrizzleSky.words(sky.code).lowercased())"],
-                ["info": "Today", "value": "\(weather.degrees(sky.low)) to \(weather.degrees(sky.high))"]] + settingsItems()
+        return [["info": place.name, "value": String(localized: "\(weather.degrees(sky.degrees)), \(DrizzleSky.words(sky.code).lowercased())")],
+                ["info": String(localized: "Today"), "value": String(localized: "\(weather.degrees(sky.low)) to \(weather.degrees(sky.high))")]] + settingsItems()
     }
     func settingsItems() -> [[String: Any]] {
-        [["id": "warn", "title": "Tell me before it rains", "checked": weather.warns, "wide": true],
-         ["header": "Degrees"], ["id": "c", "title": "Celsius", "checked": !weather.fahrenheit], ["id": "f", "title": "Fahrenheit", "checked": weather.fahrenheit]]
+        [["id": "warn", "title": String(localized: "Tell me before it rains"), "checked": weather.warns, "wide": true],
+         ["header": String(localized: "Degrees")], ["id": "c", "title": String(localized: "Celsius"), "checked": !weather.fahrenheit], ["id": "f", "title": String(localized: "Fahrenheit"), "checked": weather.fahrenheit]]
     }
     func performMenuAction(_ id: String) {
         switch id {
@@ -98,9 +98,9 @@ final class DrizzleWeather: ObservableObject {
         // Once for each rain, and not when it is already raining: one can see that
         guard warns, !sky.isWetNow, now.timeIntervalSince(warned) > 6 * 3600, let hour = sky.rain(within: 2, from: now) else { return }
         warned = now
-        let what = DrizzleSky.isSnow(hour.code) ? "Snow" : "Rain"
-        say(["title": hour.date <= now ? "\(what) soon" : "\(what) around \(hour.date.formatted(date: .omitted, time: .shortened))",
-             "subtitle": "\(Int((hour.rain * 100).rounded()))% likely in \(place?.name ?? "")", "icon": DrizzleSky.isSnow(hour.code) ? "cloud.snow.fill" : "umbrella.fill", "seconds": 6.0])
+        let what = DrizzleSky.isSnow(hour.code) ? String(localized: "Snow") : String(localized: "Rain")
+        say(["title": hour.date <= now ? "\(what) soon" : String(localized: "\(what) around \(hour.date.formatted(date: .omitted, time: .shortened))"),
+             "subtitle": String(localized: "\(Int((hour.rain * 100).rounded()))% likely in \(place?.name ?? "")"), "icon": DrizzleSky.isSnow(hour.code) ? "cloud.snow.fill" : "umbrella.fill", "seconds": 6.0])
     }
 
     func degrees(_ celsius: Double) -> String {

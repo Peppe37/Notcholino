@@ -12,7 +12,7 @@ struct SippyPage: View {
                     Label("Sippy", systemImage: "drop").font(Level.font(16, .semibold))
                     Spacer(minLength: 0)
                     Text("\(water.count) of \(water.goal)").font(Level.font(72)).kerning(-1.4).contentTransition(.numericText())
-                    Text(water.count == 0 ? "Click for each glass you drink" : water.count >= water.goal ? "\(water.amount), that is all for today" : water.amount).font(Level.font(16))
+                    Text(water.count == 0 ? String(localized: "Click for each glass you drink") : water.count >= water.goal ? String(localized: "\(water.amount), that is all for today") : water.amount).font(Level.font(16))
                 }
                 .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

@@ -79,7 +79,7 @@ struct NotchyNotchView: View {
     /// What its liquid stands for
     private var tally: String {
         let done = day.done + day.ticked.count, all = done + day.open
-        return all == 0 ? "Nothing due today" : day.open == 0 ? "All done today" : "\(done) of \(all) done"
+        return all == 0 ? String(localized: "Nothing due today") : day.open == 0 ? String(localized: "All done today") : String(localized: "\(done) of \(all) done")
     }
 
     private var thinking: Bool { if case .thinking = assistant.state { return true } else { return false } }
@@ -99,12 +99,12 @@ struct NotchyNotchView: View {
 
     @ViewBuilder private var content: some View {
         if voice.listening {
-            headline("I'm listening", voice.handsFree ? "Press the microphone when you are done" : "Let go when you are done")
+            headline(String(localized: "I'm listening"), voice.handsFree ? String(localized: "Press the microphone when you are done") : String(localized: "Let go when you are done"))
         } else if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
             VStack(spacing: 4) { ForEach(Array(meanings.enumerated()), id: \.offset) { i, meaning in row(meaning, on: i == chosen) } }
         } else {
             switch assistant.state {
-            case .thinking(let what): headline("One moment…", what)
+            case .thinking(let what): headline(String(localized: "One moment…"), what)
             case .reply(let text): answer(text)
             case .failed(let why):
                 VStack(alignment: .leading, spacing: 10) {
@@ -148,24 +148,24 @@ struct NotchyNotchView: View {
 
     static func words(_ meaning: NotchyIntent, hasAI: Bool) -> (symbol: String, title: String, detail: String) {
         switch meaning {
-        case .timer(let s, let label): return ("timer", label.isEmpty ? "Timer" : label, "rings in \(NotchyDay.words(Double(s)))")
-        case .reminder(let title, let due, let hasTime): return ("checklist", title, due.map { "to do \(when($0, hasTime))" } ?? "to do, with no date")
-        case .event(let title, let start, let end): return ("calendar", title, "in the calendar \(when(start, true)) to \(end.formatted(date: .omitted, time: .shortened))")
-        case .note(let text): return ("note.text", text, "in Notes")
-        case .result(let value, _): return ("equal", value, "press Return to copy")
-        case .money(let amount, let from, let to): return ("eurosign", "\(NotchySums.write(amount)) \(from) in \(to)", "at today's rate")
-        case .clock(let place): return ("clock", "Time in \(place)", "")
+        case .timer(let s, let label): return ("timer", label.isEmpty ? String(localized: "Timer") : label, String(localized: "rings in \(NotchyDay.words(Double(s)))"))
+        case .reminder(let title, let due, let hasTime): return ("checklist", title, due.map { String(localized: "to do \(when($0, hasTime))") } ?? String(localized: "to do, with no date"))
+        case .event(let title, let start, let end): return ("calendar", title, String(localized: "in the calendar \(when(start, true)) to \(end.formatted(date: .omitted, time: .shortened))"))
+        case .note(let text): return ("note.text", text, String(localized: "in Notes"))
+        case .result(let value, _): return ("equal", value, String(localized: "press Return to copy"))
+        case .money(let amount, let from, let to): return ("eurosign", String(localized: "\(NotchySums.write(amount)) \(from) in \(to)"), String(localized: "at today's rate"))
+        case .clock(let place): return ("clock", String(localized: "Time in \(place)"), "")
         case .weather(let text): return ("cloud.sun", NotchyUnderstanding.capital(text), "")
-        case .open(let name): return ("arrow.up.forward.app", "Open \(name)", "")
-        case .site(let url): return ("safari", "Open \(url.host ?? "the site")", "")
-        case .ask(let text): return ("sparkle", hasAI ? "Ask: \(text)" : "Ask an AI", hasAI ? "" : "choose one in Settings first")
+        case .open(let name): return ("arrow.up.forward.app", String(localized: "Open \(name)"), "")
+        case .site(let url): return ("safari", String(localized: "Open \(url.host ?? url.absoluteString)"), "")
+        case .ask(let text): return ("sparkle", hasAI ? String(localized: "Ask: \(text)") : String(localized: "Ask an AI"), hasAI ? "" : String(localized: "choose one in Settings first"))
         }
     }
 
     private static func when(_ date: Date, _ time: Bool) -> String {
         let cal = Calendar.current
-        let day = cal.isDateInToday(date) ? "today" : cal.isDateInTomorrow(date) ? "tomorrow" : date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-        return time ? "\(day) at \(date.formatted(date: .omitted, time: .shortened))" : day
+        let day = cal.isDateInToday(date) ? String(localized: "today") : cal.isDateInTomorrow(date) ? String(localized: "tomorrow") : date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        return time ? String(localized: "\(day) at \(date.formatted(date: .omitted, time: .shortened))") : day
     }
 
     // MARK: Your day
@@ -201,8 +201,8 @@ struct NotchyNotchView: View {
     private var examples: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your day is free. Try one of these").font(Level.font(14)).foregroundStyle(Level.secondary).padding(.top, 4)
-            HStack(spacing: 8) { ForEach(["Pasta 10 min", "Call Anna tomorrow at 9", "18% of 240"], id: \.self, content: example) }
-            HStack(spacing: 8) { ForEach(["20 usd in eur", "Time in Tokyo", "Open Downloads"], id: \.self, content: example) }
+            HStack(spacing: 8) { ForEach([String(localized: "Pasta 10 min"), String(localized: "Call Anna tomorrow at 9"), String(localized: "18% of 240")], id: \.self, content: example) }
+            HStack(spacing: 8) { ForEach([String(localized: "20 usd in eur"), String(localized: "Time in Tokyo"), String(localized: "Open Downloads")], id: \.self, content: example) }
         }
     }
     private func example(_ text: String) -> some View {
@@ -216,8 +216,8 @@ struct NotchyNotchView: View {
             HStack(spacing: 4) {
                 Text(assistant.asked).font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 8)
-                if assistant.undoLabel != nil { icon("arrow.uturn.backward", "Undo") { assistant.undo() } }
-                icon(copied ? "checkmark" : "doc.on.doc", "Copy") {
+                if assistant.undoLabel != nil { icon("arrow.uturn.backward", String(localized: "Undo")) { assistant.undo() } }
+                icon(copied ? "checkmark" : "doc.on.doc", String(localized: "Copy")) {
                     NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { copied = false }
@@ -229,7 +229,7 @@ struct NotchyNotchView: View {
                 } label: { Image(systemName: "bell").frame(width: 30, height: 28) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 30, height: 28).tint(Level.secondary)
                     .help("Remind me").accessibilityLabel("Remind me")
-                icon("xmark", "Back to your day") { assistant.clear() }
+                icon("xmark", String(localized: "Back to your day")) { assistant.clear() }
             }
             ScrollView {
                 Text(text).font(Level.font(text.count < 160 ? 17 : 15)).foregroundStyle(Level.ink).lineSpacing(2)
@@ -245,7 +245,7 @@ struct NotchyNotchView: View {
 
     private var field: some View {
         HStack(spacing: 6) {
-            TextField("", text: $draft, prompt: Text(assistant.talking ? "Go on…" : "Write what you need: pasta 10 min, call Anna tomorrow at 9").foregroundStyle(Level.secondary))
+            TextField("", text: $draft, prompt: Text(assistant.talking ? String(localized: "Go on…") : String(localized: "Write what you need: pasta 10 min, call Anna tomorrow at 9")).foregroundStyle(Level.secondary))
                 .textFieldStyle(.plain).font(Level.font(15)).foregroundStyle(Level.ink)
                 .focused($typing).onSubmit(send)
                 .onKeyPress(.downArrow) { move(1) }
@@ -258,14 +258,14 @@ struct NotchyNotchView: View {
                 .accessibilityLabel("Write to Notchy")
             if draft.isEmpty {
                 if hasAI {
-                    round("calendar.badge.clock", "Plan my day", on: false) { assistant.planDay() }.disabled(thinking)
-                    round("eye", "Look at the screen", on: false) { assistant.lookAtScreen() }.disabled(thinking)
+                    round("calendar.badge.clock", String(localized: "Plan my day"), on: false) { assistant.planDay() }.disabled(thinking)
+                    round("eye", String(localized: "Look at the screen"), on: false) { assistant.lookAtScreen() }.disabled(thinking)
                 }
                 if settings.providerID(for: .speech) != nil {
-                    round(voice.listening ? "stop.fill" : "mic.fill", voice.listening ? "Stop listening" : "Talk", on: voice.listening) { voice.toggle() }.disabled(thinking)
+                    round(voice.listening ? "stop.fill" : "mic.fill", voice.listening ? String(localized: "Stop listening") : String(localized: "Talk"), on: voice.listening) { voice.toggle() }.disabled(thinking)
                 }
             } else {
-                round("arrow.up", "Do it", on: true, action: send).disabled(thinking)
+                round("arrow.up", String(localized: "Do it"), on: true, action: send).disabled(thinking)
             }
         }
         .padding(.leading, 16).padding(.trailing, 6)
@@ -353,9 +353,9 @@ private struct TimerRow: View {
         .overlay(alignment: .trailing) {
             if over {
                 HStack(spacing: 2) {
-                    PlainIcon(symbol: "plus", name: "Five more minutes", ink: Level.ink) { NotchyDay.shared.add(minutes: 5, to: timer) }
-                    PlainIcon(symbol: timer.paused == nil ? "pause.fill" : "play.fill", name: timer.paused == nil ? "Pause" : "Go on", ink: Level.ink) { NotchyDay.shared.pause(timer) }
-                    PlainIcon(symbol: "xmark", name: "Remove the timer", ink: Level.ink) { NotchyDay.shared.remove(timer) }
+                    PlainIcon(symbol: "plus", name: String(localized: "Five more minutes"), ink: Level.ink) { NotchyDay.shared.add(minutes: 5, to: timer) }
+                    PlainIcon(symbol: timer.paused == nil ? "pause.fill" : "play.fill", name: timer.paused == nil ? String(localized: "Pause") : String(localized: "Go on"), ink: Level.ink) { NotchyDay.shared.pause(timer) }
+                    PlainIcon(symbol: "xmark", name: String(localized: "Remove the timer"), ink: Level.ink) { NotchyDay.shared.remove(timer) }
                 }
                 .background(Level.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).padding(.trailing, 4)
             }
@@ -372,7 +372,7 @@ private struct MeetingRow: View {
             Image(systemName: "calendar").font(.system(size: 14, weight: .semibold)).frame(width: 20)
             Text(meeting.title).font(Level.font(15, .semibold)).lineLimit(1)
             Spacer(minLength: 0)
-            Text(now ? "until \(meeting.end.formatted(date: .omitted, time: .shortened))" : meeting.start.formatted(date: .omitted, time: .shortened))
+            Text(now ? String(localized: "until \(meeting.end.formatted(date: .omitted, time: .shortened))") : meeting.start.formatted(date: .omitted, time: .shortened))
                 .font(Level.font(14)).foregroundStyle(Level.secondary)
             if let link = meeting.link { Button("Join") { NSWorkspace.shared.open(link) }.buttonStyle(LevelButtonStyle(.accent, height: 28)) }
         }
@@ -399,7 +399,7 @@ private struct TaskRow: View {
                 .frame(maxHeight: .infinity).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(task.title).accessibilityValue(ticked ? "done" : "to do")
+            .accessibilityLabel(task.title).accessibilityValue(ticked ? String(localized: "done") : String(localized: "to do"))
             if over && !ticked { Button("Tomorrow") { NotchyDay.shared.postpone(task) }.buttonStyle(LevelButtonStyle(height: 28)).help("Move it to tomorrow") }
             else { Text(due).font(Level.font(14)).foregroundStyle(Level.secondary) }
         }
@@ -409,9 +409,9 @@ private struct TaskRow: View {
     }
 
     private var due: String {
-        if ticked { return "done" }
+        if ticked { return String(localized: "done") }
         guard let date = task.due else { return "" }
-        if task.late { return Calendar.current.isDateInToday(date) ? "since \(date.formatted(date: .omitted, time: .shortened))" : "since \(date.formatted(.dateTime.day().month(.abbreviated)))" }
+        if task.late { return Calendar.current.isDateInToday(date) ? String(localized: "since \(date.formatted(date: .omitted, time: .shortened))") : String(localized: "since \(date.formatted(.dateTime.day().month(.abbreviated)))") }
         return task.hasTime ? date.formatted(date: .omitted, time: .shortened) : ""
     }
 }

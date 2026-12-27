@@ -13,7 +13,7 @@ struct SnapPage: View {
         ZStack {
             screen
             if !state.dragging {
-                Text(AXIsProcessTrusted() ? "Grab a window and bring it here" : "Allow Accessibility for Notcholino to use Snap")
+                Text(AXIsProcessTrusted() ? String(localized: "Grab a window and bring it here") : String(localized: "Allow Accessibility for Notcholino to use Snap"))
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.55))
                     .offset(y: 0)
             }

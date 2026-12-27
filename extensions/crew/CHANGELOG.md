@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-27
+
+- In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
+
 ## [0.2.0] - 2026-12-27
 
 - A new look, the same as the rest of the notch, in the colors of your theme.

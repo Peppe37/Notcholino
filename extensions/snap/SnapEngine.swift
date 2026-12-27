@@ -171,7 +171,7 @@ final class SnapEngine {
                 if !self.shakeToOpen { self.activate() }
                 else if self.showHint {
                     // A small hint under the notch while a window is in hand
-                    self.host?.showPopup(["title": "Shake it!", "icon": "hand.draw", "seconds": 3.0])
+                    self.host?.showPopup(["title": String(localized: "Shake it!"), "icon": "hand.draw", "seconds": 3.0])
                 }
             }
         }

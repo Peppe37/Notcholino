@@ -10,7 +10,7 @@ final class JotterExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Jotter" }
     var extensionVersion: String { Bundle(for: JotterExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "Sticky notes in the notch, with a button to save the good ones to Apple Notes." }
+    var extensionDescription: String { String(localized: "Sticky notes in the notch, with a button to save the good ones to Apple Notes.") }
     var extensionSymbol: String { "note.text" }
 
     func makePageView() -> NSView { LevelHost(rootView: JotterPage()) }

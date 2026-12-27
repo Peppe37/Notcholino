@@ -243,13 +243,13 @@ final class PluginManager: ObservableObject {
         guard let bundle = Bundle(url: url),
               let principalClass = bundle.principalClass as? NSObject.Type,
               let plugin = principalClass.init() as? NotcholinoPlugin else {
-            return fail("\(url.lastPathComponent): no NotcholinoPlugin principal class")
+            return fail(String(localized: "\(url.lastPathComponent): no NotcholinoPlugin principal class"))
         }
         guard plugin.apiVersion == notcholinoPluginAPIVersion else {
-            return fail("\(plugin.pluginName): needs plugin API \(plugin.apiVersion), this app has \(notcholinoPluginAPIVersion)")
+            return fail(String(localized: "\(plugin.pluginName): needs plugin API \(plugin.apiVersion), this app has \(notcholinoPluginAPIVersion)"))
         }
         guard !loadedPlugins.contains(where: { $0.pluginIdentifier == plugin.pluginIdentifier }) else {
-            return fail("\(plugin.pluginName): already loaded")
+            return fail(String(localized: "\(plugin.pluginName): already loaded"))
         }
         pluginsByPath[url.path] = plugin
         loadedPlugins.append(plugin)

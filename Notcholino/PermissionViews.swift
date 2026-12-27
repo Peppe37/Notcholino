@@ -45,31 +45,31 @@ struct PermissionsSection: View {
 
     var body: some View {
         Section {
-            PermissionRow(title: "Calendar", detail: "Show your events", state: permissions.calendar) {
+            PermissionRow(title: String(localized: "Calendar"), detail: String(localized: "Show your events"), state: permissions.calendar) {
                 permissions.requestCalendar()
             }
-            PermissionRow(title: "Reminders", detail: "Show the reminders due today", state: permissions.reminders) {
+            PermissionRow(title: String(localized: "Reminders"), detail: String(localized: "Show the reminders due today"), state: permissions.reminders) {
                 permissions.requestReminders()
             }
-            PermissionRow(title: "Control Spotify",
-                          detail: permissions.spotify == .unavailable ? "Open Spotify to check" : "Read and control playback",
+            PermissionRow(title: String(localized: "Control Spotify"),
+                          detail: permissions.spotify == .unavailable ? String(localized: "Open Spotify to check") : String(localized: "Read and control playback"),
                           state: permissions.spotify) {
                 permissions.requestAutomation(bundleID: PermissionsManager.spotifyID)
             }
-            PermissionRow(title: "Control Music",
-                          detail: permissions.music == .unavailable ? "Open Music to check" : "Read and control playback",
+            PermissionRow(title: String(localized: "Control Music"),
+                          detail: permissions.music == .unavailable ? String(localized: "Open Music to check") : String(localized: "Read and control playback"),
                           state: permissions.music) {
                 permissions.requestAutomation(bundleID: PermissionsManager.musicID)
             }
-            PermissionRow(title: "Focus status", detail: "Show a moon beside the notch while Do Not Disturb is on",
+            PermissionRow(title: String(localized: "Focus status"), detail: String(localized: "Show a moon beside the notch while Do Not Disturb is on"),
                           state: focus.authorization == .authorized ? .granted : (focus.authorization == .notDetermined ? .notDetermined : .denied)) {
                 focus.requestAccess()
             }
-            PermissionRow(title: "Accessibility", detail: "Hide the macOS volume and brightness HUD",
+            PermissionRow(title: String(localized: "Accessibility"), detail: String(localized: "Hide the macOS volume and brightness HUD"),
                           state: permissions.accessibility ? .granted : .notDetermined) {
                 permissions.requestAccessibility()
             }
-            PermissionRow(title: "Camera", detail: "Only for plugins that use it, such as Mirror and Nudge", state: permissions.camera) {
+            PermissionRow(title: String(localized: "Camera"), detail: String(localized: "Only for plugins that use it, such as Mirror and Nudge"), state: permissions.camera) {
                 permissions.requestCamera()
             }
             HStack(spacing: 10) {

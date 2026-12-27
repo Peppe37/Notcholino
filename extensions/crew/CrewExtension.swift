@@ -10,7 +10,7 @@ final class CrewExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Crew" }
     var extensionVersion: String { Bundle(for: CrewExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "See what your AI agents are doing, and answer them from the notch." }
+    var extensionDescription: String { String(localized: "See what your AI agents are doing, and answer them from the notch.") }
     var extensionSymbol: String { "person.3.fill" }
 
     private var store: CrewStore { .shared }
@@ -30,8 +30,8 @@ final class CrewExtension: NSObject, NotcholinoExtension {
     func makeWingView() -> NSView { CrewLightsView(following: store) }
 
     func shortcutActions() -> [[String: String]] {
-        [["id": "show", "title": "Show the agents, or put them away"], ["id": "go", "title": "Go to the agent that needs you"],
-         ["id": "allow", "title": "Allow what is asked (shows it first)"], ["id": "deny", "title": "Deny what is asked (shows it first)"]]
+        [["id": "show", "title": String(localized: "Show the agents, or put them away")], ["id": "go", "title": String(localized: "Go to the agent that needs you")],
+         ["id": "allow", "title": String(localized: "Allow what is asked (shows it first)")], ["id": "deny", "title": String(localized: "Deny what is asked (shows it first)")]]
     }
     func performShortcut(_ id: String) { store.shortcut(id) }
 }

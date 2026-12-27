@@ -78,7 +78,7 @@ struct PluginOptionsView: View {
                 Spacer(minLength: 0)
                 if look.reading.isEmpty {
                     Text(plugin.pluginName).font(Level.font(26, .semibold)).kerning(-0.3).lineLimit(1).minimumScaleFactor(0.7)
-                    if !plugin.statusText.isEmpty { Text(plugin.statusText).font(Level.font(14)).lineLimit(2) }
+                    if !plugin.statusText.isEmpty { Text(translated(plugin.statusText)).font(Level.font(14)).lineLimit(2) }
                 } else {
                     Text(look.reading).font(Level.font(44)).kerning(-0.8).lineLimit(1).minimumScaleFactor(0.5)
                     Text(plugin.pluginName).font(Level.font(14)).lineLimit(1)
@@ -96,9 +96,9 @@ struct PluginOptionsView: View {
         guard let menu else { return nil }
         let groups = groups(of: menu)
         if groups.isEmpty {
-            let onOff = plugin.isActive ? "Turn off" : "Turn on"
+            let onOff = plugin.isActive ? String(localized: "Turn off") : String(localized: "Turn on")
             if let quick = PluginShortcutAction.quick(for: plugin) {
-                return (quick.idle != "Off" ? quick.idle : onOff, { quick.perform(on: plugin, open: { _ in }) })
+                return (quick.idle != String(localized: "Off") ? quick.idle : onOff, { quick.perform(on: plugin, open: { _ in }) })
             }
             return (onOff, plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) ? { plugin.controlCenterButtonTapped?() } : nil)
         }
@@ -286,23 +286,24 @@ struct PluginOptionsView: View {
                 }
                 let lo = entry["min"] as? Int ?? 0
                 result[result.count - 1].steppers.append(StepperItem(
-                    id: id, label: label, value: entry["value"] as? Int ?? lo, unit: entry["unit"] as? String ?? "",
+                    id: id, label: translated(label), value: entry["value"] as? Int ?? lo, unit: entry["unit"] as? String ?? "",
                     min: lo, max: max(lo, entry["max"] as? Int ?? 999), step: max(1, entry["step"] as? Int ?? 1)))
             } else if let label = entry["info"] as? String {
                 // Rows of "label  value" (consecutive ones share a group; chips come after them)
                 if !result[result.count - 1].items.isEmpty || result[result.count - 1].graph != nil {
                     result.append(OptionGroup(header: nil, items: []))
                 }
-                result[result.count - 1].infos.append(InfoRow(label: label, value: entry["value"] as? String ?? ""))
+                result[result.count - 1].infos.append(InfoRow(label: translated(label), value: translated(entry["value"] as? String ?? "")))
             } else if let values = entry["graph"] as? [Double] {
                 result.append(OptionGroup(header: nil, items: [],
-                                          graph: Graph(values: values, caption: entry["caption"] as? String ?? "")))
+                                          graph: Graph(values: values, caption: translated(entry["caption"] as? String ?? ""))))
                 result.append(OptionGroup(header: nil, items: []))
             } else if let header = entry["header"] as? String {
-                result.append(OptionGroup(header: header, items: []))
+                result.append(OptionGroup(header: translated(header), items: []))
             } else if let id = entry["id"] as? String, let title = entry["title"] as? String {
                 result[result.count - 1].items.append(Option(
-                    id: id, title: title,
+                    // "copy:3", "run:My shortcut": what it is called is yours, not a word of the plugin
+                    id: id, title: id.contains(":") ? title : translated(title),
                     checked: entry["checked"] as? Bool ?? false,
                     destructive: entry["destructive"] as? Bool ?? false,
                     wide: entry["wide"] as? Bool ?? false))

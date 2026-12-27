@@ -53,7 +53,7 @@ final class PrompterStore: ObservableObject {
         } else {
             // Never write over a script that could not be read
             try? FileManager.default.moveItem(at: self.file, to: self.file.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
-            problem = "Your script could not be read. The file was kept in \(self.file.deletingLastPathComponent().path)."
+            problem = String(localized: "Your script could not be read. The file was kept in \(self.file.deletingLastPathComponent().path).")
         }
     }
 
@@ -89,7 +89,7 @@ final class PrompterStore: ObservableObject {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(text.utf8).write(to: file, options: .atomic)
         } catch {
-            problem = "Could not save your script: \(error.localizedDescription)"
+            problem = String(localized: "Could not save your script: \(error.localizedDescription)")
         }
     }
 
@@ -108,7 +108,7 @@ final class PrompterStore: ObservableObject {
     /// Goes on from where the reading was, after a countdown
     func start(fromTheTop: Bool = false) {
         guard words > 0 else {
-            say("There is nothing to read yet", "Open Prompter in the notch and paste your text")
+            say(String(localized: "There is nothing to read yet"), String(localized: "Open Prompter in the notch and paste your text"))
             return
         }
         if fromTheTop || read >= Double(words) { read = 0 }

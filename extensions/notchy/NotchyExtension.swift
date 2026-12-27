@@ -11,7 +11,7 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Notchy" }
     var extensionVersion: String { Bundle(for: NotchyExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A little square that keeps your day. Write what you need: a timer, a reminder, a sum. It fills up as you get things done." }
+    var extensionDescription: String { String(localized: "A little square that keeps your day. Write what you need: a timer, a reminder, a sum. It fills up as you get things done.") }
     var extensionSymbol: String { "face.smiling.inverse" }
     var isAssistant: Bool { true }
     var pageVisible: Bool { NotchySettings.shared.pageVisible }
@@ -46,14 +46,14 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
 
     /// Another extension asked for the AI: Notchy holds the keys, so it does the request
     func askAI(_ prompt: String, system: String?, completion: @escaping (String?, String?) -> Void) {
-        guard NotchySettings.shared.enabled else { completion(nil, "Notchy is switched off."); return }
+        guard NotchySettings.shared.enabled else { completion(nil, String(localized: "Notchy is switched off.")); return }
         Task { @MainActor in
             do { completion(try await NotchyClient.complete(prompt: prompt, system: system, task: .text), nil) }
             catch { completion(nil, error.localizedDescription) }
         }
     }
 
-    func shortcutActions() -> [[String: String]] { [["id": "write", "title": "Write to Notchy"]] }
+    func shortcutActions() -> [[String: String]] { [["id": "write", "title": String(localized: "Write to Notchy")]] }
     func performShortcut(_ id: String) { if id == "write" { NotchyStage.shared.write() } }
 
     func hostEvent(_ name: String, info: [String: Any]) {

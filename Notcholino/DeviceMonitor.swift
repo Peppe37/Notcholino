@@ -74,9 +74,9 @@ final class DeviceMonitor: NSObject {
         guard enabled("devicePopupPower"), let before = onACPower, before != now else { return }
         let level = Self.batteryPercent()
         if now {
-            PopupCenter.shared.show(icon: "bolt.fill", title: "Charging", subtitle: level.map { "\($0)%" }, tint: .green, seconds: duration)
+            PopupCenter.shared.show(icon: "bolt.fill", title: String(localized: "Charging"), subtitle: level.map { "\($0)%" }, tint: .green, seconds: duration)
         } else {
-            PopupCenter.shared.show(icon: "battery.100", title: "On battery", subtitle: level.map { "\($0)%" }, tint: .white, seconds: duration)
+            PopupCenter.shared.show(icon: "battery.100", title: String(localized: "On battery"), subtitle: level.map { "\($0)%" }, tint: .white, seconds: duration)
         }
     }
 
@@ -110,7 +110,7 @@ final class DeviceMonitor: NSObject {
         guard values?.volumeIsInternal == false, values?.volumeIsLocal == true, !url.path.hasPrefix("/System") else { return }
         let name = values?.volumeName ?? url.lastPathComponent
         PopupCenter.shared.show(icon: mounted ? "externaldrive.fill" : "eject.fill",
-                                title: name, subtitle: mounted ? "Disk connected" : "Disk ejected",
+                                title: name, subtitle: mounted ? String(localized: "Disk connected") : String(localized: "Disk ejected"),
                                 tint: mounted ? .white : .gray, seconds: duration)
     }
 
@@ -137,13 +137,13 @@ final class DeviceMonitor: NSObject {
         disconnectNotifications[address] = device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:)))
         // Devices that were already connected when the app started report themselves too: only show new connections
         guard Date().timeIntervalSince(launched) > 8, enabled("devicePopupBluetooth"), isNew(address, connected: true) else { return }
-        let name = device.name ?? "Bluetooth device"
+        let name = device.name ?? String(localized: "Bluetooth device")
         guard device.isConnected() else { return }
-        PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: "Connected", tint: .white, seconds: duration)
+        PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: String(localized: "Connected"), tint: .white, seconds: duration)
         // The battery takes a moment to be known
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 3) {
             guard let battery = Self.batteryText(forAddress: address) else { return }
-            PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: "Connected · \(battery)", tint: .white, seconds: self.duration)
+            PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: String(localized: "Connected") + " · \(battery)", tint: .white, seconds: self.duration)
         }
     }
 
@@ -154,10 +154,10 @@ final class DeviceMonitor: NSObject {
         guard enabled("devicePopupBluetooth"), Date().timeIntervalSince(launched) > 8 else { return }
         // A device that drops and comes back at once (or a notification that arrives late) is not a disconnection:
         // look at the real state a moment later, and only say "Disconnected" if it still is
-        let name = device.name ?? "Bluetooth device"
+        let name = device.name ?? String(localized: "Bluetooth device")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
             guard let self, !device.isConnected(), self.isNew(address, connected: false) else { return }
-            PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: "Disconnected", tint: .gray, seconds: self.duration)
+            PopupCenter.shared.show(icon: Self.symbol(for: device, name: name), title: name, subtitle: String(localized: "Disconnected"), tint: .gray, seconds: self.duration)
         }
     }
 

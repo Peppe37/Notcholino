@@ -29,12 +29,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.12.0"
-        CURRENT_PROJECT_VERSION: "70"
+        MARKETING_VERSION: "1.13.0"
+        CURRENT_PROJECT_VERSION: "71"
     info:
       path: Notcholino/Info.plist
       properties:
         LSUIElement: true
+        CFBundleLocalizations: [en, it]
         NSAppleEventsUsageDescription: "Notcholino needs Apple Events access to control music players, and to save a note to Apple Notes when you ask."
         NSCameraUsageDescription: "Plugins you install and switch on, such as Mirror and Nudge, use the camera. The picture is handled on your Mac: it is never saved or sent."
         NSAppleScriptEnabled: true

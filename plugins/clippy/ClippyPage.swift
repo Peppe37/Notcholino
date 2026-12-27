@@ -34,13 +34,13 @@ struct ClippyPage: View {
                             Image(systemName: searching ? "xmark" : "magnifyingglass").font(.system(size: 15, weight: .semibold))
                         }
                         .buttonStyle(LevelButtonStyle())
-                        .help(searching ? "Close the search" : "Search")
-                        .accessibilityLabel(searching ? "Close the search" : "Search")
+                        .help(searching ? String(localized: "Close the search") : String(localized: "Search"))
+                        .accessibilityLabel(searching ? String(localized: "Close the search") : String(localized: "Search"))
                     }
                 }
                 .frame(height: 48)
                 if shown.isEmpty {
-                    Text(all.isEmpty ? "What you copy will show up here" : "Nothing like that")
+                    Text(all.isEmpty ? String(localized: "What you copy will show up here") : String(localized: "Nothing like that"))
                         .font(Level.font(16)).foregroundStyle(Level.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Level.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -61,8 +61,8 @@ struct ClippyPage: View {
     }
 
     private func title(_ clips: [ClippyPlugin.Clip]) -> String {
-        guard let oldest = clips.last else { return "Nothing copied yet" }
-        return Calendar.current.isDateInToday(oldest.date) ? "Copied today" : "Copied lately"
+        guard let oldest = clips.last else { return String(localized: "Nothing copied yet") }
+        return Calendar.current.isDateInToday(oldest.date) ? String(localized: "Copied today") : String(localized: "Copied lately")
     }
 
     private func openSearch() {
@@ -105,9 +105,9 @@ private struct ClipCard: View {
     @ObservedObject private var previews = ClipPreviews.shared
 
     private var caption: String {
-        if copied { return "Copied" }
+        if copied { return String(localized: "Copied") }
         let ago = Date().timeIntervalSince(clip.date)
-        let when = ago < 60 ? "just now" : (Calendar.current.isDateInToday(clip.date)
+        let when = ago < 60 ? String(localized: "just now") : (Calendar.current.isDateInToday(clip.date)
             ? clip.date.formatted(date: .omitted, time: .shortened) : clip.date.formatted(.dateTime.weekday(.wide)))
         return clip.app.isEmpty ? when.prefix(1).uppercased() + when.dropFirst() : "\(clip.app), \(when)"
     }
@@ -147,7 +147,7 @@ private struct ClipCard: View {
     private func picture(_ image: NSImage, name: String?, spoken: String) -> some View {
         ZStack(alignment: .bottomLeading) {
             Image(nsImage: image).resizable().scaledToFill().frame(width: imageWidth(image), height: 150)
-            Text(copied ? "Copied" : name ?? caption).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.onInk : .white).lineLimit(1).truncationMode(.middle)
+            Text(copied ? String(localized: "Copied") : name ?? caption).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.onInk : .white).lineLimit(1).truncationMode(.middle)
                 .padding(.horizontal, 8).frame(height: 24)
                 .background(copied ? Level.ink : .black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(8)
         }
@@ -166,7 +166,7 @@ private struct ClipCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(page?.title ?? rest).font(Level.font(14, .semibold)).foregroundStyle(Level.ink).lineLimit(2)
                     Spacer(minLength: 0)
-                    Text(copied ? "Copied" : site).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.ink : Level.secondary).lineLimit(1)
+                    Text(copied ? String(localized: "Copied") : site).font(Level.font(12, copied ? .semibold : .medium)).foregroundStyle(copied ? Level.ink : Level.secondary).lineLimit(1)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }

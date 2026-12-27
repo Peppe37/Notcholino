@@ -49,19 +49,19 @@ enum VikunjaError: LocalizedError {
     case accessHTTPS, accessCredentials, accessRequired, accessDenied
     var errorDescription: String? {
         switch self {
-        case .locked: return "macOS has locked the saved connection."
-        case .address: return "Enter the HTTPS URL of your Vikunja instance. HTTP is allowed only on localhost."
-        case .token: return "Enter a valid Vikunja API token."
-        case .rejected: return "Vikunja rejected the API token. Check that it has not expired."
-        case .forbidden: return "Access denied. Check your token permissions and your access to this project or action."
-        case .redirect: return "The server redirected the request. Use the final Vikunja URL and make sure its API is reachable directly."
-        case .accessHTTPS: return "Cloudflare Access credentials require an HTTPS URL."
-        case .accessCredentials: return "Enter both the Cloudflare Access Client ID and Client Secret."
-        case .accessRequired: return "Cloudflare Access requires a service token. Enable Cloudflare Access in the Vikunja settings."
-        case .accessDenied: return "Cloudflare Access rejected the request. Check the service token and its Service Auth policy."
-        case .response: return "The server did not return a Vikunja API response. Check the instance URL."
-        case .keychain(let status): return "Could not access the Vikunja connection in Keychain (\(status))."
-        case .http(let status): return "Vikunja returned HTTP \(status)."
+        case .locked: return String(localized: "macOS has locked the saved connection.")
+        case .address: return String(localized: "Enter the HTTPS URL of your Vikunja instance. HTTP is allowed only on localhost.")
+        case .token: return String(localized: "Enter a valid Vikunja API token.")
+        case .rejected: return String(localized: "Vikunja rejected the API token. Check that it has not expired.")
+        case .forbidden: return String(localized: "Access denied. Check your token permissions and your access to this project or action.")
+        case .redirect: return String(localized: "The server redirected the request. Use the final Vikunja URL and make sure its API is reachable directly.")
+        case .accessHTTPS: return String(localized: "Cloudflare Access credentials require an HTTPS URL.")
+        case .accessCredentials: return String(localized: "Enter both the Cloudflare Access Client ID and Client Secret.")
+        case .accessRequired: return String(localized: "Cloudflare Access requires a service token. Enable Cloudflare Access in the Vikunja settings.")
+        case .accessDenied: return String(localized: "Cloudflare Access rejected the request. Check the service token and its Service Auth policy.")
+        case .response: return String(localized: "The server did not return a Vikunja API response. Check the instance URL.")
+        case .keychain(let status): return String(localized: "Could not access the Vikunja connection in Keychain (\(status)).")
+        case .http(let status): return String(localized: "Vikunja returned HTTP \(status).")
         }
     }
 }
@@ -149,7 +149,7 @@ struct VikunjaTask: Decodable, Identifiable {
         return try? Date(dueDate, strategy: .iso8601)
     }
     var priorityName: String? {
-        switch priority ?? 0 { case 1: "Low priority"; case 2: "Medium priority"; case 3: "High priority"; case 4: "Urgent"; case 5...: "Do now"; default: nil }
+        switch priority ?? 0 { case 1: String(localized: "Low priority"); case 2: String(localized: "Medium priority"); case 3: String(localized: "High priority"); case 4: String(localized: "Urgent"); case 5...: String(localized: "Do now"); default: nil }
     }
     var people: [String] { (assignees ?? []).compactMap { person in [person.name, person.username].compactMap { $0 }.first { !$0.isEmpty } } }
     /// The description is HTML. Only its words are shown: a page from a server is never loaded in the notch.

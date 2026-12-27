@@ -44,11 +44,11 @@ enum NotchyTools {
     /// The weather as an answer, without an AI
     static func weatherReply(for text: String) async -> String {
         let place = placeName(in: text) ?? lastWords(of: text) ?? NotchySettings.shared.homeCity.trimmingCharacters(in: .whitespaces)
-        guard !place.isEmpty else { return "Which city? Write “weather Rome”, or set your city in Settings → Notchy." }
+        guard !place.isEmpty else { return String(localized: "Which city? Write “weather Rome”, or set your city in Settings → Notchy.") }
         do {
-            guard let spot = try await geocode(place) else { return "There is no place called \(place)." }
+            guard let spot = try await geocode(place) else { return String(localized: "There is no place called \(place).") }
             return "\(spot.name)\(spot.region.isEmpty ? "" : ", \(spot.region)")\n" + (try await forecast(spot, dates: false))
-        } catch { return "The weather could not be read right now: \(error.localizedDescription)" }
+        } catch { return String(localized: "The weather could not be read right now: \(error.localizedDescription)") }
     }
 
     /// "meteo Bari": the place is all that is left
@@ -60,11 +60,18 @@ enum NotchyTools {
 
     /// What time it is somewhere else, and how far that is from here
     static func clock(in place: String) async throws -> String {
-        guard let spot = try await geocode(place), let zone = spot.zone.flatMap(TimeZone.init(identifier:)) else { return "There is no place called \(place)." }
+        guard let spot = try await geocode(place), let zone = spot.zone.flatMap(TimeZone.init(identifier:)) else { return String(localized: "There is no place called \(place).") }
         let f = DateFormatter(); f.timeZone = zone; f.setLocalizedDateFormatFromTemplate("EEE HH:mm")
         let hours = Double(zone.secondsFromGMT() - TimeZone.current.secondsFromGMT()) / 3600
-        let gap = hours == 0 ? "Same time as here" : "\(NotchySums.write(abs(hours))) hour\(abs(hours) == 1 ? "" : "s") \(hours > 0 ? "ahead of" : "behind") you"
-        return "\(f.string(from: Date())) in \(spot.name)\n\(gap)"
+        let gap: String
+        switch hours {
+        case 0:  gap = String(localized: "Same time as here")
+        case 1:  gap = String(localized: "1 hour ahead of you")
+        case -1: gap = String(localized: "1 hour behind you")
+        case 1...: gap = String(localized: "\(NotchySums.write(hours)) hours ahead of you")
+        default:   gap = String(localized: "\(NotchySums.write(-hours)) hours behind you")
+        }
+        return String(localized: "\(f.string(from: Date())) in \(spot.name)") + "\n" + gap
     }
 
     /// The European Central Bank's rates of the day (frankfurter.dev, no key). Only the two currencies leave the Mac.
@@ -73,10 +80,11 @@ enum NotchyTools {
         c.queryItems = [URLQueryItem(name: "base", value: from), URLQueryItem(name: "symbols", value: to)]
         let (data, _) = try await URLSession.shared.data(from: c.url!)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any], let rate = (json["rates"] as? [String: Any])?[to] as? Double else {
-            throw NotchyAIError(message: "The exchange rate could not be read right now.")
+            throw NotchyAIError(message: String(localized: "The exchange rate could not be read right now."))
         }
         let f = NumberFormatter(); f.numberStyle = .currency; f.currencyCode = to
-        return "\(f.string(from: NSNumber(value: amount * rate)) ?? NotchySums.write(amount * rate))\n1 \(from) = \(NotchySums.write(rate)) \(to), European Central Bank, \(json["date"] as? String ?? "today")"
+        return "\(f.string(from: NSNumber(value: amount * rate)) ?? NotchySums.write(amount * rate))\n"
+            + String(localized: "1 \(from) = \(NotchySums.write(rate)) \(to), European Central Bank, \(json["date"] as? String ?? "")")
     }
 
     /// "che tempo fa a Palo del Colle domani" → "Palo del Colle". Looks for a place after a preposition, stopping at time words.
@@ -128,20 +136,22 @@ enum NotchyTools {
             URLQueryItem(name: "timezone", value: "auto"), URLQueryItem(name: "forecast_days", value: "3"),
         ]
         let (data, _) = try await URLSession.shared.data(from: c.url!)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return "no data" }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return String(localized: "no data") }
         var lines: [String] = []
         if let cur = json["current"] as? [String: Any] {
             let t = (cur["temperature_2m"] as? Double).map { String(format: "%.0f°C", $0) } ?? "?"
             let feels = (cur["apparent_temperature"] as? Double).map { String(format: "%.0f°C", $0) } ?? "?"
             let wind = (cur["wind_speed_10m"] as? Double).map { String(format: "%.0f km/h", $0) } ?? "?"
-            lines.append("Now: \(describe(cur["weather_code"] as? Int)), \(t) (feels \(feels)), wind \(wind).")
+            lines.append(String(localized: "Now: \(describe(cur["weather_code"] as? Int)), \(t) (feels \(feels)), wind \(wind)."))
         }
         if let d = json["daily"] as? [String: Any], let days = d["time"] as? [String] {
             let codes = d["weather_code"] as? [Int] ?? [], hi = d["temperature_2m_max"] as? [Double] ?? [], lo = d["temperature_2m_min"] as? [Double] ?? []
             let rain = d["precipitation_probability_max"] as? [Int] ?? []
             for (i, day) in days.enumerated() where i < 3 {
-                let label = ["Today", "Tomorrow", "Day after tomorrow"][i]
-                lines.append("\(label)\(dates ? " (\(day))" : ""): \(describe(i < codes.count ? codes[i] : nil)), \(i < lo.count ? String(format: "%.0f", lo[i]) : "?")–\(i < hi.count ? String(format: "%.0f", hi[i]) : "?")°C, rain chance \(i < rain.count ? "\(rain[i])%" : "?").")
+                let label = [String(localized: "Today"), String(localized: "Tomorrow"), String(localized: "Day after tomorrow")][i]
+                let title = label + (dates ? " (\(day))" : ""), sky = describe(i < codes.count ? codes[i] : nil)
+                let range = "\(i < lo.count ? String(format: "%.0f", lo[i]) : "?")–\(i < hi.count ? String(format: "%.0f", hi[i]) : "?")°C"
+                lines.append(String(localized: "\(title): \(sky), \(range), rain chance \(i < rain.count ? "\(rain[i])%" : "?")."))
             }
         }
         return lines.joined(separator: "\n")
@@ -150,19 +160,19 @@ enum NotchyTools {
     /// WMO weather codes in a few words
     private static func describe(_ code: Int?) -> String {
         switch code ?? -1 {
-        case 0: return "clear sky"
-        case 1: return "mostly clear"
-        case 2: return "partly cloudy"
-        case 3: return "overcast"
-        case 45, 48: return "fog"
-        case 51...57: return "drizzle"
-        case 61...65: return "rain"
-        case 66, 67: return "freezing rain"
-        case 71...77: return "snow"
-        case 80...82: return "rain showers"
-        case 85, 86: return "snow showers"
-        case 95...99: return "thunderstorm"
-        default: return "unknown"
+        case 0: return String(localized: "clear sky")
+        case 1: return String(localized: "mostly clear")
+        case 2: return String(localized: "partly cloudy")
+        case 3: return String(localized: "overcast")
+        case 45, 48: return String(localized: "fog")
+        case 51...57: return String(localized: "drizzle")
+        case 61...65: return String(localized: "rain")
+        case 66, 67: return String(localized: "freezing rain")
+        case 71...77: return String(localized: "snow")
+        case 80...82: return String(localized: "rain showers")
+        case 85, 86: return String(localized: "snow showers")
+        case 95...99: return String(localized: "thunderstorm")
+        default: return String(localized: "unknown")
         }
     }
 }

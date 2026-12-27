@@ -1,0 +1,2 @@
+/* The words of the app are written in English in the code. This file tells macOS that English is one of its languages, so a Mac in a
+   language Notcholino does not speak gets English. To add a language, copy it.lproj, translate it, and run scripts/check_words.py. */

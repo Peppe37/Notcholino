@@ -5,7 +5,7 @@
   "description": "Reverses the scroll direction of your mouse wheel and leaves the trackpad alone.",
   "author": "Giuseppe",
   "icon": "computermouse",
-  "version": "0.1.2-alpha",
+  "version": "0.1.3-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "macOS has one scroll direction for both the mouse and the trackpad. Scrolly reverses only the wheel, up and down, so each can work the way you expect.",

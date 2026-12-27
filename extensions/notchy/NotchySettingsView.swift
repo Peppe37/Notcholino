@@ -10,13 +10,21 @@ struct NotchySettingsView: View {
     enum Tab: String, CaseIterable, Identifiable {
         case general = "General", ai = "AI", voice = "Voice & screen", day = "Day & email"
         var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .general: return String(localized: "General")
+            case .ai:      return "AI"
+            case .voice:   return String(localized: "Voice & screen")
+            case .day:     return String(localized: "Day & email")
+            }
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -68,13 +76,13 @@ private struct GeneralTab: View {
             } footer: { Text("Answers appear in writing under the notch. Point at it to read them in full and go on asking.") }
 
             Section {
-                LabeledContent("A timer", value: "pasta 10 min")
-                LabeledContent("A reminder", value: "call Anna tomorrow at 9")
-                LabeledContent("An event", value: "meeting Friday 3-4pm")
-                LabeledContent("A note", value: "note: idea for the logo")
-                LabeledContent("Sums and conversions", value: "18% of 240, 5 km in miles, 20 usd in eur")
-                LabeledContent("The rest of the world", value: "weather Rome, time in Tokyo")
-                LabeledContent("Apps, folders and sites", value: "open Safari, open Downloads, github.com")
+                LabeledContent("A timer", value: String(localized: "pasta 10 min"))
+                LabeledContent("A reminder", value: String(localized: "call Anna tomorrow at 9"))
+                LabeledContent("An event", value: String(localized: "meeting Friday 3-4pm"))
+                LabeledContent("A note", value: String(localized: "note: idea for the logo"))
+                LabeledContent("Sums and conversions", value: String(localized: "18% of 240, 5 km in miles, 20 usd in eur"))
+                LabeledContent("The rest of the world", value: String(localized: "weather Rome, time in Tokyo"))
+                LabeledContent("Apps, folders and sites", value: String(localized: "open Safari, open Downloads, github.com"))
             } header: { Text("What you can write") } footer: {
                 Text("In Italian or English, no AI needed. Notchy shows what it understood before you press Return. Give “Write to Notchy” a shortcut in Settings → Extensions to write from any app.")
             }
@@ -153,7 +161,7 @@ private struct VoiceTab: View {
             Section {
                 LabeledContent("Shortcut") {
                     HStack {
-                        Text(voice.recording ? "Press the shortcut…" : (voice.shortcut?.label ?? "None"))
+                        Text(voice.recording ? String(localized: "Press the shortcut…") : (voice.shortcut?.label ?? "None"))
                             .foregroundStyle(voice.recording ? Color.accentColor : .primary)
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.15)))
@@ -176,8 +184,8 @@ private struct VoiceTab: View {
                 }
             } header: { Text("Talk to Notchy") } footer: {
                 Text(settings.providerID(for: .speech) == nil
-                     ? "Choose a provider for voice to text in the AI tab first. Notchy answers in writing."
-                     : "Click Record, then press a combination (hold to talk) or tap a single key such as Fn. Notchy listens only while you use it, for at most a minute.")
+                     ? String(localized: "Choose a provider for voice to text in the AI tab first. Notchy answers in writing.")
+                     : String(localized: "Click Record, then press a combination (hold to talk) or tap a single key such as Fn. Notchy listens only while you use it, for at most a minute."))
             }
 
             Section {
@@ -261,13 +269,13 @@ private struct KeyRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(provider.name)
-                Text(saved ? "Key saved" : "No key").font(.caption).foregroundStyle(saved ? Color.green : Color.secondary)
+                Text(saved ? String(localized: "Key saved") : String(localized: "No key")).font(.caption).foregroundStyle(saved ? Color.green : Color.secondary)
             }
             Spacer()
             SecureField(provider.keyHint, text: $key)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 190)
-            Button(saved ? "Replace" : "Save") {
+            Button(saved ? String(localized: "Replace") : String(localized: "Save")) {
                 let value = key.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !value.isEmpty else { return }
                 Task { await NotchyKeychain.save(value, for: provider.id); key = ""; await changed() }
@@ -324,7 +332,7 @@ private struct ModelRow: View {
                     Task {
                         do {
                             fetched = try await NotchyClient.listModels(provider: provider, task: task)
-                            note = fetched.isEmpty ? "The provider returned no models for this." : "\(fetched.count) models found."
+                            note = fetched.isEmpty ? String(localized: "The provider returned no models for this.") : String(localized: "\(fetched.count) models found.")
                         } catch { note = error.localizedDescription }
                         loading = false
                     }
@@ -349,26 +357,26 @@ private struct TestRow: View {
 
     var body: some View {
         HStack {
-            Button(running ? "Testing…" : "Test \(task == .text ? "text" : task == .vision ? "images" : "voice")") {
+            Button(running ? String(localized: "Testing…") : (task == .text ? String(localized: "Test text") : task == .vision ? String(localized: "Test images") : String(localized: "Test voice"))) {
                 running = true; result = nil
                 Task {
                     do {
                         switch task {
                         case .text:
                             let a = try await NotchyClient.complete(prompt: "Answer with the single word: ready", system: "Be brief.", task: .text)
-                            good = true; result = "Works: “\(a.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))”"
+                            good = true; result = String(localized: "Works: “\(a.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))”")
                         case .vision:
                             let a = try await NotchyClient.complete(prompt: "What colour is this image? Answer with one word.", system: "Be brief.",
                                                                     task: .vision, image: NotchyClient.testImage())
                             good = a.lowercased().contains("red")
-                            result = good ? "It can see images: “\(a.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))”"
-                                          : "Answered, but did not see the image: “\(a.prefix(40))”"
+                            result = good ? String(localized: "It can see images: “\(a.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))”")
+                                          : String(localized: "Answered, but did not see the image: “\(a.prefix(40))”")
                         case .speech:
                             let list = try await NotchyClient.listModels(provider: provider, task: .speech)
                             let model = NotchySettings.shared.model(for: provider, task: .speech)
                             good = list.isEmpty || list.contains(model)
-                            result = good ? "Key and model look right. Voice itself is tested when the shortcut arrives."
-                                          : "The key works but “\(model)” is not in the provider's list."
+                            result = good ? String(localized: "Key and model look right. Voice itself is tested when the shortcut arrives.")
+                                          : String(localized: "The key works but “\(model)” is not in the provider's list.")
                         }
                     } catch {
                         good = false; result = error.localizedDescription

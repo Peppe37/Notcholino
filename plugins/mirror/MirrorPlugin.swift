@@ -16,7 +16,7 @@ final class MirrorPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: MirrorPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Check how you look before a call, right under the camera." }
+    var pluginDescription: String { String(localized: "Check how you look before a call, right under the camera.") }
 
     // MARK: Control Center
 
@@ -36,9 +36,9 @@ final class MirrorPlugin: NSObject, NotcholinoPlugin {
 
     func settingsItems() -> [[String: Any]] {
         var items: [[String: Any]] = [
-            ["id": "flip", "title": "Mirrored", "checked": flipped],
-            ["header": "Camera"],
-            ["id": "camera:", "title": "Automatic", "checked": cameraID == nil]
+            ["id": "flip", "title": String(localized: "Mirrored"), "checked": flipped],
+            ["header": String(localized: "Camera")],
+            ["id": "camera:", "title": String(localized: "Automatic"), "checked": cameraID == nil]
         ]
         items += MirrorView.cameras().map {
             ["id": "camera:" + $0.uniqueID, "title": $0.localizedName, "checked": $0.uniqueID == cameraID]
@@ -139,12 +139,12 @@ final class MirrorView: NSView {
     private func open() {
         // Without the reason declared by the app macOS would end the whole app, not just refuse
         guard Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil else {
-            say("Mirror needs Notcholino 1.2.0 or later."); return
+            say(String(localized: "Mirror needs Notcholino 1.2.0 or later.")); return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: start()
-        case .notDetermined: say("Mirror needs the camera. The picture stays on your Mac.", button: "Allow camera")
-        default: say("The camera is off for Notcholino.", button: "Open System Settings")
+        case .notDetermined: say(String(localized: "Mirror needs the camera. The picture stays on your Mac."), button: String(localized: "Allow camera"))
+        default: say(String(localized: "The camera is off for Notcholino."), button: String(localized: "Open System Settings"))
         }
     }
 
@@ -165,7 +165,7 @@ final class MirrorView: NSView {
             if !self.configured {
                 guard let camera = Self.camera(self.cameraID), let input = try? AVCaptureDeviceInput(device: camera),
                       self.session.canAddInput(input) else {
-                    DispatchQueue.main.async { self.say("No camera available. Connect one, or open the lid.") }
+                    DispatchQueue.main.async { self.say(String(localized: "No camera available. Connect one, or open the lid.")) }
                     return
                 }
                 self.session.beginConfiguration()

@@ -15,7 +15,7 @@ final class QuickyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: QuickyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Locks the screen, turns the display off or starts the screen saver." }
+    var pluginDescription: String { String(localized: "Locks the screen, turns the display off or starts the screen saver.") }
 
     // MARK: Control Center
 
@@ -24,9 +24,9 @@ final class QuickyPlugin: NSObject, NotcholinoPlugin {
     var statusText: String { "" }
 
     func menuItems() -> [[String: Any]] {
-        [["id": "lock", "title": "Lock"],
-         ["id": "display", "title": "Display off"],
-         ["id": "saver", "title": "Screen saver"]]
+        [["id": "lock", "title": String(localized: "Lock")],
+         ["id": "display", "title": String(localized: "Display off")],
+         ["id": "saver", "title": String(localized: "Screen saver")]]
     }
 
     func performMenuAction(_ id: String) {

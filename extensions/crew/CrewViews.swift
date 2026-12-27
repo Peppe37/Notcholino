@@ -41,19 +41,22 @@ private struct CrewEmpty: View {
         VStack(spacing: 10) {
             Text(title).font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
             Text(text).font(Level.font(14)).foregroundStyle(Level.secondary).multilineTextAlignment(.center).frame(maxWidth: 460)
-            if store.connected.isEmpty || store.problem != nil { CrewButton(title: "Choose your agents", main: true) { store.openSettings() } }
+            if store.connected.isEmpty || store.problem != nil { CrewButton(title: String(localized: "Choose your agents"), main: true) { store.openSettings() } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var title: String {
-        store.problem != nil ? "Something is not right" : store.connected.isEmpty ? "No agents connected" : "Nobody is working"
+        store.problem != nil ? String(localized: "Something is not right") : store.connected.isEmpty ? String(localized: "No agents connected") : String(localized: "Nobody is working")
     }
     private var text: String {
         if let problem = store.problem { return problem }
-        if store.connected.isEmpty { return "Connect Claude Code, Codex, OpenCode and others to see what they are doing, and answer them from here." }
+        if store.connected.isEmpty { return String(localized: "Connect Claude Code, Codex, OpenCode and others to see what they are doing, and answer them from here.") }
         let names = CrewAgent.all.filter { store.connected.contains($0.id) }.map(\.name)
-        return "\(names.formatted(.list(type: .and).locale(Locale(identifier: "en")))) will show up here as soon as you give \(names.count == 1 ? "it" : "them") something to do. Sessions that were already open may need to be restarted."
+        let list = names.formatted(.list(type: .and))
+        return names.count == 1
+            ? String(localized: "\(list) will show up here as soon as you give it something to do. Sessions that were already open may need to be restarted.")
+            : String(localized: "\(list) will show up here as soon as you give them something to do. Sessions that were already open may need to be restarted.")
     }
 }
 
@@ -162,7 +165,7 @@ private struct CrewLimitsLine: View {
                     Text("Codex \(w.name): \(Int(w.used.rounded()))% used").font(Level.font(13)).lineLimit(1)
                         .padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading).frame(height: 26)
                 }
-                .help("Starts again \(w.resets.formatted(.dateTime.weekday(.wide).hour().minute().locale(Locale(identifier: "en"))))")
+                .help("Starts again \(w.resets.formatted(.dateTime.weekday(.wide).hour().minute()))")
             }
         }
         .accessibilityElement(children: .combine)
@@ -183,8 +186,8 @@ private struct CrewQuestionView: View {
 
     private var session: CrewSession? { store.sessions.first { $0.id == pending.session } }
     private var title: String {
-        if case .choices = pending.question.kind { return "\(pending.agent) asks" }
-        return "\(pending.agent) wants to \(pending.question.wants)"
+        if case .choices = pending.question.kind { return String(localized: "\(pending.agent) asks") }
+        return String(localized: "\(pending.agent) wants to \(pending.question.wants)")
     }
 
     var body: some View {
@@ -225,14 +228,14 @@ private struct CrewQuestionView: View {
             window
             Spacer(minLength: 0)
             if let always = pending.question.always {
-                CrewButton(title: "Always allow") { store.reply(.always, to: pending.id) }.help("Do not ask again for: \(always)")
+                CrewButton(title: String(localized: "Always allow")) { store.reply(.always, to: pending.id) }.help("Do not ask again for: \(always)")
             }
-            CrewButton(title: "Deny") { store.reply(.deny, to: pending.id) }
-            CrewButton(title: "Allow", main: true) { store.reply(.allow, to: pending.id) }
+            CrewButton(title: String(localized: "Deny")) { store.reply(.deny, to: pending.id) }
+            CrewButton(title: String(localized: "Allow"), main: true) { store.reply(.allow, to: pending.id) }
         }
     }
 
-    private var window: some View { CrewButton(title: "Go there") { store.go(to: pending.session) }.help("Go to its window") }
+    private var window: some View { CrewButton(title: String(localized: "Go there")) { store.go(to: pending.session) }.help("Go to its window") }
 
     @ViewBuilder private func choices(_ list: [CrewQuestion.Choice]) -> some View {
         let q = list[min(step, list.count - 1)]
@@ -252,7 +255,7 @@ private struct CrewQuestionView: View {
             Spacer(minLength: 8)
             if list.count > 1 { Text("\(step + 1) of \(list.count)").font(Level.font(13)).foregroundStyle(Level.secondary) }
             if q.several {
-                CrewButton(title: step + 1 < list.count ? "Next" : "Answer", main: true) {
+                CrewButton(title: step + 1 < list.count ? String(localized: "Next") : String(localized: "Answer"), main: true) {
                     next(list, q, q.options.map(\.label).filter(picked.contains).joined(separator: ", "))
                 }
                 .disabled(picked.isEmpty).opacity(picked.isEmpty ? 0.4 : 1)
@@ -316,8 +319,8 @@ struct CrewSettings: View {
                 ForEach(here) { agent in
                     let on = store.connected.contains(agent.id)
                     LabeledContent {
-                        Button(on ? "Disconnect" : "Connect") { store.setConnected(!on, agent) }
-                            .accessibilityLabel("\(on ? "Disconnect" : "Connect") \(agent.name)")
+                        Button(on ? String(localized: "Disconnect") : String(localized: "Connect")) { store.setConnected(!on, agent) }
+                            .accessibilityLabel((on ? String(localized: "Disconnect") : String(localized: "Connect")) + " " + agent.name)
                     } label: {
                         Text(agent.name)
                         Text(note(agent, on)).foregroundStyle(.secondary)
@@ -373,7 +376,7 @@ struct CrewSettings: View {
 
     private func note(_ agent: CrewAgent, _ on: Bool) -> String {
         if on, let next = agent.next { return next }
-        let can = agent.answers ? "Shows its work, and you can answer it from the notch" : "Shows its work, and says when it needs you"
+        let can = agent.answers ? String(localized: "Shows its work, and you can answer it from the notch") : String(localized: "Shows its work, and says when it needs you")
         return !on && agent.wiring == .plugin ? "\(can). \(agent.next ?? "")" : can
     }
 }
@@ -384,7 +387,7 @@ private struct CrewCopy: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(text).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.head).foregroundStyle(.secondary).help(text)
-            Button(copied ? "Copied" : "Copy") {
+            Button(copied ? String(localized: "Copied") : String(localized: "Copy")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
                 copied = true

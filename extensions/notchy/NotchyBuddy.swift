@@ -74,7 +74,7 @@ struct NotchyBuddy: View {
         .accessibilityValue(Self.words[mood] ?? "")
     }
 
-    private static let words: [NotchyMood: String] = [.curious: "listening", .thinking: "thinking", .happy: "happy", .sleepy: "sleepy"]
+    private static let words: [NotchyMood: String] = [.curious: String(localized: "listening"), .thinking: String(localized: "thinking"), .happy: String(localized: "happy"), .sleepy: String(localized: "sleepy")]
 
     // MARK: Body
 

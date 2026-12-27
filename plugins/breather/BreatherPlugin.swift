@@ -13,7 +13,7 @@ final class BreatherPlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Breather" }
     var pluginVersion: String { Bundle(for: BreatherPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Reminds you to look away from the screen, and breathes with you." }
+    var pluginDescription: String { String(localized: "Reminds you to look away from the screen, and breathes with you.") }
 
     // MARK: State
 
@@ -26,8 +26,8 @@ final class BreatherPlugin: NSObject, NotcholinoPlugin {
             guard let self else { return }
             let rest = BreatherBreaks.length(self.breaks.clock.rest)
             self.popup?(event == .rest
-                ? ["title": "Look away for a moment", "subtitle": "\(rest), at something far from you", "icon": "leaf.fill", "seconds": 6.0]
-                : ["title": "Done", "subtitle": "The next one is in \(BreatherBreaks.length(self.breaks.clock.work))", "icon": "leaf.fill", "seconds": 3.0])
+                ? ["title": String(localized: "Look away for a moment"), "subtitle": String(localized: "\(rest), at something far from you"), "icon": "leaf.fill", "seconds": 6.0]
+                : ["title": String(localized: "Done"), "subtitle": String(localized: "The next one is in \(BreatherBreaks.length(self.breaks.clock.work))"), "icon": "leaf.fill", "seconds": 3.0])
         }
     }
 
@@ -38,7 +38,7 @@ final class BreatherPlugin: NSObject, NotcholinoPlugin {
     var isActive: Bool { breaks.clock.phase != .off }
     var controlCenterIcon: String { isActive ? "leaf.fill" : "leaf" }
     var controlCenterLevel: Double { breaks.level(Date()) }
-    var statusText: String { breaks.clock.left(Date()).map { (breaks.isResting ? "Breathe, " : "In ") + BreatherBreaks.length($0) } ?? "Off" }
+    var statusText: String { breaks.clock.left(Date()).map { (breaks.isResting ? String(localized: "Breathe, ") : String(localized: "In ")) + BreatherBreaks.length($0) } ?? String(localized: "Off") }
     /// Only during a break: the time left, beside the notch
     var notchExtensionText: String { breaks.isResting ? BreatherBreaks.clock(breaks.clock.left(Date()) ?? 0) : "" }
     func makePageView() -> NSView { LevelHost(rootView: BreatherPage(breaks: breaks)) }
@@ -46,13 +46,13 @@ final class BreatherPlugin: NSObject, NotcholinoPlugin {
     // MARK: Options
 
     func menuItems() -> [[String: Any]] {
-        [["id": "switch", "title": isActive ? "Stop" : "Start", "checked": isActive], ["id": "now", "title": "A break now"]] + settingsItems()
+        [["id": "switch", "title": isActive ? String(localized: "Stop") : String(localized: "Start"), "checked": isActive], ["id": "now", "title": String(localized: "A break now")]] + settingsItems()
     }
     func settingsItems() -> [[String: Any]] {
-        [["stepper": "A break every", "id": "work", "value": Int(breaks.clock.work / 60), "min": 10, "max": 180, "step": 5, "unit": "min"],
-         ["stepper": "It lasts", "id": "rest", "value": Int(breaks.clock.rest), "min": 20, "max": 600, "step": 20, "unit": "s"]]
+        [["stepper": String(localized: "A break every"), "id": "work", "value": Int(breaks.clock.work / 60), "min": 10, "max": 180, "step": 5, "unit": "min"],
+         ["stepper": String(localized: "It lasts"), "id": "rest", "value": Int(breaks.clock.rest), "min": 20, "max": 600, "step": 20, "unit": "s"]]
     }
-    func shortcutActions() -> [[String: String]] { [["id": "now", "title": "A break now"], ["id": "switch", "title": "Start or stop the reminders"]] }
+    func shortcutActions() -> [[String: String]] { [["id": "now", "title": String(localized: "A break now")], ["id": "switch", "title": String(localized: "Start or stop the reminders")]] }
 
     func performMenuAction(_ id: String) {
         let parts = id.split(separator: "="), value = parts.count == 2 ? Double(parts[1]) : nil
@@ -125,7 +125,7 @@ final class BreatherBreaks: ObservableObject {
 
     static func length(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
-        return s < 60 ? "\(s) seconds" : s < 120 && s % 60 == 0 ? "1 minute" : "\(Int((Double(s) / 60).rounded(.up))) minutes"
+        return s < 60 ? "\(s) seconds" : s < 120 && s % 60 == 0 ? String(localized: "1 minute") : String(localized: "\(Int((Double(s) / 60).rounded(.up))) minutes")
     }
     static func clock(_ t: TimeInterval) -> String { let s = Int(t.rounded(.up)); return String(format: "%d:%02d", s / 60, s % 60) }
 }

@@ -92,7 +92,7 @@ final class ShelfManager: ObservableObject {
     }
 
     /// An image dragged from a web page or another app, with no file behind it
-    func add(imageData: Data, suggestedName: String = "Image") {
+    func add(imageData: Data, suggestedName: String = String(localized: "Image")) {
         pending += 1
         queue.async {
             let id = UUID()

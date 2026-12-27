@@ -8,22 +8,22 @@ struct FetchyPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text(files.isOn ? "Downloads" : "Fetchy").font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
+                Text(files.isOn ? String(localized: "Downloads") : "Fetchy").font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
                 Spacer(minLength: 0)
                 if files.isOn { Button("Open Downloads") { files.openFolder() }.buttonStyle(LevelButtonStyle(height: 28)) }
             }
             .frame(height: 32).padding(.trailing, 72)
             if files.refused {
-                message("macOS does not let Notcholino read your Downloads folder", "Turn it on in System Settings, Files and Folders, then start again.") {
+                message(String(localized: "macOS does not let Notcholino read your Downloads folder"), String(localized: "Turn it on in System Settings, Files and Folders, then start again.")) {
                     Button("Start") { files.set(true) }.buttonStyle(LevelButtonStyle())
                     Button("Open System Settings") { files.allow() }.buttonStyle(LevelButtonStyle(.accent))
                 }
             } else if !files.isOn {
-                message("Know when a download is finished", "macOS asks for your permission to read the Downloads folder.") {
+                message(String(localized: "Know when a download is finished"), String(localized: "macOS asks for your permission to read the Downloads folder.")) {
                     Button("Start") { files.set(true) }.buttonStyle(LevelButtonStyle(.accent))
                 }
             } else if files.list.isEmpty {
-                message("Nothing in your Downloads", "What you download appears here.") {}
+                message(String(localized: "Nothing in your Downloads"), String(localized: "What you download appears here.")) {}
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) { ForEach(files.list) { FileTile(file: $0) } }
             }

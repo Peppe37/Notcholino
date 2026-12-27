@@ -57,7 +57,7 @@ struct VikunjaSettings: View {
         .onAppear { showSavedConnection() }
         .onChange(of: model.connection) { _, _ in showSavedConnection() }
         .onChange(of: model.notice) { _, notice in
-            if notice == "Connection saved." { showSavedConnection() }
+            if notice == String(localized: "Connection saved.") { showSavedConnection() }
         }
     }
 
@@ -94,7 +94,7 @@ struct VikunjaPage: View {
                 .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.connection == nil {
                 VStack(spacing: 12) {
-                    Text(model.busy ? "Opening connection…" : "Your boards, here").font(Level.font(22, .semibold))
+                    Text(model.busy ? String(localized: "Opening connection…") : String(localized: "Your boards, here")).font(Level.font(22, .semibold))
                     if !model.busy {
                         Text("Add the address of your Vikunja and an API token, and drag your tasks from the notch.")
                             .font(Level.font(14)).foregroundStyle(Level.secondary).multilineTextAlignment(.center)
@@ -103,9 +103,9 @@ struct VikunjaPage: View {
                 }
                 .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.selected == nil {
-                message(model.busy ? "Loading boards…" : "No Kanban boards found. Add a Kanban view in Vikunja.")
+                message(model.busy ? String(localized: "Loading boards…") : String(localized: "No Kanban boards found. Add a Kanban view in Vikunja."))
             } else if model.buckets.isEmpty {
-                message(model.busy ? "Loading board…" : "This board has no columns.")
+                message(model.busy ? String(localized: "Loading board…") : String(localized: "This board has no columns."))
             } else if let open = model.open {
                 details(open.task, in: open.bucket)
             } else {
@@ -139,9 +139,9 @@ struct VikunjaPage: View {
             } else if let notice = model.notice, model.problem == nil, model.selected != nil {
                 Text(notice).font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1)
             }
-            if model.connection != nil { icon("arrow.clockwise", "Refresh") { model.refresh() }.disabled(model.busy) }
+            if model.connection != nil { icon("arrow.clockwise", String(localized: "Refresh")) { model.refresh() }.disabled(model.busy) }
             if let board = model.selected, let site = model.connection?.site {
-                icon("arrow.up.right", "Open in Vikunja") { NSWorkspace.shared.open(site.appendingPathComponent("projects/\(board.project)/\(board.id)")) }
+                icon("arrow.up.right", String(localized: "Open in Vikunja")) { NSWorkspace.shared.open(site.appendingPathComponent("projects/\(board.project)/\(board.id)")) }
                 Button("Add task", action: askForTitle).buttonStyle(LevelButtonStyle(.accent, height: 30)).disabled(model.busy)
             }
         }
@@ -303,7 +303,7 @@ struct VikunjaPage: View {
             Text(task.title).strikethrough(task.done).font(Level.font(22, .semibold)).lineLimit(2).textSelection(.enabled)
             facts(task)
             ScrollView(.vertical) {
-                Text(text.isEmpty ? "No description" : text)
+                Text(text.isEmpty ? String(localized: "No description") : text)
                     .font(Level.font(15)).lineSpacing(2)
                     .foregroundStyle(text.isEmpty ? Level.secondary : Level.ink)
                     .textSelection(.enabled)
@@ -340,12 +340,12 @@ struct VikunjaPage: View {
     private func askForTitle() {
         // The notch folds when the pointer leaves it. Keep the editor in its own window.
         let alert = NSAlert()
-        alert.messageText = "Add a Vikunja task"
-        alert.informativeText = "Vikunja places the task in the project's default column."
-        alert.addButton(withTitle: "Add")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Add a Vikunja task")
+        alert.informativeText = String(localized: "Vikunja places the task in the project's default column.")
+        alert.addButton(withTitle: String(localized: "Add"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let title = NSTextField(frame: CGRect(x: 0, y: 0, width: 300, height: 24))
-        title.placeholderString = "Task title"
+        title.placeholderString = String(localized: "Task title")
         title.setAccessibilityLabel("Task title")
         alert.accessoryView = title
         alert.window.initialFirstResponder = title

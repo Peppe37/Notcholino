@@ -12,14 +12,14 @@ enum NotchyScreen {
     static func capture() async throws -> Look {
         guard CGPreflightScreenCaptureAccess() else {
             CGRequestScreenCaptureAccess()
-            throw NotchyAIError(message: "Allow Screen Recording for Notcholino in System Settings → Privacy & Security, then ask again.")
+            throw NotchyAIError(message: String(localized: "Allow Screen Recording for Notcholino in System Settings → Privacy & Security, then ask again."))
         }
         let content = try await SCShareableContent.current
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         let id = (screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
         guard let display = content.displays.first(where: { $0.displayID == id }) ?? content.displays.first else {
-            throw NotchyAIError(message: "No screen to look at.")
+            throw NotchyAIError(message: String(localized: "No screen to look at."))
         }
         let config = SCStreamConfiguration()
         let scale = min(1, 2000 / CGFloat(max(display.width, display.height)))

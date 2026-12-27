@@ -44,7 +44,7 @@ struct ShortyPage: View {
             }
         }
         .buttonStyle(.plain)
-        .contextMenu { Button(pinned ? "Unpin" : "Pin to the Top") { shelf.pin(name) } }
+        .contextMenu { Button(pinned ? String(localized: "Unpin") : String(localized: "Pin to the Top")) { shelf.pin(name) } }
         .help(name)
         .accessibilityLabel(name).accessibilityValue(running ? "running" : done ? "done" : "")
     }

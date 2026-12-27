@@ -17,7 +17,7 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: BatLifePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Your battery's charge, health, cycles, temperature and power draw." }
+    var pluginDescription: String { String(localized: "Your battery's charge, health, cycles, temperature and power draw.") }
 
     // MARK: Readings
 
@@ -80,7 +80,7 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
 
     private func tell(from old: Int, to b: Battery) {
         guard Self.reached(alert, from: old, to: b.percent, charging: b.isPluggedIn) else { return }
-        popup?(["title": "Charged to \(b.percent)%", "subtitle": "You can unplug it now", "icon": "battery.100", "color": "#30D158", "seconds": 6.0])
+        popup?(["title": String(localized: "Charged to \(b.percent)%"), "subtitle": String(localized: "You can unplug it now"), "icon": "battery.100", "color": "#30D158", "seconds": 6.0])
     }
 
     // MARK: Control Center
@@ -99,7 +99,7 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         }
     }
 
-    var statusText: String { hasBattery ? "" : "This Mac has no battery" }
+    var statusText: String { hasBattery ? "" : String(localized: "This Mac has no battery") }
 
     func menuItems() -> [[String: Any]] {
         guard let b = battery else { return [] }
@@ -107,31 +107,31 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         if showGraph, powerHistory.count > 1, let lo = powerHistory.min(), let hi = powerHistory.max() {
             items.append([
                 "graph": powerHistory,
-                "caption": String(format: "Power, last %.0f min  ·  %.0f to %.0f W", max(Double(powerHistory.count) * Self.interval / 60, 1), lo, hi),
+                "caption": String(format: String(localized: "Power, last %.0f min  ·  %.0f to %.0f W"), max(Double(powerHistory.count) * Self.interval / 60, 1), lo, hi),
                 "color": controlCenterTintColor
             ])
         }
         func row(_ label: String, _ value: String) { items.append(["info": label, "value": value]) }
-        row("Health", b.healthPercent.map { String(format: "%.0f %%", $0) } ?? "n/a")
-        row("Cycles", b.cycles.map { c in b.designCycles.map { "\(c) of \($0)" } ?? "\(c)" } ?? "n/a")
-        row(b.isCharging ? "Charging" : "Using", b.watts.map { String(format: "%.1f W", abs($0)) } ?? "n/a")
+        row(String(localized: "Health"), b.healthPercent.map { String(format: "%.0f %%", $0) } ?? "n/a")
+        row(String(localized: "Cycles"), b.cycles.map { c in b.designCycles.map { "\(c) of \($0)" } ?? "\(c)" } ?? "n/a")
+        row(b.isCharging ? String(localized: "Charging") : String(localized: "Using"), b.watts.map { String(format: "%.1f W", abs($0)) } ?? "n/a")
         if b.isFull {
-            row("Status", "Fully charged")
+            row(String(localized: "Status"), String(localized: "Fully charged"))
         } else if b.isCharging {
-            row("Until full", b.minutes.map(Self.duration) ?? "calculating…")
+            row(String(localized: "Until full"), b.minutes.map(Self.duration) ?? "calculating…")
         } else if b.isPluggedIn {
-            row("Status", "Plugged in, not charging")
+            row(String(localized: "Status"), String(localized: "Plugged in, not charging"))
         } else {
-            row("Time left", b.minutes.map(Self.duration) ?? "calculating…")
+            row(String(localized: "Time left"), b.minutes.map(Self.duration) ?? "calculating…")
         }
-        row("Temperature", b.temperature.map { String(format: "%.1f °C", $0) } ?? "n/a")
-        if let w = b.adapterWatts, b.isPluggedIn { row("Charger", "\(w) W") }
-        items.append(["id": "graph", "title": "Power graph", "checked": showGraph])
+        row(String(localized: "Temperature"), b.temperature.map { String(format: "%.1f °C", $0) } ?? "n/a")
+        if let w = b.adapterWatts, b.isPluggedIn { row(String(localized: "Charger"), "\(w) W") }
+        items.append(["id": "graph", "title": String(localized: "Power graph"), "checked": showGraph])
         return items
     }
 
     func settingsItems() -> [[String: Any]] {
-        [["stepper": "Tell me when it is charged to (0 is never)", "id": "alert", "value": alert, "min": 0, "max": 100, "step": 5, "unit": "%"]]
+        [["stepper": String(localized: "Tell me when it is charged to (0 is never)"), "id": "alert", "value": alert, "min": 0, "max": 100, "step": 5, "unit": "%"]]
     }
 
     func performMenuAction(_ id: String) {

@@ -31,7 +31,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: CloseMePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Keeps your Mac running with the lid closed, for as long as you choose." }
+    var pluginDescription: String { String(localized: "Keeps your Mac running with the lid closed, for as long as you choose.") }
 
     // MARK: State
 
@@ -41,8 +41,8 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
     private static let batteryStopLevel = 10
 
     private static let durations: [(id: String, title: String, seconds: TimeInterval)] = [
-        ("1h", "1 hour", 3600), ("2h", "2 hours", 2 * 3600), ("4h", "4 hours", 4 * 3600),
-        ("8h", "8 hours", 8 * 3600), ("12h", "12 hours", 12 * 3600)
+        ("1h", String(localized: "1 hour"), 3600), ("2h", String(localized: "2 hours"), 2 * 3600), ("4h", String(localized: "4 hours"), 4 * 3600),
+        ("8h", String(localized: "8 hours"), 8 * 3600), ("12h", String(localized: "12 hours"), 12 * 3600)
     ]
 
     private var active = false
@@ -94,7 +94,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
             // The watchdog normally fixed it already; if it is still on, say so
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
                 guard let self, self.orphaned else { return }
-                self.popup?(["title": "CloseMe left sleep switched off", "subtitle": "Open CloseMe and choose Restore sleep",
+                self.popup?(["title": String(localized: "CloseMe left sleep switched off"), "subtitle": String(localized: "Open CloseMe and choose Restore sleep"),
                              "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A", "seconds": 8.0])
             }
         } else {
@@ -121,13 +121,13 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
     var controlCenterIcon: String { active ? "laptopcomputer.and.arrow.down" : "laptopcomputer" }
 
     var statusText: String {
-        if waitingForPassword { return "Waiting for password…" }
+        if waitingForPassword { return String(localized: "Waiting for password…") }
         if let message { return message }
         guard active else { return "" }
-        if lidClosed { return "Lid closed, screen off" }
-        guard let end = endDate else { return "On" }
+        if lidClosed { return String(localized: "Lid closed, screen off") }
+        guard let end = endDate else { return String(localized: "On") }
         let left = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
-        return left >= 3600 ? "\(left / 3600)h \((left % 3600) / 60)m left" : "\(max(left / 60, 1))m left"
+        return left >= 3600 ? String(localized: "\(left / 3600)h \((left % 3600) / 60)m left") : String(localized: "\(max(left / 60, 1))m left")
     }
 
     /// The glass drains, and so does the line under the closed notch
@@ -145,16 +145,16 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         var items: [[String: Any]] = []
         checkSleep()
         if !active && !waitingForPassword && sleepIsOff {
-            items.append(["header": "Sleep is still off on this Mac"])
-            items.append(["id": "restore", "title": "Restore sleep", "wide": true])
+            items.append(["header": String(localized: "Sleep is still off on this Mac")])
+            items.append(["id": "restore", "title": String(localized: "Restore sleep"), "wide": true])
         }
         items.append(["header": active
-            ? "Running with the lid closed. Turn it off before you put the Mac in a bag."
-            : "Keep running with the lid closed for"])
+            ? String(localized: "Running with the lid closed. Turn it off before you put the Mac in a bag.")
+            : String(localized: "Keep running with the lid closed for")])
         for d in Self.durations {
             items.append(["id": d.id, "title": d.title, "checked": selected == d.id])
         }
-        if active { items.append(["id": "off", "title": "Turn off", "destructive": true]) }
+        if active { items.append(["id": "off", "title": String(localized: "Turn off"), "destructive": true]) }
         return items
     }
 
@@ -225,7 +225,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         }
         do { try process.run() } catch {
             waitingForPassword = false
-            message = "Could not ask for permission"
+            message = String(localized: "Could not ask for permission")
             try? FileManager.default.removeItem(atPath: flagPath)
             try? FileManager.default.removeItem(atPath: daemonSource)
         }
@@ -236,7 +236,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         try? FileManager.default.removeItem(atPath: "/tmp/notcholino-closeme-\(getpid()).plist")
         guard success, Self.sleepIsDisabled() else {
             // -128 is "cancelled"
-            message = errorText.contains("-128") ? nil : "Could not turn on"
+            message = errorText.contains("-128") ? nil : String(localized: "Could not turn on")
             selected = nil
             endDate = nil
             try? FileManager.default.removeItem(atPath: flagPath)
@@ -268,11 +268,11 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         process.terminationHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                if Self.sleepIsDisabled() { self.message = "Could not restore sleep" }
+                if Self.sleepIsDisabled() { self.message = String(localized: "Could not restore sleep") }
                 else {
                     self.orphaned = false
                     try? FileManager.default.removeItem(at: Self.sessionFile)
-                    self.popup?(["title": "Sleep restored", "subtitle": "Your Mac can sleep again", "icon": "checkmark.circle.fill", "color": "#30D158"])
+                    self.popup?(["title": String(localized: "Sleep restored"), "subtitle": String(localized: "Your Mac can sleep again"), "icon": "checkmark.circle.fill", "color": "#30D158"])
                 }
             }
         }
@@ -286,7 +286,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
         if let end = endDate, Date() >= end { stop(); return }
         if ticks % 20 == 0, Self.batteryIsNearlyEmpty() {
             stop()
-            message = "Stopped: battery low"
+            message = String(localized: "Stopped: battery low")
             return
         }
         let closed = Self.isLidClosed()
@@ -325,7 +325,7 @@ final class CloseMePlugin: NSObject, NotcholinoPlugin {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
                 guard let self, !self.active, Self.sleepIsDisabled() else { return }
                 self.orphaned = true
-                self.popup?(["title": "Sleep is still switched off", "subtitle": "Open CloseMe and choose Restore sleep",
+                self.popup?(["title": String(localized: "Sleep is still switched off"), "subtitle": String(localized: "Open CloseMe and choose Restore sleep"),
                              "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A", "seconds": 10.0])
             }
         }

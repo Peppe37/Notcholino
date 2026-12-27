@@ -12,8 +12,8 @@ struct ShelfNotchView: View {
     var body: some View {
         if shelf.dragActive, let assistant = extensions.fileAssistant {
             HStack(spacing: NotchStyle.gap) {
-                zone("tray.and.arrow.down", "Keep it here", on: dropTargeted && !asks)
-                zone(ExtensionManager.symbol(of: assistant), "Ask \(assistant.extensionName)", on: dropTargeted && asks)
+                zone("tray.and.arrow.down", String(localized: "Keep it here"), on: dropTargeted && !asks)
+                zone(ExtensionManager.symbol(of: assistant), String(localized: "Ask \(assistant.extensionName)"), on: dropTargeted && asks)
             }
             .pageMargins()
         } else {

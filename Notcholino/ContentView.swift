@@ -12,7 +12,7 @@ struct ContentView: View {
             List(SettingsRouter.Page.allCases) { page in
                 let selected = (router.page ?? .notch) == page
                 Button { router.page = page; router.path = [] } label: {
-                    Label(page.rawValue, systemImage: page.icon)
+                    Label(translated(page.rawValue), systemImage: page.icon)
                         .foregroundStyle(selected ? Color.primary : Color.secondary)
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                         .padding(.horizontal, 8)
@@ -99,7 +99,7 @@ struct DisplaysSettingsView: View {
 
     /// While the sliders move, a strip hangs under the notch: it shows how wide and tall the notch is drawn
     private func showSizeSample() {
-        PopupCenter.shared.show(icon: "arrow.left.and.right", title: "Notch size", subtitle: "Match the real notch", seconds: 3)
+        PopupCenter.shared.show(icon: "arrow.left.and.right", title: String(localized: "Notch size"), subtitle: String(localized: "Match the real notch"), seconds: 3)
     }
 
     var body: some View {
@@ -112,9 +112,9 @@ struct DisplaysSettingsView: View {
             }
             HidingSection()
             Section {
-                LabeledSlider(label: "Width",  value: $notchWidth,  range: -50...50,  unit: "px", format: "%.0f")
+                LabeledSlider(label: String(localized: "Width"),  value: $notchWidth,  range: -50...50,  unit: "px", format: "%.0f")
                     .onChange(of: notchWidth) { _ in showSizeSample() }
-                LabeledSlider(label: "Height", value: $notchHeight, range: -20...20, unit: "px", format: "%.0f")
+                LabeledSlider(label: String(localized: "Height"), value: $notchHeight, range: -20...20, unit: "px", format: "%.0f")
                     .onChange(of: notchHeight) { _ in showSizeSample() }
                 Button("Reset") { notchWidth = 0; notchHeight = 0 }
                     .disabled(notchWidth == 0 && notchHeight == 0)
@@ -159,7 +159,7 @@ struct HidingSection: View {
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.prompt = "Add"
+        panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK else { return }
         panel.urls.forEach { add(Bundle(url: $0)?.bundleIdentifier) }
     }
@@ -280,16 +280,16 @@ struct DevicesSettingsView: View {
                     .onChange(of: bluetooth) { _ in DeviceMonitor.shared.refreshBluetooth() }
                 if bluetooth && btAuth != .allowedAlways {
                     HStack {
-                        Label(btAuth == .notDetermined ? "Notcholino needs your permission to see Bluetooth connections" : "Bluetooth access is not allowed",
+                        Label(btAuth == .notDetermined ? String(localized: "Notcholino needs your permission to see Bluetooth connections") : String(localized: "Bluetooth access is not allowed"),
                               systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
-                        Button(btAuth == .notDetermined ? "Authorize" : "Open Settings") { DeviceMonitor.requestBluetoothAccess() }
+                        Button(btAuth == .notDetermined ? String(localized: "Authorize") : String(localized: "Open Settings")) { DeviceMonitor.requestBluetoothAccess() }
                     }
                 }
                 Toggle("Charger plugged in or removed", isOn: $power)
                 Toggle("Disks and USB drives", isOn: $disks)
-                LabeledSlider(label: "Show for", value: $seconds, range: 2...8, unit: "s", format: "%.0f")
+                LabeledSlider(label: String(localized: "Show for"), value: $seconds, range: 2...8, unit: "s", format: "%.0f")
             } header: {
                 Text("Popups")
             } footer: {
@@ -306,11 +306,11 @@ struct DevicesSettingsView: View {
                 }
                 if focus.authorization != .authorized {
                     HStack {
-                        Label(focus.authorization == .notDetermined ? "Notcholino needs your permission to see if a Focus is on" : "Focus status is not allowed",
+                        Label(focus.authorization == .notDetermined ? String(localized: "Notcholino needs your permission to see if a Focus is on") : String(localized: "Focus status is not allowed"),
                               systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                         Spacer()
-                        Button(focus.authorization == .notDetermined ? "Authorize" : "Open Settings") { focus.requestAccess() }
+                        Button(focus.authorization == .notDetermined ? String(localized: "Authorize") : String(localized: "Open Settings")) { focus.requestAccess() }
                     }
                 }
             } header: {
@@ -357,7 +357,7 @@ struct ShelfSettingsView: View {
             }
 
             Section {
-                LabeledContent("On the Shelf", value: shelf.items.isEmpty ? "Nothing" : "\(shelf.items.count) item\(shelf.items.count == 1 ? "" : "s"), \(shelf.totalSizeText)")
+                LabeledContent("On the Shelf", value: shelf.items.isEmpty ? String(localized: "Nothing") : (shelf.items.count == 1 ? String(localized: "1 item, \(shelf.totalSizeText)") : String(localized: "\(shelf.items.count) items, \(shelf.totalSizeText)")))
                 Button("Empty the Shelf", role: .destructive) { shelf.removeAll() }
                     .disabled(shelf.items.isEmpty)
             }
@@ -431,7 +431,7 @@ struct NowPlayingSettingsView: View {
 
             Section {
                 HStack {
-                    Text(spotify.isConnected ? "Connected" : "Not connected")
+                    Text(spotify.isConnected ? String(localized: "Connected") : String(localized: "Not connected"))
                         .foregroundStyle(spotify.isConnected ? .green : .secondary)
                     Spacer()
                     if spotify.isConnected {
@@ -530,7 +530,7 @@ struct AboutSections: View {
                     LabeledContent("Update") {
                         HStack {
                             Link("Version \(release.version) is available", destination: release.url)
-                            Button(installer.status ?? "Update and restart") { installer.install(release) }
+                            Button(installer.status ?? String(localized: "Update and restart")) { installer.install(release) }
                                 .disabled(installer.isWorking)
                         }
                     }
@@ -538,10 +538,10 @@ struct AboutSections: View {
                         Text(failure).font(.caption).foregroundStyle(.orange)
                     }
                 } else if checkForUpdates {
-                    LabeledContent("Update", value: updates.lastChecked == nil ? "Not checked yet" : "You have the latest version")
+                    LabeledContent("Update", value: updates.lastChecked == nil ? String(localized: "Not checked yet") : String(localized: "You have the latest version"))
                 }
                 Toggle("Check for new versions", isOn: $checkForUpdates)
-                Button(updates.isChecking ? "Checking…" : "Check now") { Task { await updates.check() } }
+                Button(updates.isChecking ? String(localized: "Checking…") : String(localized: "Check now")) { Task { await updates.check() } }
                     .disabled(updates.isChecking)
             } footer: {
                 Text("Notcholino checks GitHub once a day. Nothing is downloaded or installed until you press Update and restart, and your permissions are kept.")
@@ -680,7 +680,7 @@ struct PluginDetailView: View {
                         } else {
                             Text("by \(plugin.publisherName)")
                         }
-                        Text("· \(plugin.isExtension ? "Extension" : "Plugin") · v\(plugin.version)")
+                        Text("· \(plugin.isExtension ? String(localized: "Extension") : String(localized: "Plugin")) · v\(plugin.version)")
                     }
                     .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -737,34 +737,34 @@ struct PluginDetailView: View {
                         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.orange.opacity(0.14)))
                     }
 
-                    Text(plugin.details ?? plugin.description)
+                    Text(translated(plugin.details ?? plugin.description))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let features = plugin.features, !features.isEmpty {
-                        section("What it does") {
+                        section(String(localized: "What it does")) {
                             ForEach(features, id: \.self) { f in
-                                Label(f, systemImage: "checkmark.circle.fill").foregroundStyle(.primary, .green)
+                                Label(translated(f), systemImage: "checkmark.circle.fill").foregroundStyle(.primary, .green)
                             }
                         }
                     }
                     if let permissions = plugin.permissions, !permissions.isEmpty {
-                        section("What it needs") { Text(permissions).foregroundStyle(.secondary) }
+                        section(String(localized: "What it needs")) { Text(translated(permissions)).foregroundStyle(.secondary) }
                     }
                     if let caps = plugin.capabilities, !caps.isEmpty {
-                        section("What its code can do") {
+                        section(String(localized: "What its code can do")) {
                             HStack { ForEach(caps, id: \.self) { c in
-                                Text(c).font(.caption.weight(.medium)).padding(.horizontal, 8).padding(.vertical, 3)
+                                Text(translated(c)).font(.caption.weight(.medium)).padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(Capsule().fill(Color.orange.opacity(0.16)))
                             } }
                             Text("Declared by its maker and checked against the source in review.").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if plugin.isExtension, installed != nil {
-                        section("Manage") { ExtensionManageView(id: plugin.id, close: close) }
+                        section(String(localized: "Manage")) { ExtensionManageView(id: plugin.id, close: close) }
                     }
                     if let news = plugin.whatsNew, !news.isEmpty {
-                        section("What's new in \(plugin.version)") {
+                        section(String(localized: "What's new in \(plugin.version)")) {
                             ForEach(news, id: \.self) { n in Text(n).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                         }
                     }
@@ -772,7 +772,7 @@ struct PluginDetailView: View {
                         Text(message).font(.caption).foregroundStyle(.orange)
                     }
                     HStack(spacing: 14) {
-                        Text("Needs Notcholino \(plugin.minAppVersion ?? "any version")").font(.caption).foregroundStyle(.secondary)
+                        Text("Needs Notcholino \(plugin.minAppVersion ?? "")").font(.caption).foregroundStyle(.secondary)
                         Link("Source on GitHub", destination: plugin.sourceURL).font(.caption)
                     }
                 }
@@ -846,7 +846,7 @@ struct PluginStoreView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if !store.updates.isEmpty {
                     HStack {
-                        Label("\(store.updates.count) update\(store.updates.count == 1 ? "" : "s") available", systemImage: "arrow.down.circle.fill")
+                        Label(store.updates.count == 1 ? String(localized: "1 update available") : String(localized: "\(store.updates.count) updates available"), systemImage: "arrow.down.circle.fill")
                             .foregroundStyle(Color.settingsInk)
                         Spacer()
                         Button("Update all") { Task { await store.updateAll() } }
@@ -859,9 +859,9 @@ struct PluginStoreView: View {
 
                 // What kind of thing, and who made it: the same two questions however many there are
                 HStack(spacing: 12) {
-                    Picker("", selection: $type) { ForEach(StoreType.allCases) { Text($0.rawValue).tag($0) } }
+                    Picker("", selection: $type) { ForEach(StoreType.allCases) { Text(translated($0.rawValue)).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 260)
-                    Picker("", selection: $source) { ForEach(StoreSource.allCases) { Text($0.rawValue).tag($0) } }
+                    Picker("", selection: $source) { ForEach(StoreSource.allCases) { Text(translated($0.rawValue)).tag($0) } }
                         .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 260)
                     Spacer()
                 }
@@ -869,7 +869,7 @@ struct PluginStoreView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(categories, id: \.self) { c in
-                            Button(c) { category = c }
+                            Button(translated(c)) { category = c }
                                 .buttonStyle(.plain)
                                 .font(.callout.weight(.medium))
                                 .padding(.horizontal, 12).padding(.vertical, 5)
@@ -884,12 +884,12 @@ struct PluginStoreView: View {
                 } else if shown.isEmpty {
                     VStack(spacing: 6) {
                         Image(systemName: "magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
-                        Text(query.isEmpty ? "Nothing here yet." : "Nothing matches \"\(query)\".").foregroundStyle(.secondary)
+                        Text(query.isEmpty ? String(localized: "Nothing here yet.") : String(localized: "Nothing matches \"\(query)\".")).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 50)
                 } else {
-                    shelf("Plugins", "Buttons on the first page of the notch", shown.filter { !$0.isExtension })
-                    shelf("Extensions", "Pages of their own, with an icon at the top of the notch", shown.filter(\.isExtension))
+                    shelf("Plugins", String(localized: "Buttons on the first page of the notch"), shown.filter { !$0.isExtension })
+                    shelf(String(localized: "Extensions"), String(localized: "Pages of their own, with an icon at the top of the notch"), shown.filter(\.isExtension))
                 }
 
                 if let message = store.message {
@@ -905,7 +905,7 @@ struct PluginStoreView: View {
             }
             .padding(20)
         }
-        .searchable(text: $query, placement: .toolbar, prompt: "Search plugins, extensions, makers, keywords")
+        .searchable(text: $query, placement: .toolbar, prompt: String(localized: "Search plugins, extensions, makers, keywords"))
         .navigationTitle("Add functions")
         .task { await store.refresh() }
         .toolbar {
@@ -982,7 +982,7 @@ private struct StoreCardLayout<Trailing: View>: View {
             HStack {
                 if warning {
                     Label("Known problem", systemImage: "exclamationmark.triangle.fill").font(.caption2).foregroundStyle(.orange)
-                } else if let category { Text(category).font(.caption2).foregroundStyle(.tertiary) }
+                } else if let category { Text(translated(category)).font(.caption2).foregroundStyle(.tertiary) }
                 Spacer()
                 trailing()
             }
@@ -1002,7 +1002,7 @@ private struct PluginCard: View {
 
     var body: some View {
         StoreCardLayout(symbol: plugin.icon, tint: .primary, name: plugin.name, isExtension: plugin.isExtension,
-                        isOfficial: plugin.isOfficial, publisher: plugin.publisherName, description: plugin.description,
+                        isOfficial: plugin.isOfficial, publisher: plugin.publisherName, description: translated(plugin.description),
                         category: plugin.category, warning: plugin.warning != nil) {
             StoreButton(plugin: plugin, installed: store.installedVersion(of: plugin))
         }

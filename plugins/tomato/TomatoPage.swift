@@ -12,7 +12,7 @@ struct TomatoPage: View {
     @State private var lastAngle: Double?
     @State private var wheel: Double = 0
 
-    private static let names = ["First", "Second", "Third", "Fourth"]
+    private static let names = [String(localized: "First"), String(localized: "Second"), String(localized: "Third"), String(localized: "Fourth")]
     private static let dialSize = CGSize(width: 400, height: 208)
 
     var body: some View {
@@ -26,13 +26,13 @@ struct TomatoPage: View {
                     Spacer(minLength: 8)
                     HStack(spacing: 8) {
                         if plugin.isActive {
-                            button(plugin.isPaused ? "Resume" : "Pause", "pause", .ink)
-                            button("Skip", "skip")
-                            button("Stop", "stop")
+                            button(plugin.isPaused ? String(localized: "Resume") : String(localized: "Pause"), "pause", .ink)
+                            button(String(localized: "Skip"), "skip")
+                            button(String(localized: "Stop"), "stop")
                         } else {
-                            button("Start", "start", .accent)
-                            choice("Work", rest: false)
-                            choice("Break", rest: true)
+                            button(String(localized: "Start"), "start", .accent)
+                            choice(String(localized: "Work"), rest: false)
+                            choice(String(localized: "Break"), rest: true)
                         }
                     }
                 }
@@ -49,12 +49,12 @@ struct TomatoPage: View {
     private var resting: Bool { plugin.isActive ? !plugin.isWorking : choosesBreak }
     private var chosen: Int { choosesBreak ? plugin.minutesOfBreak : plugin.minutesOfWork }
     private var reading: String {
-        plugin.isActive ? TomatoPlugin.clock(plugin.left) : "\(turning.map { Int($0.rounded()) } ?? chosen) min"
+        plugin.isActive ? TomatoPlugin.clock(plugin.left) : String(localized: "\(turning.map { Int($0.rounded()) } ?? chosen) min")
     }
     private var line: String {
-        guard plugin.isActive else { return choosesBreak ? "Break, after \(plugin.minutesOfWork) min of work" : "Work, then \(plugin.minutesOfBreak) min of break" }
-        let name = plugin.isWorking ? "\(Self.names[plugin.round - 1]) round of four" : (plugin.round == TomatoPlugin.rounds ? "Break, all four done" : "Break")
-        return plugin.isPaused ? "\(name), paused" : name
+        guard plugin.isActive else { return choosesBreak ? String(localized: "Break, after \(plugin.minutesOfWork) min of work") : String(localized: "Work, then \(plugin.minutesOfBreak) min of break") }
+        let name = plugin.isWorking ? String(localized: "\(Self.names[plugin.round - 1]) round of four") : (plugin.round == TomatoPlugin.rounds ? String(localized: "Break, all four done") : String(localized: "Break"))
+        return plugin.isPaused ? String(localized: "\(name), paused") : name
     }
 
     private func button(_ title: String, _ id: String, _ kind: LevelButtonStyle.Kind = .plain) -> some View {
@@ -88,7 +88,7 @@ struct TomatoPage: View {
         .gesture(DragGesture(minimumDistance: 1).onChanged { drag($0) }.onEnded { _ in letGo() }, including: plugin.isActive ? .none : .all)
         .background(DialWheel { turned($0) })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(resting ? "Minutes of break" : "Minutes of work")
+        .accessibilityLabel(resting ? String(localized: "Minutes of break") : String(localized: "Minutes of work"))
         .accessibilityValue(reading)
         .accessibilityAdjustableAction { way in if !plugin.isActive { set(Double(chosen + (way == .increment ? 1 : -1))); letGo() } }
     }

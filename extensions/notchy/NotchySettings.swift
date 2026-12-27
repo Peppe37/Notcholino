@@ -6,12 +6,12 @@ import Foundation
 enum NotchyLevel: Int, CaseIterable, Identifiable {
     case silent = 0, normal = 1, lively = 2
     var id: Int { rawValue }
-    var title: String { ["Silent", "Normal", "Lively"][rawValue] }
+    var title: String { [String(localized: "Silent"), String(localized: "Normal"), String(localized: "Lively")][rawValue] }
     var detail: String {
         switch self {
-        case .silent: return "Only appears when you call it or send it something."
-        case .normal: return "Peeks out now and then, and when you have been in one app for a long time."
-        case .lively: return "Peeks out more often and reacts to more things."
+        case .silent: return String(localized: "Only appears when you call it or send it something.")
+        case .normal: return String(localized: "Peeks out now and then, and when you have been in one app for a long time.")
+        case .lively: return String(localized: "Peeks out more often and reacts to more things.")
         }
     }
 }

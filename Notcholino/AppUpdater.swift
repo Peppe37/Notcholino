@@ -20,7 +20,7 @@ final class AppUpdater: ObservableObject {
     func install(_ release: UpdateChecker.Release) {
         guard !isWorking else { return }
         failure = nil
-        status = "Downloading \(release.version)…"
+        status = String(localized: "Downloading \(release.version)…")
         Task {
             do {
                 try await run(release)
@@ -35,25 +35,25 @@ final class AppUpdater: ObservableObject {
         let app = Bundle.main.bundleURL
         guard app.pathExtension == "app", FileManager.default.isWritableFile(atPath: app.deletingLastPathComponent().path),
               FileManager.default.isWritableFile(atPath: app.path) else {
-            throw Failure(message: "This copy of Notcholino can't be replaced from here (it is not in a folder you can write to). Download the new version instead.")
+            throw Failure(message: String(localized: "This copy of Notcholino can't be replaced from here (it is not in a folder you can write to). Download the new version instead."))
         }
         guard let url = URL(string: "\(Self.downloadPrefix)v\(release.version)/Notcholino-\(release.version).dmg"),
-              url.absoluteString.hasPrefix(Self.downloadPrefix) else { throw Failure(message: "No download for this version.") }
+              url.absoluteString.hasPrefix(Self.downloadPrefix) else { throw Failure(message: String(localized: "No download for this version.")) }
 
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("notcholino-update-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
 
         let (file, response) = try await URLSession.shared.download(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure(message: "The download failed.") }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure(message: String(localized: "The download failed.")) }
         let dmg = work.appendingPathComponent("update.dmg")
         try FileManager.default.moveItem(at: file, to: dmg)
 
-        status = "Checking it…"
+        status = String(localized: "Checking it…")
         let staged = work.appendingPathComponent("Notcholino.app")
         let mount = work.appendingPathComponent("mount")
         try await Task.detached(priority: .utility) { try Self.extract(dmg: dmg, mount: mount, to: staged, current: app) }.value
 
-        status = "Restarting…"
+        status = String(localized: "Restarting…")
         let script = """
             PID="$1"; DEST="$2"; NEW="$3"; WORK="$4"
             for i in $(seq 1 100); do kill -0 "$PID" 2>/dev/null || break; sleep 0.3; done
@@ -74,22 +74,22 @@ final class AppUpdater: ObservableObject {
     nonisolated private static func extract(dmg: URL, mount: URL, to staged: URL, current: URL) throws {
         try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
         let attach = shell("/usr/bin/hdiutil", ["attach", "-nobrowse", "-noverify", "-noautoopen", "-readonly", "-mountpoint", mount.path, dmg.path])
-        guard attach.status == 0 else { throw Failure(message: "Could not open the update.") }
+        guard attach.status == 0 else { throw Failure(message: String(localized: "Could not open the update.")) }
         defer { _ = shell("/usr/bin/hdiutil", ["detach", "-force", mount.path]) }
 
         guard let found = try? FileManager.default.contentsOfDirectory(at: mount, includingPropertiesForKeys: nil).first(where: { $0.pathExtension == "app" }) else {
-            throw Failure(message: "The update has no app inside.")
+            throw Failure(message: String(localized: "The update has no app inside."))
         }
         try FileManager.default.copyItem(at: found, to: staged)
         _ = shell("/usr/bin/xattr", ["-dr", "com.apple.quarantine", staged.path])
 
         guard shell("/usr/bin/codesign", ["--verify", "--deep", "--strict", staged.path]).status == 0 else {
-            throw Failure(message: "The update's signature is not valid, so it was not installed.")
+            throw Failure(message: String(localized: "The update's signature is not valid, so it was not installed."))
         }
         let mine = requirement(of: current), theirs = requirement(of: staged)
         let sameIdentity = mine.map { $0.contains("certificate") && $0 == theirs } ?? false
         guard sameIdentity || isOurDeveloperID(staged) else {
-            throw Failure(message: "The update is not signed with the same identity as this app, so macOS would ask for every permission again. Download it from the release page instead.")
+            throw Failure(message: String(localized: "The update is not signed with the same identity as this app, so macOS would ask for every permission again. Download it from the release page instead."))
         }
     }
 

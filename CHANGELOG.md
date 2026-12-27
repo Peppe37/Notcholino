@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-27
+
+### Added
+- Notcholino speaks Italian: the notch, the settings, the store, the plugins, the extensions and the themes. It follows the language of your Mac, or the one you choose for Notcholino in System Settings → General → Language & Region. Update the plugins too, to have them in Italian. The "What's new" notes stay in English.
+
+### Fixed
+- In the calendar, a long reminder no longer hides how many more there are.
+
 ## [1.12.0] - 2026-12-27
 
 ### Added

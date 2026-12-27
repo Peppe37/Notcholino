@@ -11,7 +11,7 @@ struct NotchyTimer: Codable, Identifiable, Equatable {
     var end: Date
     /// When it stopped, if it is waiting
     var paused: Date?
-    var name: String { label.isEmpty ? "Timer" : label }
+    var name: String { label.isEmpty ? String(localized: "Timer") : label }
     var length: TimeInterval { max(end.timeIntervalSince(start), 1) }
     func left(_ now: Date) -> TimeInterval { max(end.timeIntervalSince(paused ?? now), 0) }
 }
@@ -110,10 +110,10 @@ final class NotchyDay: ObservableObject {
         let now = Date().addingTimeInterval(0.5)
         for timer in timers where timer.paused == nil && timer.end <= now {
             NSSound(named: "Glass")?.play()
-            NotchyBridge.shared.popup(icon: "bell.fill", title: timer.label.isEmpty ? "Time is up" : timer.label, subtitle: "Your \(Self.words(timer.length)) are over", seconds: 12, opensPage: true)
+            NotchyBridge.shared.popup(icon: "bell.fill", title: timer.label.isEmpty ? String(localized: "Time is up") : timer.label, subtitle: String(localized: "Your \(Self.words(timer.length)) are over"), seconds: 12, opensPage: true)
             NotchyPresence.shared.peek(mood: .happy, seconds: 12)
             // On its own page the row just goes away: say why
-            if NotchyStage.shared.pageVisible { NotchyAssistant.shared.didByHand("\(timer.name): time is up", undo: nil) }
+            if NotchyStage.shared.pageVisible { NotchyAssistant.shared.didByHand(String(localized: "\(timer.name): time is up"), undo: nil) }
         }
         timers.removeAll { $0.paused == nil && $0.end <= now }
         timersChanged()
@@ -121,10 +121,10 @@ final class NotchyDay: ObservableObject {
 
     static func words(_ seconds: TimeInterval) -> String {
         let s = Int(seconds.rounded())
-        if s < 60 { return "\(s) seconds" }
+        if s < 60 { return String(localized: "\(s) seconds") }
         let h = s / 3600, m = (s % 3600) / 60
-        if h == 0 { return m == 1 ? "60 seconds" : "\(m) minutes" }
-        return m == 0 ? (h == 1 ? "60 minutes" : "\(h) hours") : "\(h) h \(m) min"
+        if h == 0 { return m == 1 ? String(localized: "60 seconds") : String(localized: "\(m) minutes") }
+        return m == 0 ? (h == 1 ? String(localized: "60 minutes") : String(localized: "\(h) hours")) : String(localized: "\(h) h \(m) min")
     }
     static func clock(_ seconds: TimeInterval) -> String {
         let s = Int(seconds.rounded(.up))
@@ -149,14 +149,14 @@ final class NotchyDay: ObservableObject {
             let calendars = store.calendars(for: .event).filter { ticked?.contains($0.calendarIdentifier) ?? true }
             let found = calendars.isEmpty ? [] : store.events(matching: store.predicateForEvents(withStart: now, end: tomorrow, calendars: calendars))
             meetings = found.filter { !$0.isAllDay && $0.endDate > now }.sorted { $0.startDate < $1.startDate }
-                .map { Meeting(id: "\($0.eventIdentifier ?? $0.title ?? "")-\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate, link: Self.link(of: $0)) }
+                .map { Meeting(id: "\($0.eventIdentifier ?? $0.title ?? "")-\($0.startDate.timeIntervalSince1970)", title: $0.title ?? String(localized: "Event"), start: $0.startDate, end: $0.endDate, link: Self.link(of: $0)) }
         } else { meetings = [] }
         guard canReadReminders, UserDefaults.standard.object(forKey: "calendarShowReminders") as? Bool ?? true else { tasks = []; reminders = [:]; done = 0; return }
         store.fetchReminders(matching: store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: tomorrow.addingTimeInterval(-1), calendars: nil)) { [weak self] found in
             let list = (found ?? []).map { r -> (EKReminder, Task) in
                 let hasTime = r.dueDateComponents?.hour != nil
                 let due = r.dueDateComponents.flatMap { cal.date(from: $0) }
-                return (r, Task(id: r.calendarItemIdentifier, title: r.title ?? "Reminder", due: due, hasTime: hasTime, late: due.map { hasTime ? $0 < now : $0 < today } ?? false))
+                return (r, Task(id: r.calendarItemIdentifier, title: r.title ?? String(localized: "Reminder"), due: due, hasTime: hasTime, late: due.map { hasTime ? $0 < now : $0 < today } ?? false))
             }
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -212,7 +212,7 @@ final class NotchyDay: ObservableObject {
         do {
             try store.save(r, commit: true)
             tasks.removeAll { $0.id == task.id }
-            NotchyAssistant.shared.didByHand("\(task.title) moved to tomorrow") { putBack(); try? store.save(r, commit: true) }
+            NotchyAssistant.shared.didByHand(String(localized: "\(task.title) moved to tomorrow")) { putBack(); try? store.save(r, commit: true) }
         } catch { putBack() }
     }
 

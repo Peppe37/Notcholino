@@ -7,7 +7,7 @@
   "description": "A little square that keeps your day. Write what you need: a timer, a reminder, a sum. It fills up as you get things done.",
   "author": "Giuseppe",
   "icon": "face.smiling.inverse",
-  "version": "0.5.0-beta",
+  "version": "0.5.1-beta",
   "apiVersion": 1,
   "minAppVersion": "1.11.0",
   "category": "AI",

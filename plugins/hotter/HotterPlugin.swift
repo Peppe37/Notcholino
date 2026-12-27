@@ -16,7 +16,7 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: HotterPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Your Mac's temperature, on the button." }
+    var pluginDescription: String { String(localized: "Your Mac's temperature, on the button.") }
 
     // MARK: Settings
 
@@ -94,7 +94,7 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
         return Self.color(forCelsius: value(of: r))
     }
 
-    var statusText: String { sensors.isAvailable ? "" : "Not available on this Mac" }
+    var statusText: String { sensors.isAvailable ? "" : String(localized: "Not available on this Mac") }
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
@@ -104,13 +104,13 @@ final class HotterPlugin: NSObject, NotcholinoPlugin {
             let unit = fahrenheit ? "°F" : "°C"
             items.append([
                 "graph": line.map(display),
-                "caption": String(format: "Last %.0f min  ·  %.0f–%.0f%@", max(minutes, 1), display(lo), display(hi), unit),
+                "caption": String(format: String(localized: "Last %.0f min  ·  %.0f–%.0f%@"), max(minutes, 1), display(lo), display(hi), unit),
                 "color": Self.color(forCelsius: line.last ?? 30)
             ])
         }
-        items.append(["id": "average", "title": "Average", "checked": mode == "average"])
-        items.append(["id": "highest", "title": "Highest", "checked": mode == "highest"])
-        items.append(["id": "graph", "title": "Graph", "checked": showGraph])
+        items.append(["id": "average", "title": String(localized: "Average"), "checked": mode == "average"])
+        items.append(["id": "highest", "title": String(localized: "Highest"), "checked": mode == "highest"])
+        items.append(["id": "graph", "title": String(localized: "Graph"), "checked": showGraph])
         items.append(["id": "fahrenheit", "title": "°F", "checked": fahrenheit])
         return items
     }

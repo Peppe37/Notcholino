@@ -12,7 +12,7 @@ final class ShortyPlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Shorty" }
     var pluginVersion: String { Bundle(for: ShortyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Runs the shortcuts you made in the Shortcuts app." }
+    var pluginDescription: String { String(localized: "Runs the shortcuts you made in the Shortcuts app.") }
 
     let shelf = ShortyShelf()
     func setPopupHandler(_ handler: @escaping ([String: Any]) -> Void) { shelf.say = handler }
@@ -21,14 +21,14 @@ final class ShortyPlugin: NSObject, NotcholinoPlugin {
 
     var isActive: Bool { !shelf.running.isEmpty }
     var controlCenterIcon: String { "square.2.layers.3d" }
-    var statusText: String { shelf.running.first.map { "Running \($0)" } ?? "" }
+    var statusText: String { shelf.running.first.map { String(localized: "Running \($0)") } ?? "" }
     func makePageView() -> NSView { LevelHost(rootView: ShortyPage(shelf: shelf)) }
 
     // MARK: Options
 
     func menuItems() -> [[String: Any]] {
         shelf.load()
-        return shelf.sorted.map { ["id": "run:\($0)", "title": $0, "wide": true] } + [["id": "app", "title": "Open Shortcuts"]]
+        return shelf.sorted.map { ["id": "run:\($0)", "title": $0, "wide": true] } + [["id": "app", "title": String(localized: "Open Shortcuts")]]
     }
     func performMenuAction(_ id: String) {
         if id == "app" { shelf.openApp() } else if id.hasPrefix("run:") { shelf.run(String(id.dropFirst(4))) }
@@ -77,8 +77,8 @@ final class ShortyShelf: ObservableObject {
                 self.done.insert(name)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.done.remove(name) }
             } else {
-                let why = result.problem.replacingOccurrences(of: "Error: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-                self.say(["title": "\(name) did not finish", "subtitle": why.isEmpty ? "Open it in Shortcuts to see why" : why, "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A", "seconds": 6.0])
+                let why = result.problem.replacingOccurrences(of: String(localized: "Error: "), with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+                self.say(["title": String(localized: "\(name) did not finish"), "subtitle": why.isEmpty ? String(localized: "Open it in Shortcuts to see why") : why, "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A", "seconds": 6.0])
             }
         }
     }

@@ -959,10 +959,10 @@ struct NotchContentView: View {
     private var barLeft: [NotchBar.Entry] {
         enabledTabs.compactMap { tab in
             switch tab {
-            case .home:     return .init(id: tab, icon: "square.grid.2x2", name: "Everything")
-            case .shelf:    return .init(id: tab, icon: "tray.full", name: "Shelf", badge: shelf.items.count)
-            case .music:    return .init(id: tab, icon: "music.note", name: "Now Playing")
-            case .calendar: return .init(id: tab, icon: "calendar", name: "Calendar")
+            case .home:     return .init(id: tab, icon: "square.grid.2x2", name: String(localized: "Everything"))
+            case .shelf:    return .init(id: tab, icon: "tray.full", name: String(localized: "Shelf"), badge: shelf.items.count)
+            case .music:    return .init(id: tab, icon: "music.note", name: String(localized: "Now Playing"))
+            case .calendar: return .init(id: tab, icon: "calendar", name: String(localized: "Calendar"))
             case .plugin, .page: return nil
             }
         }
@@ -1228,7 +1228,7 @@ struct MicHUDView: View {
                 .foregroundStyle(muted ? .red : .green)
                 .frame(width: 32)
 
-            Text(muted ? "Microphone Off" : "Microphone On")
+            Text(muted ? String(localized: "Microphone Off") : String(localized: "Microphone On"))
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.white)
 

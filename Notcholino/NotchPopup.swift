@@ -39,8 +39,8 @@ final class PopupCenter: ObservableObject {
         // A plugin showed something: extensions may react to it (Notchy glances over). Not for what an extension shows itself.
         if dictionary["extension"] == nil { ExtensionManager.shared.broadcast("plugin", info: dictionary) }
         show(icon: dictionary["icon"] as? String,
-             title: title,
-             subtitle: dictionary["subtitle"] as? String,
+             title: translated(title),
+             subtitle: (dictionary["subtitle"] as? String).map(translated),
              tint: Color(hex: dictionary["color"] as? String ?? "") ?? .white,
              seconds: dictionary["seconds"] as? Double ?? 3,
              opensExtension: (dictionary["opensPage"] as? Bool == true) ? dictionary["extension"] as? String : nil)

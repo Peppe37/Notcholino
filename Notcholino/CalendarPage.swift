@@ -119,14 +119,14 @@ struct CalendarNotchView: View {
                 .foregroundStyle(Level.ink).padding(.leading, 12).padding(.trailing, 8).frame(height: 30).contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
-            .help(showsMonth ? "Back to the week" : "Show the month")
+            .help(showsMonth ? String(localized: "Back to the week") : String(localized: "Show the month"))
             Spacer(minLength: 0)
             if !today {
                 Button("Today") { picked = nil }.buttonStyle(LevelButtonStyle(.plain, height: 26)).fixedSize().padding(.trailing, 4)
             }
-            arrow("plus", "Add something to this day") { write(!writing) }
-            arrow("chevron.left", showsMonth ? "Previous month" : "Previous week") { go(showsMonth ? .month : .weekOfYear, -1) }
-            arrow("chevron.right", showsMonth ? "Next month" : "Next week") { go(showsMonth ? .month : .weekOfYear, 1) }
+            arrow("plus", String(localized: "Add something to this day")) { write(!writing) }
+            arrow("chevron.left", showsMonth ? String(localized: "Previous month") : String(localized: "Previous week")) { go(showsMonth ? .month : .weekOfYear, -1) }
+            arrow("chevron.right", showsMonth ? String(localized: "Next month") : String(localized: "Next week")) { go(showsMonth ? .month : .weekOfYear, 1) }
         }
         .frame(height: 30)
     }
@@ -189,9 +189,9 @@ struct CalendarNotchView: View {
     /// Everything on the chosen day, beside the month
     private func agenda(_ events: [EKEvent], todo: [EKReminder], now: Date, day: Date, today: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if writing { writer(day: day, today: today).padding(.bottom, 8) } else { title(today ? "Today" : day.formatted(.dateTime.weekday(.wide).day())).frame(height: 34) }
+            if writing { writer(day: day, today: today).padding(.bottom, 8) } else { title(today ? String(localized: "Today") : day.formatted(.dateTime.weekday(.wide).day())).frame(height: 34) }
             if !calMgr.hasAccess {
-                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow the calendar") { permissions.requestCalendar() }
+                AuthorizeButton(title: permissions.calendar == .denied ? String(localized: "Open Settings") : String(localized: "Allow the calendar")) { permissions.requestCalendar() }
             } else if events.isEmpty && todo.isEmpty {
                 Text("Nothing planned").font(Level.font(16)).foregroundStyle(Level.secondary)
             } else {
@@ -200,9 +200,9 @@ struct CalendarNotchView: View {
                         ForEach(Array(events.enumerated()), id: \.offset) { _, event in
                             Button { calMgr.openCalendar(at: event.startDate) } label: {
                                 HStack(spacing: 12) {
-                                    Text(event.isAllDay ? "All day" : calMgr.formatTime(event.startDate))
+                                    Text(event.isAllDay ? String(localized: "All day") : calMgr.formatTime(event.startDate))
                                         .foregroundStyle(Level.secondary).frame(width: 64, alignment: .leading)
-                                    Text(event.title ?? "Event").foregroundStyle(event.endDate < now ? Level.secondary : Level.ink)
+                                    Text(event.title ?? String(localized: "Event")).foregroundStyle(event.endDate < now ? Level.secondary : Level.ink)
                                     Spacer(minLength: 0)
                                 }
                                 .font(Level.font(14)).lineLimit(1).frame(height: 32).contentShape(Rectangle())
@@ -216,14 +216,14 @@ struct CalendarNotchView: View {
                                 HStack(spacing: 12) {
                                     Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 15, weight: .medium))
                                         .foregroundStyle(done ? Level.accent : Level.secondary).frame(width: 64, alignment: .leading)
-                                    Text(reminder.title ?? "Reminder").strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
+                                    Text(reminder.title ?? String(localized: "Reminder")).strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
                                     Spacer(minLength: 0)
                                     Text(due(reminder)).foregroundStyle(Level.secondary)
                                 }
                                 .font(Level.font(14)).lineLimit(1).frame(height: 32).contentShape(Rectangle())
                             }
                             .buttonStyle(PressStyle())
-                            .accessibilityValue(done ? "done" : "to do")
+                            .accessibilityValue(done ? String(localized: "done") : String(localized: "to do"))
                         }
                     }
                 }
@@ -246,8 +246,8 @@ struct CalendarNotchView: View {
             }
         } else if !calMgr.hasAccess {
             VStack(alignment: .leading, spacing: 8) {
-                title("Your day goes here")
-                AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow the calendar") { permissions.requestCalendar() }
+                title(String(localized: "Your day goes here"))
+                AuthorizeButton(title: permissions.calendar == .denied ? String(localized: "Open Settings") : String(localized: "Allow the calendar")) { permissions.requestCalendar() }
             }
         } else {
             let timed = events.filter { !$0.isAllDay }
@@ -255,16 +255,16 @@ struct CalendarNotchView: View {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
                     if let next {
-                        title(next.title ?? "Event")
+                        title(next.title ?? String(localized: "Event"))
                         Text(Self.about(next, now: now, today: today, clock: calMgr.formatTime))
                             .font(Level.font(16)).foregroundStyle(Level.accent).lineLimit(1)
                     } else if !todo.isEmpty {
-                        title(todo.count == 1 ? "One thing to do" : "\(todo.count) things to do")
-                        Text(today ? (timed.isEmpty ? "No events today" : "No more events today") : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        title(todo.count == 1 ? String(localized: "One thing to do") : String(localized: "\(todo.count) things to do"))
+                        Text(today ? (timed.isEmpty ? String(localized: "No events today") : String(localized: "No more events today")) : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                             .font(Level.font(16)).foregroundStyle(Level.secondary).lineLimit(1)
                     } else {
-                        title(today ? (timed.isEmpty ? "Nothing planned today" : "Done for today") : "Nothing planned")
-                        Text(today ? (timed.isEmpty ? "The day is yours" : "The rest of the day is free") : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        title(today ? (timed.isEmpty ? String(localized: "Nothing planned today") : String(localized: "Done for today")) : String(localized: "Nothing planned"))
+                        Text(today ? (timed.isEmpty ? String(localized: "The day is yours") : String(localized: "The rest of the day is free")) : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                             .font(Level.font(16)).foregroundStyle(Level.secondary).lineLimit(1)
                     }
                     third(events: events, todo: timed.isEmpty ? [] : todo, today: today)
@@ -292,21 +292,26 @@ struct CalendarNotchView: View {
                 }
                 .buttonStyle(PressStyle())
                 .help("Mark as done")
-                .accessibilityLabel("Mark \(first.title ?? "reminder") as done")
-                Text((first.title ?? "Reminder") + (reminders.count > 1 ? " and \(reminders.count - 1) more" : (calMgr.isOverdue(first) ? ", overdue" : "")))
+                .accessibilityLabel("Mark \(first.title ?? String(localized: "Reminder")) as done")
+                // A long title gives way, how many there are stays
+                HStack(spacing: 0) {
+                    Text(first.title ?? String(localized: "Reminder")).truncationMode(.tail)
+                    Text(reminders.count > 1 ? String(localized: " and \(reminders.count - 1) more") : (calMgr.isOverdue(first) ? String(localized: ", overdue") : "")).fixedSize()
+                }
                     .lineLimit(1)
+                    .contentShape(Rectangle())
                     .onHover { inside in
-                        hover(inside, Peek(id: "reminders", title: reminders.count == 1 ? "To do" : "\(reminders.count) things to do",
-                                           lines: reminders.prefix(3).map { .init(icon: "circle", text: $0.title ?? "Reminder") }
-                                               + (reminders.count > 3 ? [.init(icon: "", text: "and \(reminders.count - 3) more")] : []), at: 0, top: true))
+                        hover(inside, Peek(id: "reminders", title: reminders.count == 1 ? String(localized: "To do") : String(localized: "\(reminders.count) things to do"),
+                                           lines: reminders.prefix(3).map { .init(icon: "circle", text: $0.title ?? String(localized: "Reminder")) }
+                                               + (reminders.count > 3 ? [.init(icon: "", text: String(localized: "and \(reminders.count - 3) more"))] : []), at: 0, top: true))
                     }
             }
             .font(Level.font(14)).foregroundStyle(Level.secondary).padding(.leading, -4)
         } else if today, calMgr.showsReminders, !calMgr.hasRemindersAccess {
-            Button(permissions.reminders == .denied ? "Reminders are off, open Settings" : "Show my reminders too") { permissions.requestReminders() }
+            Button(permissions.reminders == .denied ? String(localized: "Reminders are off, open Settings") : String(localized: "Show my reminders too")) { permissions.requestReminders() }
                 .buttonStyle(.plain).font(Level.font(13)).foregroundStyle(Level.secondary).frame(height: 24)
         } else if let all = events.first(where: \.isAllDay) {
-            Text("\(all.title ?? "Event"), all day").font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1).frame(height: 24)
+            Text("\(all.title ?? String(localized: "Event")), all day").font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1).frame(height: 24)
         }
     }
 
@@ -314,20 +319,20 @@ struct CalendarNotchView: View {
     static func about(_ event: EKEvent, now: Date, today: Bool, clock: (Date) -> String) -> String {
         var text: String
         if !today {
-            text = "At \(clock(event.startDate))"
+            text = String(localized: "At \(clock(event.startDate))")
         } else if event.startDate <= now {
-            text = "Now, until \(clock(event.endDate))"
+            text = String(localized: "Now, until \(clock(event.endDate))")
         } else {
             let minutes = Int((event.startDate.timeIntervalSince(now) / 60).rounded(.up))
-            text = minutes < 60 ? "In \(minutes) minute\(minutes == 1 ? "" : "s")" : "At \(clock(event.startDate))"
+            text = minutes < 60 ? (minutes == 1 ? String(localized: "In 1 minute") : String(localized: "In \(minutes) minutes")) : String(localized: "At \(clock(event.startDate))")
         }
         let people = (event.attendees ?? []).filter { !$0.isCurrentUser && $0.participantType == .person }.compactMap { $0.name?.split(separator: " ").first.map(String.init) }
         switch people.count {
         case 0:
             if let place = event.location, !place.isEmpty, !place.contains("://") { text += ", \(place)" }
-        case 1: text += ", with \(people[0])"
-        case 2: text += ", with \(people[0]) and \(people[1])"
-        default: text += ", with \(people[0]) and \(people.count - 1) others"
+        case 1: text += String(localized: ", with \(people[0])")
+        case 2: text += String(localized: ", with \(people[0]) and \(people[1])")
+        default: text += String(localized: ", with \(people[0]) and \(people.count - 1) others")
         }
         return text
     }
@@ -368,7 +373,7 @@ struct CalendarNotchView: View {
         func hour(_ date: Date) -> Double { date.timeIntervalSince(midnight) / 3600 }
         let ribbon = DayRibbon(events: events.map { (hour($0.startDate), hour($0.endDate)) })
         let level = today ? ribbon.level(at: hour(now)) : (day < now ? 1 : 0)
-        let names = events.map { Double(((($0.title ?? "Event") as NSString).size(withAttributes: [.font: Level.nsFont(14, .semibold)]).width).rounded(.up)) + 2 }
+        let names = events.map { Double(((($0.title ?? String(localized: "Event")) as NSString).size(withAttributes: [.font: Level.nsFont(14, .semibold)]).width).rounded(.up)) + 2 }
         return GeometryReader { geo in
             let width = geo.size.width
             let spots = ribbon.spots(names: names, width: width)
@@ -405,7 +410,7 @@ struct CalendarNotchView: View {
                     HStack(spacing: 10) {
                         Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 18, weight: .medium)).foregroundStyle(done ? Level.accent : Level.secondary)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(reminder.title ?? "Reminder").font(Level.font(14, .semibold)).strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
+                            Text(reminder.title ?? String(localized: "Reminder")).font(Level.font(14, .semibold)).strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
                             if !due(reminder).isEmpty { Text(due(reminder)).font(Level.font(13)).foregroundStyle(Level.secondary) }
                         }
                         .lineLimit(1)
@@ -417,7 +422,7 @@ struct CalendarNotchView: View {
                 }
                 .buttonStyle(PressStyle())
                 .help(reminder.title ?? "")
-                .accessibilityLabel(reminder.title ?? "Reminder").accessibilityValue(done ? "done" : "to do")
+                .accessibilityLabel(reminder.title ?? String(localized: "Reminder")).accessibilityValue(done ? String(localized: "done") : String(localized: "to do"))
             }
             if todo.count > shown.count {
                 Button { withAnimation(.easeOut(duration: 0.18)) { showsMonth = true } } label: {
@@ -464,7 +469,7 @@ struct CalendarNotchView: View {
                 HStack(spacing: 8) {
                     ForEach(draft?.isEvent ?? true ? [true, false] : [false, true], id: \.self) { event in
                         Button { if let draft { add(draft, event: event) } } label: {
-                            Text((event ? "Event" : "To do") + (draft.map { ", " + $0.when(event: event, on: day, clock: calMgr.formatTime) } ?? ""))
+                            Text((event ? String(localized: "Event") : String(localized: "To do")) + (draft.map { ", " + $0.when(event: event, on: day, clock: calMgr.formatTime) } ?? ""))
                         }
                         .buttonStyle(LevelButtonStyle(draft != nil && event == draft?.isEvent ? .accent : .plain, height: 30))
                         .disabled(draft == nil).opacity(draft == nil ? 0.5 : 1)
@@ -482,7 +487,7 @@ struct CalendarNotchView: View {
             write(false)
             // A line may name another day: go and see it there
             pick(draft.start)
-        } catch { problem = "It could not be added: \(error.localizedDescription)" }
+        } catch { problem = String(localized: "It could not be added: \(error.localizedDescription)") }
     }
 
     private static let ribbonHeight: CGFloat = 104, blockTop: CGFloat = 32, blockHeight: CGFloat = 60
@@ -491,7 +496,7 @@ struct CalendarNotchView: View {
         let height = item.lanes > 1 ? (Self.blockHeight - 4) / 2 : Self.blockHeight
         let length = max((item.end - item.start) * width - DayRibbon.gap, 9)
         let x = item.start * width, y = Self.blockTop + CGFloat(item.lane) * (height + 4)
-        let name = event.title ?? "Event", times = "\(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))"
+        let name = event.title ?? String(localized: "Event"), times = String(localized: "\(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))")
         func words(_ room: Double, _ side: HorizontalAlignment) -> some View {
             VStack(alignment: side, spacing: 1) {
                 Text(name).font(Level.font(14, .semibold))
@@ -540,20 +545,20 @@ struct CalendarNotchView: View {
     }
 
     private func details(_ event: EKEvent) -> [Peek.Line] {
-        var lines = [Peek.Line(icon: "clock", text: event.isAllDay ? "All day" : "\(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))")]
+        var lines = [Peek.Line(icon: "clock", text: event.isAllDay ? String(localized: "All day") : String(localized: "\(calMgr.formatTime(event.startDate)) to \(calMgr.formatTime(event.endDate))"))]
         if let place = event.location, !place.isEmpty, !place.contains("://") { lines.append(.init(icon: "mappin", text: place.replacingOccurrences(of: "\n", with: ", "))) }
         if let meeting = MeetingLink.find(in: event) { lines.append(.init(icon: "video", text: meeting.service)) }
         let people = (event.attendees ?? []).filter { !$0.isCurrentUser && $0.participantType == .person }.compactMap(\.name)
-        if !people.isEmpty { lines.append(.init(icon: "person.2", text: people.prefix(3).joined(separator: ", ") + (people.count > 3 ? " and \(people.count - 3) more" : ""))) }
+        if !people.isEmpty { lines.append(.init(icon: "person.2", text: people.prefix(3).joined(separator: ", ") + (people.count > 3 ? String(localized: " and \(people.count - 3) more") : ""))) }
         if let calendar = event.calendar?.title, lines.count < 4 { lines.append(.init(icon: "calendar", text: calendar)) }
         return lines
     }
 
     private func dayPeek(_ date: Date, at x: Double) -> Peek {
         let events = calMgr.events(on: date)
-        if events.isEmpty { return Peek(id: "day \(date.timeIntervalSince1970)", title: date.formatted(.dateTime.weekday(.wide).day().month(.wide)), lines: [.init(icon: "circle", text: "Something to do")], at: x, top: true) }
-        var lines = events.prefix(3).map { Peek.Line(icon: "", text: ($0.isAllDay ? "All day" : calMgr.formatTime($0.startDate)) + "  " + ($0.title ?? "Event")) }
-        if events.count > 3 { lines.append(.init(icon: "", text: "and \(events.count - 3) more")) }
+        if events.isEmpty { return Peek(id: "day \(date.timeIntervalSince1970)", title: date.formatted(.dateTime.weekday(.wide).day().month(.wide)), lines: [.init(icon: "circle", text: String(localized: "Something to do"))], at: x, top: true) }
+        var lines = events.prefix(3).map { Peek.Line(icon: "", text: ($0.isAllDay ? String(localized: "All day") : calMgr.formatTime($0.startDate)) + "  " + ($0.title ?? String(localized: "Event"))) }
+        if events.count > 3 { lines.append(.init(icon: "", text: String(localized: "and \(events.count - 3) more"))) }
         return Peek(id: "day \(date.timeIntervalSince1970)", title: date.formatted(.dateTime.weekday(.wide).day().month(.wide)), lines: lines, at: x, top: true)
     }
 

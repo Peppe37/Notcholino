@@ -46,10 +46,10 @@ struct DrizzlePage: View {
 
     /// The next thing the sun does, or how it feels when that is another story
     private func line(_ sky: DrizzleSky) -> String {
-        if abs(sky.feels - sky.degrees) >= 3 { return "Feels like \(weather.degrees(sky.feels)), \(weather.degrees(sky.low)) to \(weather.degrees(sky.high))" }
-        let now = Date(), range = "\(weather.degrees(sky.low)) to \(weather.degrees(sky.high))"
-        if let up = sky.sunrise, up > now { return "\(range), sunrise \(up.formatted(date: .omitted, time: .shortened))" }
-        if let down = sky.sunset, down > now { return "\(range), sunset \(down.formatted(date: .omitted, time: .shortened))" }
+        if abs(sky.feels - sky.degrees) >= 3 { return String(localized: "Feels like \(weather.degrees(sky.feels)), \(weather.degrees(sky.low)) to \(weather.degrees(sky.high))") }
+        let now = Date(), range = String(localized: "\(weather.degrees(sky.low)) to \(weather.degrees(sky.high))")
+        if let up = sky.sunrise, up > now { return String(localized: "\(range), sunrise \(up.formatted(date: .omitted, time: .shortened))") }
+        if let down = sky.sunset, down > now { return String(localized: "\(range), sunset \(down.formatted(date: .omitted, time: .shortened))") }
         return "\(range) today"
     }
 
@@ -65,10 +65,10 @@ struct DrizzlePage: View {
                 }
                 .padding(.vertical, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            Text(first ? "Now" : hour.date.formatted(.dateTime.hour())).font(Level.font(12)).foregroundStyle(first ? Level.ink : Level.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(first ? String(localized: "Now") : hour.date.formatted(.dateTime.hour())).font(Level.font(12)).foregroundStyle(first ? Level.ink : Level.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(first ? "Now" : hour.date.formatted(date: .omitted, time: .shortened)): \(weather.degrees(hour.degrees)), \(DrizzleSky.words(hour.code)), \(Int((hour.rain * 100).rounded()))% chance of rain")
+        .accessibilityLabel("\(first ? String(localized: "Now") : hour.date.formatted(date: .omitted, time: .shortened)): \(weather.degrees(hour.degrees)), \(DrizzleSky.words(hour.code)), \(Int((hour.rain * 100).rounded()))% chance of rain")
     }
 
     private var waiting: some View {
@@ -98,7 +98,7 @@ struct DrizzlePage: View {
                 .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(typing ? Level.accent : .clear, lineWidth: 1.5) }
                 .accessibilityLabel("Town or city")
             if found.isEmpty {
-                Text(note.isEmpty ? "The name goes to Open-Meteo, which gives the weather. Your position is never read." : note)
+                Text(note.isEmpty ? String(localized: "The name goes to Open-Meteo, which gives the weather. Your position is never read.") : note)
                     .font(Level.font(14)).foregroundStyle(Level.secondary).padding(.top, 4)
             } else {
                 HStack(spacing: 8) {
@@ -126,7 +126,7 @@ struct DrizzlePage: View {
             let answer = await DrizzleClient.places(text)
             guard !Task.isCancelled else { return }
             found = answer ?? []
-            note = answer == nil ? "No answer from Open-Meteo. Check the connection." : found.isEmpty ? "No place with that name" : ""
+            note = answer == nil ? String(localized: "No answer from Open-Meteo. Check the connection.") : found.isEmpty ? String(localized: "No place with that name") : ""
         }
     }
 

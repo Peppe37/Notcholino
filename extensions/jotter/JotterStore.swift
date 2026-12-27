@@ -5,7 +5,14 @@ import SwiftUI
 enum JotterPaper: String, Codable, CaseIterable, Identifiable {
     case yellow, pink, blue, green
     var id: String { rawValue }
-    var name: String { rawValue.capitalized }
+    var name: String {
+        switch self {
+        case .yellow: return String(localized: "Yellow paper")
+        case .pink:   return String(localized: "Pink paper")
+        case .blue:   return String(localized: "Blue paper")
+        case .green:  return String(localized: "Green paper")
+        }
+    }
 
     var fill: Color { Color(nsColor: Self.rgb(fillHex)) }
     var ink: NSColor { Self.rgb(inkHex) }
@@ -69,7 +76,7 @@ final class JotterStore: ObservableObject {
         } catch {
             // Never write an empty list over notes that could not be read
             try? FileManager.default.moveItem(at: self.file, to: self.file.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
-            problem = "Your notes could not be read. The file was kept in \(self.file.deletingLastPathComponent().path)."
+            problem = String(localized: "Your notes could not be read. The file was kept in \(self.file.deletingLastPathComponent().path).")
         }
     }
 
@@ -139,7 +146,7 @@ final class JotterStore: ObservableObject {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(notes.filter { !$0.isBlank }).write(to: file, options: .atomic)
         } catch {
-            problem = "Could not save your notes: \(error.localizedDescription)"
+            problem = String(localized: "Could not save your notes: \(error.localizedDescription)")
         }
     }
 

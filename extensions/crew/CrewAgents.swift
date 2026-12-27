@@ -36,9 +36,9 @@ struct CrewAgent: Identifiable, Equatable {
         CrewAgent(id: "codex", name: "Codex", home: ".codex", file: ".codex/hooks.json", wiring: .groups(milliseconds: false),
                   events: ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest",
                            "SubagentStart", "SubagentStop", "Stop", "Interrupt", "SessionEnd"], answers: true,
-                  next: "Codex runs new hooks only after you trust them: open Codex, type /hooks and trust the ones from Notcholino."),
+                  next: String(localized: "Codex runs new hooks only after you trust them: open Codex, type /hooks and trust the ones from Notcholino.")),
         CrewAgent(id: "opencode", name: "OpenCode", home: ".config/opencode", file: ".config/opencode/plugins/notcholino.js",
-                  wiring: .plugin, events: [], answers: true, next: "Needs OpenCode 2 or later. Run \"opencode service restart\" once after connecting."),
+                  wiring: .plugin, events: [], answers: true, next: String(localized: "Needs OpenCode 2 or later. Run \"opencode service restart\" once after connecting.")),
         CrewAgent(id: "cursor", name: "Cursor", home: ".cursor", file: ".cursor/hooks.json", wiring: .flat,
                   events: ["sessionStart", "beforeSubmitPrompt", "postToolUse", "afterAgentResponse", "subagentStop", "stop", "sessionEnd"]),
         CrewAgent(id: "copilot", name: "GitHub Copilot CLI", home: ".copilot", file: ".copilot/hooks/notcholino.json", wiring: .hooksFile,
@@ -140,10 +140,10 @@ struct CrewWiring {
         let data = try Data(contentsOf: url)
         if data.allSatisfy({ [0x20, 0x0A, 0x0D, 0x09].contains($0) }) { return nil }
         guard let json = try? CrewJSON.read(data), case .object = json else {
-            throw Problem(errorDescription: "~/\(agent.file) could not be read (it may contain comments). Nothing was changed.")
+            throw Problem(errorDescription: String(localized: "~/\(agent.file) could not be read (it may contain comments). Nothing was changed."))
         }
         if let hooks = json["hooks"], agent.wiring != .named {
-            guard case .object = hooks else { throw Problem(errorDescription: "The hooks in ~/\(agent.file) are not in the usual form. Nothing was changed.") }
+            guard case .object = hooks else { throw Problem(errorDescription: String(localized: "The hooks in ~/\(agent.file) are not in the usual form. Nothing was changed.")) }
         }
         // The first version Crew ever saw is kept, in case the user wants it back
         let copy = folder.appendingPathComponent("before-\(agent.id).json")

@@ -57,8 +57,8 @@ struct ThemesView: View {
                     Link("Make your own", destination: URL(string: "https://github.com/Peppe37/Notcholino/blob/main/themes/README.md")!)
                 }
                 if let fileProblem { Text(fileProblem).font(.callout).foregroundStyle(.orange) }
-                section("On this Mac", [.liquid] + shelf.owned)
-                section("In the store", others)
+                section(String(localized: "On this Mac"), [.liquid] + shelf.owned)
+                section(String(localized: "In the store"), others)
                 if store.isLoading, store.themes.isEmpty { ProgressView().controlSize(.small) }
                 if let message = store.message { Text(message).font(.callout).foregroundStyle(.orange) }
             }
@@ -88,17 +88,17 @@ struct ThemesView: View {
             ThemePicture(theme: theme)
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(theme.name).fontWeight(.medium)
-                    Text(theme.description).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(translated(theme.name)).fontWeight(.medium)
+                    Text(translated(theme.description)).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if theme.author != "Notcholino" { Text("By \(theme.author)").font(.system(size: 12)).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 8)
                 if used {
                     Label("In use", systemImage: "checkmark").font(.system(size: 12, weight: .medium)).frame(height: 22)
                 } else {
-                    Button(owned ? "Use" : "Get") { shelfAdd(theme, owned: owned) }
+                    Button(owned ? String(localized: "Use") : String(localized: "Get")) { shelfAdd(theme, owned: owned) }
                         .buttonStyle(.borderedProminent)
-                        .accessibilityLabel("\(owned ? "Use" : "Get") \(theme.name)")
+                        .accessibilityLabel(translated(owned ? "Use" : "Get") + " " + translated(theme.name))
                 }
             }
         }
@@ -113,7 +113,7 @@ struct ThemesView: View {
             LevelThemes.use(try shelf.open(file))
             fileProblem = nil
         } catch {
-            fileProblem = "\(file.lastPathComponent) is not a theme. Check it against the guide: every color like #FF8A2A, and an id of its own."
+            fileProblem = String(localized: "\(file.lastPathComponent) is not a theme. Check it against the guide: every color like #FF8A2A, and an id of its own.")
         }
     }
 
@@ -144,11 +144,11 @@ private struct ThemePicture: View {
             }
         }
         return VStack(spacing: 8) {
-            glass(0.62, "music.note", "A song", "2:04", edge: .leading).frame(height: 64)
+            glass(0.62, "music.note", String(localized: "A song"), "2:04", edge: .leading).frame(height: 64)
             HStack(spacing: 8) {
-                glass(0.7, "battery.75percent", "Battery", "70%")
-                glass(0.4, "timer", "Timer", "10:00")
-                glass(0, "hand.raised.fill", "Nudge", "Off")
+                glass(0.7, "battery.75percent", String(localized: "Battery"), "70%")
+                glass(0.4, "timer", String(localized: "Timer"), "10:00")
+                glass(0, "hand.raised.fill", "Nudge", String(localized: "Off"))
             }
             .frame(height: 72)
         }

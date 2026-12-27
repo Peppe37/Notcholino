@@ -23,8 +23,8 @@ struct NudgePage: View {
                         Spacer(minLength: 0)
                     }
                     HStack(spacing: 8) {
-                        button(look.running ? "Stop" : "Start", "toggle", look.running ? .plain : .accent)
-                        if look.running { button("Learn my posture again", "learn") }
+                        button(look.running ? String(localized: "Stop") : String(localized: "Start"), "toggle", look.running ? .plain : .accent)
+                        if look.running { button(String(localized: "Learn my posture again"), "learn") }
                     }
                     Spacer(minLength: 0)
                     HStack(spacing: 10) {

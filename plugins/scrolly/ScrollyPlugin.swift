@@ -17,7 +17,7 @@ final class ScrollyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: ScrollyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Reverses the scroll direction of your mouse wheel and leaves the trackpad alone." }
+    var pluginDescription: String { String(localized: "Reverses the scroll direction of your mouse wheel and leaves the trackpad alone.") }
 
     // MARK: State
 
@@ -35,14 +35,14 @@ final class ScrollyPlugin: NSObject, NotcholinoPlugin {
     var isActive: Bool { tap != nil }
     var controlCenterIcon: String { "computermouse" }
     /// Only said when something is needed; the button's color already tells on from off
-    var statusText: String { (needsAccess && !AXIsProcessTrusted()) ? "Allow Notcholino in Accessibility, then tap again" : "" }
+    var statusText: String { (needsAccess && !AXIsProcessTrusted()) ? String(localized: "Allow Notcholino in Accessibility, then tap again") : "" }
 
     // MARK: A simple switch
 
     func controlCenterButtonTapped() { isActive ? disable() : enable(prompt: true) }
 
     func menuItems() -> [[String: Any]] {
-        [["id": "toggle", "title": isActive ? "Turn off" : "Turn on", "destructive": isActive]]
+        [["id": "toggle", "title": isActive ? String(localized: "Turn off") : String(localized: "Turn on"), "destructive": isActive]]
     }
 
     func performMenuAction(_ id: String) { controlCenterButtonTapped() }

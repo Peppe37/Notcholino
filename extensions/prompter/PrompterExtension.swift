@@ -10,7 +10,7 @@ final class PrompterExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Prompter" }
     var extensionVersion: String { Bundle(for: PrompterExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A teleprompter right under the camera, scrolling at the speed you speak." }
+    var extensionDescription: String { String(localized: "A teleprompter right under the camera, scrolling at the speed you speak.") }
     var extensionSymbol: String { "text.alignleft" }
 
     func setHost(_ host: NotcholinoHost) {
@@ -23,7 +23,7 @@ final class PrompterExtension: NSObject, NotcholinoExtension {
     func extensionWillUnload() { PrompterStore.shared.stop(); PrompterStore.shared.flush() }
 
     func shortcutActions() -> [[String: String]] {
-        [["id": "toggle", "title": "Start, pause or go on"], ["id": "back", "title": "Go back 5 seconds"], ["id": "stop", "title": "Close the prompter"]]
+        [["id": "toggle", "title": String(localized: "Start, pause or go on")], ["id": "back", "title": String(localized: "Go back 5 seconds")], ["id": "stop", "title": String(localized: "Close the prompter")]]
     }
 
     func performShortcut(_ id: String) {

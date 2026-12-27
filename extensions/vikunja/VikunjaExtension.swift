@@ -10,7 +10,7 @@ final class VikunjaExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Vikunja" }
     var extensionVersion: String { Bundle(for: VikunjaExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "Your Vikunja Kanban boards in the notch." }
+    var extensionDescription: String { String(localized: "Your Vikunja Kanban boards in the notch.") }
     var extensionSymbol: String { "rectangle.split.3x1" }
 
     func setHost(_ host: NotcholinoHost) { model.openSettings = { [weak host] in host?.openSettings() } }
@@ -90,7 +90,7 @@ final class VikunjaModel: ObservableObject {
             self.boards = boards
             self.selected = boards.first
             self.buckets = first
-            self.notice = "Connection saved."
+            self.notice = String(localized: "Connection saved.")
         }
     }
 
@@ -129,7 +129,7 @@ final class VikunjaModel: ObservableObject {
     func move(_ task: VikunjaTask, to bucket: VikunjaBucket) {
         guard selected?.canMove == true, !busy, bucket.tasks?.contains(where: { $0.id == task.id }) != true else { return }
         let before = buckets
-        mutate(success: "Task moved.") { client, board in
+        mutate(success: String(localized: "Task moved.")) { client, board in
             // The card stays where it was dropped, and goes back if the server says no
             self.buckets = before.map { column in
                 var column = column
@@ -152,7 +152,7 @@ final class VikunjaModel: ObservableObject {
     func add(_ input: String) {
         let title = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
-        mutate(success: "Task added to the project.") { client, board in
+        mutate(success: String(localized: "Task added to the project.")) { client, board in
             try await client.add(title, on: board)
         }
     }
@@ -169,7 +169,7 @@ final class VikunjaModel: ObservableObject {
                 self.buckets = buckets
             } catch {
                 try Task.checkCancellation()
-                self.problem = "\(success) Refresh to see the updated board."
+                self.problem = String(localized: "\(success) Refresh to see the updated board.")
             }
         }
     }

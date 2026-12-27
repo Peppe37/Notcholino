@@ -23,7 +23,7 @@ struct EspressoPage: View {
                             Color.clear
                             Label("Espresso", systemImage: "cup.and.saucer").font(Level.font(16, .semibold)).padding(.top, 20).padding(.leading, 24)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(forever ? "Awake" : (minutes > 0 ? Self.length(minutes) : "Off")).font(Level.font(72)).kerning(-1.4)
+                                Text(forever ? String(localized: "Awake") : (minutes > 0 ? Self.length(minutes) : String(localized: "Off"))).font(Level.font(72)).kerning(-1.4)
                                 Text(line(minutes, forever: forever, now: context.date)).font(Level.font(16))
                             }
                             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -43,14 +43,14 @@ struct EspressoPage: View {
                         })
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("How long to stay awake")
-                    .accessibilityValue(forever ? "Until you turn it off" : (minutes > 0 ? Self.length(minutes) : "Off"))
+                    .accessibilityValue(forever ? String(localized: "Until you turn it off") : (minutes > 0 ? Self.length(minutes) : String(localized: "Off")))
                     .accessibilityAdjustableAction { way in
                         plugin.stayAwake(minutes: min(max(minutes + (way == .increment ? 30 : -30), 0), Self.hours * 60)); refresh += 1
                     }
                     HStack(spacing: 8) {
-                        if plugin.isActive { button("Turn off", "off") }
-                        if !forever { button("No end", "indefinite") }
-                        button("Until…", "until")
+                        if plugin.isActive { button(String(localized: "Turn off"), "off") }
+                        if !forever { button(String(localized: "No end"), "indefinite") }
+                        button(String(localized: "Until…"), "until")
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 14).padding(.trailing, 72)
@@ -65,10 +65,10 @@ struct EspressoPage: View {
     }
 
     private func line(_ minutes: Int, forever: Bool, now: Date) -> String {
-        if forever { return "Until you turn it off" }
-        guard minutes > 0 else { return "Drag up to keep your Mac awake" }
+        if forever { return String(localized: "Until you turn it off") }
+        guard minutes > 0 else { return String(localized: "Drag up to keep your Mac awake") }
         let end = dragged != nil ? now.addingTimeInterval(Double(minutes) * 60) : (plugin.end ?? now)
-        return "Awake until \(end.formatted(date: .omitted, time: .shortened))"
+        return String(localized: "Awake until \(end.formatted(date: .omitted, time: .shortened))")
     }
 
     /// In steps of ten minutes; the last few points at the bottom are off
