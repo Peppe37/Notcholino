@@ -217,7 +217,7 @@ final class NotchyAssistant: ObservableObject {
         case .note(let text): save(.note(title: nil, body: text))
         case .result(let value, _):
             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string)
-            tell("\(value) copied")
+            tell(String(localized: "\(value) copied"))
         case .open(let name):
             guard let url = NotchyFinder.find(name) else { asked = name; finish(.failed(String(localized: "There is no app or folder called \(name) on this Mac."))); return }
             NSWorkspace.shared.open(url)

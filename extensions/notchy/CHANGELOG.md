@@ -1,5 +1,10 @@
 # Notchy
 
+## [0.5.4-beta] - 2026-12-27
+
+### Fixed
+- The message about a copied result was still in English on an Italian Mac.
+
 ## [0.5.3-beta] - 2026-12-27
 
 - With VoiceOver you can pause, lengthen and remove a timer, and move a reminder to tomorrow: these were only under the pointer.

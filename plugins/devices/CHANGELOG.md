@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0-alpha] - 2026-12-27
+
+### Added
+- Each device is a glass as full as its battery, with its own icon.
+- Everything connected is listed, also what does not say its charge.
+
+### Fixed
+- Mice, keyboards and dials that were missing, such as Logitech's over Bluetooth: it now also reads the accessories macOS shows a battery for, and asks the device itself when needed. That last step uses the Bluetooth permission of Notcholino.
+
 ## [0.1.2-alpha] - 2026-12-27
 
 ### Added

@@ -247,7 +247,7 @@ final class CrewStore: ObservableObject {
         case .finished, .failed:
             guard defaults.bool(forKey: Key.sayDone), before == .working || before == .waiting, let ended = s.ended,
                   ended.timeIntervalSince(s.began) >= Double(defaults.integer(forKey: Key.doneAfter)) else { return }
-            if s.state == .failed { tell("\(s.name) stopped", place + s.doing, "exclamationmark.triangle.fill", CrewColor.failedHex, 6, "Basso") }
+            if s.state == .failed { tell(String(localized: "\(s.name) stopped"), place + s.doing, "exclamationmark.triangle.fill", CrewColor.failedHex, 6, "Basso") }
             else { tell(String(localized: "\(s.name) has finished"), place + s.doing, "checkmark.circle.fill", CrewColor.doneHex, 5, "Glass") }
         default: break
         }

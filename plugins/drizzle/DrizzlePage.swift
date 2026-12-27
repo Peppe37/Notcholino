@@ -39,8 +39,6 @@ struct DrizzlePage: View {
             HStack(spacing: 4) {
                 ForEach(Array(hours.enumerated()), id: \.offset) { i, hour in column(hour, first: i == 0) }
             }
-            // The notch has its own two buttons in the corner
-            .padding(.top, 44)
         }
     }
 
@@ -50,7 +48,7 @@ struct DrizzlePage: View {
         let now = Date(), range = String(localized: "\(weather.degrees(sky.low)) to \(weather.degrees(sky.high))")
         if let up = sky.sunrise, up > now { return String(localized: "\(range), sunrise \(up.formatted(date: .omitted, time: .shortened))") }
         if let down = sky.sunset, down > now { return String(localized: "\(range), sunset \(down.formatted(date: .omitted, time: .shortened))") }
-        return "\(range) today"
+        return String(localized: "\(range) today")
     }
 
     private func column(_ hour: DrizzleSky.Hour, first: Bool) -> some View {
@@ -88,7 +86,7 @@ struct DrizzlePage: View {
                 Spacer(minLength: 0)
                 if weather.place != nil { Button("Cancel") { close() }.buttonStyle(LevelButtonStyle(height: 28)) }
             }
-            .frame(height: 32).padding(.trailing, 72)
+            .frame(height: 32)
             TextField("", text: $query, prompt: Text("Town or city").foregroundStyle(Level.secondary))
                 .textFieldStyle(.plain).font(Level.font(16)).foregroundStyle(Level.ink).tint(Level.accent).focused($typing)
                 .onSubmit { if let first = found.first { pick(first) } }

@@ -10,37 +10,55 @@ struct BreatherPage: View {
     private static let breath = 5.0
 
     var body: some View {
-        HStack(spacing: 16) {
-            if breaks.isResting { resting } else { working }
-            VStack(alignment: .leading, spacing: 8) {
-                Spacer(minLength: 0)
-                stepper(String(localized: "A break every"), BreatherBreaks.length(breaks.clock.work), step: 300, value: breaks.clock.work, in: 600...10800) { breaks.set(work: $0) }
-                stepper(String(localized: "It lasts"), BreatherBreaks.length(breaks.clock.rest), step: 20, value: breaks.clock.rest, in: 20...600) { breaks.set(rest: $0) }
+        if breaks.isResting { resting } else { dials }
+    }
+
+    /// One dial for how often, one for how long. While it is on, the first comes back to zero by itself.
+    private var dials: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let on = breaks.clock.phase != .off, left = breaks.clock.left(context.date) ?? 0
+            HStack(alignment: .top, spacing: 16) {
+                HStack(spacing: 16) {
+                    LevelDial(value: (on ? left : breaks.clock.work) / 60, in: 10...180, degrees: 6, every: 5, radius: 112,
+                              colors: LevelDialColors(face: Level.accent, hub: Level.onAccent.opacity(0.14), ink: Level.onAccent), locked: on) {
+                        breaks.set(work: Double($0) * 60)
+                    } hub: { hub(String(localized: "Every"), String(localized: "\(Int(breaks.clock.work / 60)) min")) }
+                    .accessibilityLabel("A break every").accessibilityValue(BreatherBreaks.length(breaks.clock.work))
+                    // Ten seconds a step
+                    LevelDial(value: breaks.clock.rest / 10, in: 2...60, degrees: 12, every: 3, radius: 112,
+                              colors: LevelDialColors(face: Level.calm, hub: Level.ink.opacity(0.14), ink: Level.ink),
+                              number: { BreatherBreaks.clock(Double($0) * 10) }) {
+                        breaks.set(rest: Double($0) * 10)
+                    } hub: { hub(String(localized: "For"), BreatherBreaks.clock(breaks.clock.rest)) }
+                    .accessibilityLabel("It lasts").accessibilityValue(BreatherBreaks.length(breaks.clock.rest))
+                }
+                .padding(.top, 8)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(on ? (left < 60 ? String(localized: "Soon") : String(localized: "\(Int((left / 60).rounded(.up))) min")) : String(localized: "Off"))
+                        .font(Level.font(52)).kerning(-1).foregroundStyle(Level.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(on ? String(localized: "To the next break. Time away from the Mac counts as one.") : String(localized: "A short break now and then rests your eyes"))
+                        .font(Level.font(14)).foregroundStyle(Level.secondary).lineLimit(3)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 8) {
+                        Button(on ? String(localized: "Stop") : String(localized: "Start")) { breaks.toggle() }.buttonStyle(LevelButtonStyle(on ? .plain : .accent))
+                        Button("A break now") { breaks.breathe() }.buttonStyle(LevelButtonStyle())
+                    }
+                    .fixedSize()
+                }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: 248)
+            .padding(.leading, 16)
+            .frame(height: 208, alignment: .top)
+            .background(Level.card)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
-    private var working: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let on = breaks.clock.phase != .off, left = breaks.clock.left(context.date) ?? 0
-            Glass(level: breaks.level(context.date), moving: on, wave: 6, length: 180) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Label("Breather", systemImage: "leaf").font(Level.font(16, .semibold))
-                    Spacer(minLength: 0)
-                    Text(on ? (left < 60 ? String(localized: "Soon") : String(localized: "\(Int((left / 60).rounded(.up))) min")) : String(localized: "Off")).font(Level.font(72)).kerning(-1.4)
-                    Text(on ? String(localized: "To the next break. Time away from the Mac counts as one.") : String(localized: "A short break now and then rests your eyes")).font(Level.font(16)).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            }
-            .overlay(alignment: .topTrailing) {
-                HStack(spacing: 8) {
-                    Button("A break now") { breaks.breathe() }.buttonStyle(LevelButtonStyle(height: 30))
-                    Button(on ? String(localized: "Stop") : String(localized: "Start")) { breaks.toggle() }.buttonStyle(LevelButtonStyle(on ? .plain : .accent, height: 30))
-                }
-                .padding(14)
-            }
+    private func hub(_ name: String, _ value: String) -> some View {
+        VStack(spacing: 0) {
+            Text(name).font(Level.font(13)).opacity(0.8)
+            Text(value).font(Level.font(22, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
@@ -63,23 +81,5 @@ struct BreatherPage: View {
             }
             .overlay(alignment: .topTrailing) { Button("Skip") { breaks.skip() }.buttonStyle(LevelButtonStyle(height: 30)).padding(14) }
         }
-    }
-
-    private func stepper(_ name: String, _ text: String, step: Double, value: Double, in range: ClosedRange<Double>, set: @escaping (Double) -> Void) -> some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(Level.font(13)).foregroundStyle(Level.secondary)
-                Text(text).font(Level.font(16, .semibold)).foregroundStyle(Level.ink)
-            }
-            Spacer(minLength: 0)
-            ForEach([("minus", -step), ("plus", step)], id: \.0) { icon, by in
-                Button { set(min(max(value + by, range.lowerBound), range.upperBound)) } label: {
-                    Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Level.ink).frame(width: 40, height: 40).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityLabel(icon == "minus" ? String(localized: "Less") : String(localized: "More"))
-            }
-        }
-        .padding(.leading, 16).padding(.trailing, 8).frame(height: 68)
-        .background(Level.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

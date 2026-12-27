@@ -125,7 +125,7 @@ final class BreatherBreaks: ObservableObject {
 
     static func length(_ t: TimeInterval) -> String {
         let s = Int(t.rounded(.up))
-        return s < 60 ? "\(s) seconds" : s < 120 && s % 60 == 0 ? String(localized: "1 minute") : String(localized: "\(Int((Double(s) / 60).rounded(.up))) minutes")
+        return s < 60 ? String(localized: "\(s) seconds") : s < 120 && s % 60 == 0 ? String(localized: "1 minute") : String(localized: "\(Int((Double(s) / 60).rounded(.up))) minutes")
     }
     static func clock(_ t: TimeInterval) -> String { let s = Int(t.rounded(.up)); return String(format: "%d:%02d", s / 60, s % 60) }
 }

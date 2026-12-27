@@ -12,7 +12,7 @@ struct FetchyPage: View {
                 Spacer(minLength: 0)
                 if files.isOn { Button("Open Downloads") { files.openFolder() }.buttonStyle(LevelButtonStyle(height: 28)) }
             }
-            .frame(height: 32).padding(.trailing, 72)
+            .frame(height: 32)
             if files.refused {
                 message(String(localized: "macOS does not let Notcholino read your Downloads folder"), String(localized: "Turn it on in System Settings, Files and Folders, then start again.")) {
                     Button("Start") { files.set(true) }.buttonStyle(LevelButtonStyle())

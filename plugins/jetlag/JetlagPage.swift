@@ -22,7 +22,7 @@ struct JetlagPage: View {
                     if adding { Button("Cancel") { show(false) }.buttonStyle(LevelButtonStyle(height: 28)) }
                     else if cities.list.count < JetlagCities.most { Button("Add a city") { show(true) }.buttonStyle(LevelButtonStyle(height: 28)) }
                 }
-                .frame(height: 32).padding(.trailing, 72)
+                .frame(height: 32)
                 if adding { search } else if cities.list.isEmpty { empty } else { rows(date) }
             }
             .frame(maxHeight: .infinity, alignment: .top)

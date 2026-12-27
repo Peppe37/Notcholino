@@ -113,7 +113,7 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         }
         func row(_ label: String, _ value: String) { items.append(["info": label, "value": value]) }
         row(String(localized: "Health"), b.healthPercent.map { String(format: "%.0f %%", $0) } ?? "n/a")
-        row(String(localized: "Cycles"), b.cycles.map { c in b.designCycles.map { "\(c) of \($0)" } ?? "\(c)" } ?? "n/a")
+        row(String(localized: "Cycles"), b.cycles.map { c in b.designCycles.map { String(localized: "\(c) of \($0)") } ?? "\(c)" } ?? "n/a")
         row(b.isCharging ? String(localized: "Charging") : String(localized: "Using"), b.watts.map { String(format: "%.1f W", abs($0)) } ?? "n/a")
         if b.isFull {
             row(String(localized: "Status"), String(localized: "Fully charged"))

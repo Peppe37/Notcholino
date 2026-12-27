@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3-beta] - 2026-12-27
+
+### Fixed
+- The empty space in the top right corner, kept for buttons that are no longer there.
+
 ## [0.1.2-beta] - 2026-12-27
 
 ### Added

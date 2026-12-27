@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.3] - 2026-12-27
+
+### Fixed
+- The message about an agent that stopped was still in English on an Italian Mac.
+
 ## [0.2.2] - 2026-12-27
 
 - In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.

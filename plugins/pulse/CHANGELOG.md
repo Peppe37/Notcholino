@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3-beta] - 2026-12-27
+
+### Fixed
+- The network is as tall as the others, with its name.
+
 ## [0.1.2-beta] - 2026-12-27
 
 ### Fixed

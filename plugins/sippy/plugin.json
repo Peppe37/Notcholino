@@ -5,7 +5,7 @@
   "description": "Counts the water you drink, and fills up as you go.",
   "author": "Giuseppe",
   "icon": "drop.fill",
-  "version": "0.1.2-beta",
+  "version": "0.2.0-beta",
   "apiVersion": 1,
   "minAppVersion": "1.11.0",
   "category": "Utilities",
@@ -17,9 +17,9 @@
     "habit",
     "reminder"
   ],
-  "details": "Click the glass each time you drink one. It fills up towards the number of glasses you chose for the day, and the last seven days stand beside it. If you like, it reminds you when you have not had any for a while, between 9 in the morning and 9 in the evening, and stops once you are done.",
+  "details": "Click the small glass on the button each time you drink one, or open Sippy for a bottle, half a litre unless you choose another size. The day fills up towards the number of glasses you chose, and the last seven days stand beside it. If you like, it reminds you when you have not had any for a while, between 9 in the morning and 9 in the evening, and stops once you are done.",
   "features": [
-    "The day's glass, filled one click at a time",
+    "A glass on the button, a bottle on the page",
     "The last seven days side by side",
     "A reminder only if you ask for it",
     "A shortcut to add a glass from anywhere"

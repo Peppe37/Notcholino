@@ -142,7 +142,7 @@ Notcholino asks for what it needs, when it needs it:
 | **Camera** | Only for the Mirror and Nudge plugins, if you install them: asked when you open Mirror or start Nudge. The picture is handled on your Mac, never saved or sent. |
 | **Calendars** | To show your upcoming events. |
 | **Reminders** | To show the reminders due today. Optional. |
-| **Bluetooth** | To show a popup when a Bluetooth device connects. Optional, asked from **Settings → Devices and Focus**. |
+| **Bluetooth** | To show a popup when a Bluetooth device connects, and for the Devices plugin to ask a device its charge. Optional, asked from **Settings → Devices and Focus**. |
 | **Focus status** | To show the moon beside the notch while Do Not Disturb is on. Optional, asked from **Settings → Devices and Focus**. macOS only says whether a Focus is on, not which one. |
 | **Accessibility** | To handle the volume and brightness keys itself, so macOS doesn't show its own HUD next to the one in the notch. Optional: without it the keys keep working and both HUDs appear. |
 
@@ -182,7 +182,7 @@ Open **Settings → Your notch** and click an installed plugin for its settings.
 | [**Pinger**](plugins/pinger) | How fast your connection responds, in milliseconds, and whether a VPN is on. |
 | [**Picker**](plugins/picker) | Copies the color of any pixel on your screen as HEX, RGB or HSL. |
 | [**Reader**](plugins/reader) | Copies text from anything on your screen, even when you can't select it. Needs Screen Recording. |
-| [**Devices**](plugins/devices) | Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices. |
+| [**Devices**](plugins/devices) | Battery levels for your AirPods, mouse, keyboard and other devices. |
 | [**Quicky**](plugins/quicky) | Locks the screen, turns the display off or starts the screen saver. |
 | [**Tidy**](plugins/tidy) | Hides the icons on your desktop, and brings them back. |
 | [**Mirror**](plugins/mirror) | Check how you look before a call, right under the camera. Needs the camera. |

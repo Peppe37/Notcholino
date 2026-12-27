@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.3-alpha] - 2026-12-27
+
+### Fixed
+- The count on the button was still in English on an Italian Mac.
+
 ## [0.3.2-alpha] - 2026-12-27
 
 ### Added
