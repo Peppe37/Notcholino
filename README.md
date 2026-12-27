@@ -5,8 +5,8 @@
 <h1 align="center">Notcholino</h1>
 
 <p align="center">
-  <b>A living notch for macOS.</b><br>
-  Music, calendar, a shelf for your files, device popups and a plugin store, in the notch of your MacBook.<br>
+  <b>The Mac notch you fill yourself.</b><br>
+  Start with music, calendar and a shelf for files. Add the buttons, pages and themes you want from the store, or write your own.<br>
   Free, open source (GPL-3.0), light on your Mac and with no telemetry.
 </p>
 
@@ -33,7 +33,7 @@
 </p>
 
 <p align="center">
-  <a href="https://notcholino.giulapi.dev"><img src="docs/assets/shots/control-center.png" alt="The first page of the notch: a song, the next event, and the functions as glasses that fill" width="720"></a><br>
+  <a href="https://notcholino.giulapi.dev"><img src="docs/assets/notcholino-demo.gif" alt="Buttons are added to the notch, two of them start with a click, a page of sticky notes opens, and the theme changes three times" width="720"></a><br>
   <sub>Try it on <a href="https://notcholino.giulapi.dev">the website</a>: the notch there works</sub>
 </p>
 
@@ -58,7 +58,7 @@
 
 ## What is it?
 
-Notcholino is a free and open-source app that extends the hardware notch of your MacBook with a fluid overlay. It stays out of the way as a small pill, and expands when you hover it to show what matters: what is playing, what is on your calendar, the reminders due today, and the volume and brightness you are changing.
+Notcholino is a free, open-source app for the notch of your MacBook. Closed, it is a small pill that shows the song or the time left on a timer. Move the pointer to it and it opens on the page you put together: what is playing, your next event, and the functions you added. Buttons and extensions come from the store, and an [SDK](sdk/README.md) lets you write the one that is missing.
 
 ## Features
 
