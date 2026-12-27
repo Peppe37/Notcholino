@@ -108,4 +108,11 @@ public protocol NotcholinoPlugin: NSObjectProtocol {
     /// so keep `menuItems()` complete. Called each time the page opens; the view leaves its window when it closes, which is when it
     /// must stop whatever it was doing. `Level.swift` has the glass, the colors and the typeface of the notch.
     @objc optional func makePageView() -> NSView
+
+    // MARK: Optional: one more thing to click on the button (added in Notcholino 1.15.0)
+
+    /// A small button in the corner of the plugin's own, for the thing done most often, without opening the page: `"id"` (passed to
+    /// `performMenuAction`), `"title"` (what it does, for the pointer and VoiceOver) and `"icon"` (SF Symbol name) or `"image"` (a
+    /// template NSImage, about 18 points). Empty means there is none now.
+    @objc optional var controlCenterAction: [String: Any] { get }
 }

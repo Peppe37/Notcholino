@@ -132,7 +132,7 @@ final class PingerPlugin: NSObject, NotcholinoPlugin {
         return Self.color(forMs: ms)
     }
 
-    var statusText: String { offline ? String(localized: "No answer from \(target)") : "to \(target)" }
+    var statusText: String { offline ? String(localized: "No answer from \(target)") : String(localized: "to \(target)") }
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = []
@@ -143,7 +143,7 @@ final class PingerPlugin: NSObject, NotcholinoPlugin {
             items.append(["info": String(localized: "Average"), "value": String(localized: "\(Int(average.rounded())) ms")])
         }
         let lost = samples.filter { $0 == nil }.count
-        items.append(["info": String(localized: "Lost"), "value": samples.isEmpty ? "–" : "\(lost) of \(samples.count)"])
+        items.append(["info": String(localized: "Lost"), "value": samples.isEmpty ? "–" : String(localized: "\(lost) of \(samples.count)")])
         items.append(["info": "VPN", "value": Self.vpnIsOn ? String(localized: "On") : String(localized: "Off")])
         items.append(["header": String(localized: "Measure the way to")])
         for t in Self.targets { items.append(["id": t, "title": t, "checked": target == t]) }

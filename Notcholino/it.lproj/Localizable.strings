@@ -1262,6 +1262,7 @@
 
 /* The store: what each function does, as in its plugin.json */
 "Each agent is a light beside the notch: white while it works, amber when it needs you, green when it has finished. The page shows what each one is doing, how far it is in its plan and for how long. When one asks for permission, you read the whole command and answer there, or click to go to its window. Claude Code, Codex and OpenCode can be answered from the notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work, and say when they need you if the agent reports it." = "Ogni agente è una luce accanto al notch: bianca mentre lavora, ambra quando ti aspetta, verde quando ha finito. La pagina mostra che cosa fa ognuno, a che punto è del suo piano e da quanto tempo. Quando uno chiede un permesso, leggi il comando intero e rispondi lì, oppure fai clic per andare alla sua finestra. A Claude Code, Codex e OpenCode puoi rispondere dal notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid e Qwen Code mostrano il loro lavoro, e avvisano quando ti aspettano se l'agente lo comunica.";
+"Each agent is a light beside the notch: white while it works, amber when it needs you, green for a moment when it has finished. The page shows what each one is doing, how far it is in its plan and for how long. When one asks for permission, you read the whole command and answer there, or click to go to its window. Claude Code, Codex and OpenCode can be answered from the notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work, and say when they need you if the agent reports it." = "Ogni agente è una luce accanto al notch: bianca mentre lavora, ambra quando ti aspetta, verde per un momento quando ha finito. La pagina mostra che cosa fa ognuno, a che punto è del suo piano e da quanto tempo. Quando uno chiede un permesso, leggi il comando intero e rispondi lì, oppure fai clic per andare alla sua finestra. A Claude Code, Codex e OpenCode puoi rispondere dal notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid e Qwen Code mostrano il loro lavoro, e avvisano quando ti aspettano se l'agente lo comunica.";
 "You choose which agents to connect. Crew adds a small command to their settings and removes it when you disconnect them. Nothing leaves your Mac, and nothing the agents say is saved. Going to the exact tab in Terminal or iTerm is optional and asks for Automation." = "Scegli tu quali agenti collegare. Crew aggiunge un piccolo comando alle loro impostazioni e lo toglie quando li scolleghi. Niente lascia il tuo Mac, e niente di quello che dicono gli agenti viene salvato. Andare alla scheda esatta in Terminale o iTerm è facoltativo e richiede Automazione.";
 "Every agent and project in one list" = "Tutti gli agenti e i progetti in un solo elenco";
 "Allow, deny or answer a question" = "Consenti, nega o rispondi a una domanda";
@@ -1491,3 +1492,33 @@
 "snow showers" = "rovesci di neve";
 "thunderstorm" = "temporale";
 "unknown" = "sconosciuto";
+"%@ stopped" = "%@ si è fermato";
+"%@ copied" = "%@ copiato";
+"Every" = "Ogni";
+"For" = "Per";
+"%lld things" = "%lld cose";
+"to %@" = "verso %@";
+"%@ of %@ glasses today" = "%1$@ bicchieri su %2$@ oggi";
+"%@: %@ glasses" = "%1$@: %2$@ bicchieri";
+"A bottle of water" = "Una bottiglia d'acqua";
+"Drink a bottle" = "Bevi una bottiglia";
+"Glass" = "Bicchiere";
+"Size of a bottle" = "Misura della bottiglia";
+"Take back" = "Annulla";
+"Take the last one back" = "Annulla l'ultimo";
+"%@ break" = "%@ di pausa";
+"%@ left" = "%@ rimasti";
+"%@ paused" = "%@ in pausa";
+"Click the small glass on the button each time you drink one, or open Sippy for a bottle, half a litre unless you choose another size. The day fills up towards the number of glasses you chose, and the last seven days stand beside it. If you like, it reminds you when you have not had any for a while, between 9 in the morning and 9 in the evening, and stops once you are done." = "Fai clic sul bicchierino del pulsante ogni volta che ne bevi uno, o apri Sippy per una bottiglia, da mezzo litro se non scegli un'altra misura. La giornata si riempie verso il numero di bicchieri che hai scelto, con accanto gli ultimi sette giorni. Se vuoi, ti avvisa quando non bevi da un po', tra le 9 del mattino e le 9 di sera, e smette quando hai finito.";
+"A glass on the button, a bottle on the page" = "Un bicchiere sul pulsante, una bottiglia nella pagina";
+"Battery levels for your AirPods, mouse, keyboard and other devices." = "La batteria di AirPods, mouse, tastiera e altri dispositivi.";
+"The button shows whichever device is lowest. Open it to see them all, each a glass as full as its battery, with each AirPod and the case. It looks in every place macOS keeps a charge, and asks the devices themselves over Bluetooth when needed. One that does not say its charge is listed as connected." = "Il pulsante mostra il dispositivo più scarico. Aprilo per vederli tutti, ognuno un bicchiere pieno quanto la sua batteria, con ogni AirPod e la custodia. Guarda ovunque macOS tenga una carica e, quando serve, la chiede ai dispositivi stessi via Bluetooth. Quelli che non la dicono compaiono come collegati.";
+"Mice, keyboards, dials, trackpads and game controllers" = "Mouse, tastiere, manopole, trackpad e controller";
+"Bluetooth, only to ask a device that has not told macOS its charge. Without it the others still appear." = "Bluetooth, solo per chiedere la carica a un dispositivo che non l'ha detta a macOS. Senza, gli altri compaiono lo stesso.";
+"Nothing is connected" = "Niente di collegato";
+"Connect a mouse, a keyboard or your headphones, and they appear here." = "Collega un mouse, una tastiera o le cuffie, e compaiono qui.";
+"Allow Bluetooth" = "Consenti Bluetooth";
+"It does not say how charged it is" = "Non dice quanto è carico";
+"%lld connected" = "%lld collegati";
+"An agent needs you" = "Un agente ti aspetta";
+"An agent is working" = "Un agente è al lavoro";

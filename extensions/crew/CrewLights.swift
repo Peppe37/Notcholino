@@ -3,7 +3,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// One light for each agent: white and breathing while it works, amber when it waits for you, green when it has finished.
+/// One light for each agent: white and breathing while it works, amber when it waits for you, green for a moment when it has finished, red until you look when it stopped with an error.
 /// The breathing is done by the system's own animations, so the app does nothing while it goes on.
 final class CrewLightsView: NSView {
     private var dots: [CALayer] = []
@@ -55,7 +55,8 @@ final class CrewLightsView: NSView {
             return dot
         }
         let waiting = states.filter { $0 == .waiting }.count, working = states.filter { $0 == .working }.count
-        setAccessibilityLabel(waiting > 0 ? String(localized: "\(waiting) agents need you") : working > 0 ? String(localized: "\(working) agents working") : String(localized: "Agents finished"))
+        setAccessibilityLabel(waiting == 1 ? String(localized: "An agent needs you") : waiting > 0 ? String(localized: "\(waiting) agents need you")
+            : working == 1 ? String(localized: "An agent is working") : working > 0 ? String(localized: "\(working) agents working") : String(localized: "Agents finished"))
         needsLayout = true
     }
 

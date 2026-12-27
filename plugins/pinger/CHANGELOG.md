@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3-alpha] - 2026-12-27
+
+### Fixed
+- The name of what it measures was still in English on an Italian Mac.
+
 ## [0.1.2-alpha] - 2026-12-27
 
 ### Added

@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AppKit
-import Foundation
+import CoreBluetooth
 
-/// Devices shows the battery of what is connected over Bluetooth: AirPods (each earbud and the case), a mouse, a keyboard, a
-/// trackpad, a controller. The button is the lowest of them, colored by how low it is; click it for the list.
-///
-/// macOS reports them through its Bluetooth report, which takes a moment to build, so it is read in the background, and
-/// again only when the options are opened (and every few minutes).
+/// Devices shows the battery of what is connected: AirPods (each earbud and the case), a mouse, a keyboard, a trackpad, a controller,
+/// a dial. The button is the lowest of them, colored by how low it is; its page has them all, also those that keep their charge to
+/// themselves. It looks in the background when the page opens, and every few minutes.
 @objc(DevicesPlugin)
 final class DevicesPlugin: NSObject, NotcholinoPlugin {
 
@@ -19,22 +17,17 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: DevicesPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { String(localized: "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices.") }
+    var pluginDescription: String { String(localized: "Battery levels for your AirPods, mouse, keyboard and other devices.") }
 
     // MARK: Readings
 
-    struct Device { let name: String; let parts: [(label: String, percent: Int)] }
-
-    private var devices: [Device] = []
-    private var loaded = false
-    private var refreshing = false
-    private var lastRefresh = Date.distantPast
+    private let store = DevicesStore()
     private var timer: Timer?
 
     override init() {
         super.init()
-        refresh()
-        let t = Timer(timeInterval: 300, repeats: true) { [weak self] _ in self?.refresh() }
+        store.refresh()
+        let t = Timer(timeInterval: 300, repeats: true) { [weak self] _ in self?.store.refresh() }
         t.tolerance = 60
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -42,75 +35,66 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
 
     func pluginWillUnload() { timer?.invalidate(); timer = nil }
 
-    private func refresh() {
-        guard !refreshing else { return }
-        refreshing = true
-        lastRefresh = Date()
-        DispatchQueue.global(qos: .utility).async {
-            let found = Self.readDevices()
-            DispatchQueue.main.async {
-                self.devices = found
-                self.loaded = true
-                self.refreshing = false
-            }
-        }
-    }
-
-    /// From `system_profiler`'s Bluetooth report: the connected devices that tell their battery
-    private static func readDevices() -> [Device] {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
-        p.arguments = ["-json", "SPBluetoothDataType"]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = Pipe()
-        guard (try? p.run()) != nil else { return [] }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let report = (root["SPBluetoothDataType"] as? [[String: Any]])?.first,
-              let connected = report["device_connected"] as? [[String: [String: Any]]] else { return [] }
-        var result: [Device] = []
-        for entry in connected {
-            for (name, info) in entry {
-                var parts: [(String, Int)] = []
-                for (key, label) in [("device_batteryLevelLeft", "L"), ("device_batteryLevelRight", "R"),
-                                     ("device_batteryLevelCase", String(localized: "Case")), ("device_batteryLevelMain", ""), ("device_batteryLevel", "")] {
-                    if let text = info[key] as? String, let value = Int(text.trimmingCharacters(in: CharacterSet(charactersIn: "% "))) {
-                        parts.append((label, value))
-                    }
-                }
-                if !parts.isEmpty { result.append(Device(name: name, parts: parts)) }
-            }
-        }
-        return result.sorted { $0.name < $1.name }
-    }
-
-    private var lowest: Int? { devices.flatMap { $0.parts.map(\.percent) }.min() }
+    private var lowest: Device? { store.devices.first { $0.lowest != nil } }
 
     // MARK: Control Center
 
     var isActive: Bool { lowest != nil }
-    var controlCenterIcon: String { "airpodspro" }
+    var controlCenterIcon: String { (lowest ?? store.devices.first)?.icon ?? "airpodspro" }
 
-    var controlCenterLabel: String { lowest.map { "\($0)%" } ?? "" }
+    var controlCenterLabel: String { lowest?.lowest.map { "\($0)%" } ?? "" }
 
     var controlCenterTintColor: String {
-        guard let level = lowest else { return "" }
+        guard let level = lowest?.lowest else { return "" }
         return level <= 20 ? "#FF453A" : level <= 40 ? "#FF9F0A" : "#30D158"
     }
 
-    var statusText: String { loaded && devices.isEmpty ? "" : String(localized: "lowest battery") }
+    var statusText: String { lowest != nil ? String(localized: "lowest battery") : store.devices.isEmpty ? "" : String(localized: "\(store.devices.count) connected") }
 
+    func makePageView() -> NSView { LevelHost(rootView: DevicesPage(store: store)) }
+
+    /// For an app that has no plugin pages yet
     func menuItems() -> [[String: Any]] {
-        if Date().timeIntervalSince(lastRefresh) > 30 { refresh() }
-        if !loaded { return [["header": String(localized: "Looking for devices…")]] }
-        if devices.isEmpty { return [["header": String(localized: "No connected device reports its battery.")]] }
-        return devices.map { device in
+        store.refresh(ifOlderThan: 30)
+        if !store.loaded { return [["header": String(localized: "Looking for devices…")]] }
+        if store.devices.isEmpty { return [["header": String(localized: "Nothing is connected")]] }
+        return store.devices.map { device in
             let value = device.parts.map { $0.label.isEmpty ? "\($0.percent)%" : "\($0.label) \($0.percent)%" }.joined(separator: " · ")
-            return ["info": device.name, "value": value]
+            return ["info": device.name, "value": value.isEmpty ? String(localized: "Connected") : value]
         }
     }
 
     func performMenuAction(_ id: String) {}
+}
+
+/// What the button and the page share
+final class DevicesStore: ObservableObject {
+    @Published private(set) var devices: [Device] = []
+    @Published private(set) var loaded = false
+    private var refreshing = false
+    private var last = Date.distantPast
+    private var asker: CBCentralManager?
+
+    /// Something keeps its charge to itself, and asking it needs a permission that is not there
+    var needsBluetooth: Bool { loaded && devices.contains { $0.parts.isEmpty } && CBCentralManager.authorization != .allowedAlways }
+
+    func refresh(ifOlderThan seconds: TimeInterval = 0) {
+        guard !refreshing, Date().timeIntervalSince(last) >= seconds else { return }
+        refreshing = true
+        last = Date()
+        DispatchQueue.global(qos: .utility).async {
+            let found = DevicesReader.read()
+            DispatchQueue.main.async { self.devices = found; self.loaded = true; self.refreshing = false }
+        }
+    }
+
+    func allowBluetooth() {
+        if CBCentralManager.authorization == .notDetermined {
+            // Making one is what makes macOS ask
+            asker = CBCentralManager(delegate: nil, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: false])
+        } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") {
+            NSWorkspace.shared.open(url)
+        }
+        last = .distantPast
+    }
 }

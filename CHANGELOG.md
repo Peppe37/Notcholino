@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-27
+
+### Added
+- A plugin can put one more thing to click in the corner of its button. Sippy has a glass there: click it to count one without opening the page.
+- For developers: `controlCenterAction` for that button, and `LevelDial`, the dial of Tomato, for any plugin's page.
+
 ## [1.14.0] - 2026-12-27
 
 ### Added

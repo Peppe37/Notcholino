@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.5-alpha] - 2026-12-27
+
+### Fixed
+- What the button says while it runs was still in English on an Italian Mac.
+
 ## [0.4.4-alpha] - 2026-12-27
 
 ### Added

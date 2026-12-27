@@ -24,7 +24,7 @@ struct PulsePage: View {
                 card(.disk, PulsePlugin.percent(r.disk)) { Text("\(PulseMeter.size(Double(r.diskFree))) free") }
             }
             .onTapGesture { stats.shown = .disk }
-            network(r).frame(width: 176).padding(.top, 44)
+            network(r).frame(width: 176)
                 .onTapGesture { stats.shown = .network }
         }
         .onAppear { stats.run(open: true) }
@@ -33,10 +33,7 @@ struct PulsePage: View {
 
     private func card(_ kind: PulseStats.Kind, _ value: String, @ViewBuilder detail: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Text(kind.name).font(Level.font(14, .semibold))
-                if stats.shown == kind { Image(systemName: "pin.fill").font(.system(size: 10)).help("On the button") }
-            }
+            name(kind)
             Text(value).font(Level.font(44)).kerning(-0.8)
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 2) { detail() }.font(Level.font(13))
@@ -49,14 +46,22 @@ struct PulsePage: View {
         .accessibilityAddTraits(stats.shown == kind ? [.isButton, .isSelected] : .isButton)
     }
 
+    private func name(_ kind: PulseStats.Kind) -> some View {
+        HStack(spacing: 6) {
+            Text(kind.name).font(Level.font(14, .semibold))
+            if stats.shown == kind { Image(systemName: "pin.fill").font(.system(size: 10)).help("On the button") }
+        }
+    }
+
     private func network(_ r: PulseMeter.Reading) -> some View {
         VStack(alignment: .leading, spacing: 6) {
+            name(.network).foregroundStyle(Level.ink)
             line("arrow.down", r.down)
             line("arrow.up", r.up)
             Spacer(minLength: 0)
-            Spark(values: stats.history).fill(Level.accent).frame(height: 56)
+            Spark(values: stats.history).fill(Level.accent).frame(height: 80)
         }
-        .padding(.horizontal, 16).padding(.top, 14)
+        .padding(.horizontal, 16).padding(.top, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Level.card)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

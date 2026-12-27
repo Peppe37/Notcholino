@@ -53,7 +53,7 @@ struct EspressoPage: View {
                         button(String(localized: "Until…"), "until")
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 14).padding(.trailing, 72)
+                    .padding(14)
                     .opacity(dragged == nil ? 1 : 0)
                 }
             }

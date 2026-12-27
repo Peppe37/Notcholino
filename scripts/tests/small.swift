@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-/// The reasoning inside the small plugins: Sippy, Breather, Pulse, Jetlag, Drizzle and Fetchy
+/// The reasoning inside the small plugins: Sippy, Breather, Pulse, Jetlag, Drizzle, Fetchy and Devices
 @main struct Small {
     static var bad = 0
     static func check(_ ok: Bool, _ what: String) { if !ok { bad += 1; print("small: wrong: \(what)") } }
@@ -12,19 +12,36 @@ import Foundation
 
         // Sippy
         var log = SippyLog()
-        log.add(-1, on: at(27, 10), cal); check(log.count(on: at(27, 10), cal) == 0, "never less than none")
-        log.add(2, on: at(27, 10), cal); log.add(1, on: at(28, 0, 1), cal)
-        check(log.count(on: at(27, 23), cal) == 2 && log.count(on: at(28, 9), cal) == 1, "each day has its own glass")
-        check(log.week(until: at(28, 12), cal).map(\.count) == [0, 0, 0, 0, 0, 2, 1], "the week ends today")
-        for i in 0..<30 { log.add(1, on: cal.date(byAdding: .day, value: i, to: at(28, 12))!, cal) }
-        check(log.days.count == 14, "old days are forgotten")
-        func next(_ last: Date, _ now: Date, _ n: Int = 0, every: Int = 60) -> Date? { SippyLog.next(after: last, minutes: every, count: n, goal: 8, now: now, cal) }
+        log.undo(on: at(27, 10), cal); check(log.total(on: at(27, 10), cal) == 0, "never less than none")
+        log.add(250, on: at(27, 10), cal); log.add(500, on: at(27, 11), cal); log.add(250, on: at(28, 0, 1), cal)
+        check(log.total(on: at(27, 23), cal) == 750 && log.total(on: at(28, 9), cal) == 250, "each day has its own glass")
+        check(log.week(until: at(28, 12), cal).map(\.total) == [0, 0, 0, 0, 0, 750, 250], "the week ends today")
+        log.undo(on: at(27, 12), cal); check(log.total(on: at(27, 12), cal) == 250, "the bottle is taken back whole")
+        var flood = SippyLog(); for _ in 0..<50 { flood.add(500, on: at(27, 10), cal) }
+        check(flood.total(on: at(27, 10), cal) == SippyLog.most, "there is a limit")
+        check(SippyLog(glasses: ["2026-12-27": 3], size: 200).total(on: at(27, 10), cal) == 600, "the glasses counted before 0.2.0")
+        for i in 0..<30 { log.add(250, on: cal.date(byAdding: .day, value: i, to: at(28, 12))!, cal) }
+        check(log.drinks.count == 14, "old days are forgotten")
+        func next(_ last: Date, _ now: Date, _ n: Int = 0, every: Int = 60) -> Date? { SippyLog.next(after: last, minutes: every, done: n >= 8, now: now, cal) }
         check(next(at(27, 10), at(27, 10, 5)) == at(27, 11), "an hour after the last glass")
         check(next(at(27, 10), at(27, 15)) == at(27, 15), "late is now")
         check(next(at(27, 10), at(27, 10), every: 0) == nil, "never when not asked")
         check(next(at(27, 10), at(27, 11), 8) == at(28, 9), "done for today")
         check(next(at(27, 20, 30), at(27, 20, 40)) == at(28, 9), "not at night")
         check(next(at(27, 1), at(27, 1, 10)) == at(27, 9), "not before nine")
+
+        // Devices
+        let report = #"{"SPBluetoothDataType":[{"device_connected":[{"My AirPods":{"device_batteryLevelLeft":"80%","device_batteryLevelRight":"75%","device_batteryLevelCase":"20 %","device_minorType":"Headset"}},{"MX KEYS MINI":{"device_minorType":"Keyboard"}}],"device_not_connected":[{"Old":{}}]}]}"#
+        let bluetooth = DevicesList.report(Data(report.utf8), caseName: "Case")
+        let accessories = DevicesList.accessories("Now drawing from 'AC Power'\n -InternalBattery-0 (id=23593059)\t24%; discharging; 6:07 remaining present: true\n -MX Master 3S (id=99)\t85%; discharging present: true\n")
+        check(accessories == [Device(name: "MX Master 3S", kind: .mouse, parts: [.init(label: "", percent: 85)])], "accessories: \(accessories)")
+        func hid(_ name: String, _ transport: String, _ page: Int = 1, _ usage: Int = 6, builtIn: Bool = false) -> Device? {
+            DevicesList.input(["Product": name, "Transport": transport, "PrimaryUsagePage": page, "PrimaryUsage": usage, "Built-In": builtIn])
+        }
+        check(hid("Apple Internal Keyboard", "FIFO") == nil && hid("Keyboard", "USB", builtIn: true) == nil && hid("Studio Display", "USB", 0x80) == nil, "only what one connects")
+        check(hid("Ulanzi Dial", "Bluetooth Low Energy")?.kind == .dial && hid("G502", "USB", 1, 2)?.kind == .mouse, "what they are")
+        let all = DevicesList.merge(bluetooth, accessories, [hid("mx keys mini ", "Bluetooth Low Energy")!, hid("MX Master 3S", "Bluetooth Low Energy", 1, 2)!, hid("Ulanzi Dial", "Bluetooth Low Energy")!], [Device(name: "MX Keys Mini", parts: [.init(label: "", percent: 60)])])
+        check(all.map(\.name) == ["My AirPods", "MX KEYS MINI", "MX Master 3S", "Ulanzi Dial"] && all.map(\.lowest) == [20, 60, 85, nil], "one of each, the lowest first: \(all)")
 
         // Breather
         let t = at(27, 10)

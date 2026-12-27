@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.3-alpha] - 2026-12-27
+
+### Fixed
+- One reading was still in English on an Italian Mac.
+
 ## [0.2.2-alpha] - 2026-12-27
 
 ### Added

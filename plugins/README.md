@@ -16,7 +16,7 @@ Plugins are small compiled bundles (`.bundle`) that add buttons to the **Control
 | [Pinger](pinger) | The latency of your connection as the button, with a graph and the VPN state. |
 | [Picker](picker) | Pick a color from the screen and copy it as HEX, RGB or HSL. |
 | [Reader](reader) | Drag over any text on the screen and it is copied to the clipboard. |
-| [Devices](devices) | The battery of your AirPods, mouse, keyboard and other Bluetooth devices. |
+| [Devices](devices) | The battery of your AirPods, mouse, keyboard and other devices. |
 | [Quicky](quicky) | Lock the screen, turn the display off or start the screen saver. |
 | [Tidy](tidy) | Hide the icons on your Desktop with one click. |
 | [Mirror](mirror) | See yourself in the notch before a call. |

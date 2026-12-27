@@ -75,7 +75,8 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
 
     var statusText: String {
         guard isActive else { return "" }
-        return Self.clock(left) + (isPaused ? " paused" : (phase == .work ? " left" : " break"))
+        let time = Self.clock(left)
+        return isPaused ? String(localized: "\(time) paused") : phase == .work ? String(localized: "\(time) left") : String(localized: "\(time) break")
     }
 
     func menuItems() -> [[String: Any]] {

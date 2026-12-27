@@ -11,7 +11,7 @@ struct ShortyPage: View {
                 Spacer(minLength: 0)
                 Button("Open Shortcuts") { shelf.openApp() }.buttonStyle(LevelButtonStyle(height: 28))
             }
-            .frame(height: 32).padding(.trailing, 72)
+            .frame(height: 32)
             if let names = shelf.names, names.isEmpty {
                 VStack(spacing: 4) {
                     Text("You have no shortcuts yet").font(Level.font(18, .semibold)).foregroundStyle(Level.ink)

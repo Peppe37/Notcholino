@@ -101,7 +101,7 @@ struct HomeNotchView: View {
                 let _ = refresh
                 let grid = LazyVGrid(columns: columns, spacing: NotchStyle.gap) {
                     ForEach(list, id: \.pluginIdentifier) { plugin in
-                        FunctionTile(plugin: plugin, start: { start(plugin) }, options: { openOptions(plugin.pluginIdentifier) })
+                        FunctionTile(plugin: plugin, start: { start(plugin) }, options: { openOptions(plugin.pluginIdentifier) }, act: { act($0, on: plugin) })
                     }
                 }
                 if list.count > 12 { ScrollView(.vertical, showsIndicators: false) { grid } } else { grid }
@@ -115,6 +115,11 @@ struct HomeNotchView: View {
         quick.perform(on: plugin, open: openOptions)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { refresh += 1 }
     }
+
+    private func act(_ id: String, on plugin: NotcholinoPlugin) {
+        plugin.performMenuAction(id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { refresh += 1 }
+    }
 }
 
 // MARK: - One function
@@ -125,6 +130,7 @@ private struct FunctionTile: View {
     let plugin: NotcholinoPlugin
     let start: () -> Void
     let options: () -> Void
+    let act: (String) -> Void
     @State private var hovered = false
 
     var body: some View {
@@ -149,6 +155,7 @@ private struct FunctionTile: View {
         .accessibilityValue(look.status)
         .accessibilityAddTraits(look.running ? .isSelected : [])
         .overlay(alignment: .topTrailing) {
+            HStack(spacing: 0) {
             if hasOptions {
                 Button(action: options) {
                     Image(systemName: "ellipsis")
@@ -163,10 +170,40 @@ private struct FunctionTile: View {
                 .help("\(plugin.pluginName) options")
                 .accessibilityLabel("\(plugin.pluginName) options")
             }
+            if let own = OwnAction(plugin) {
+                Button { act(own.id) } label: {
+                    own.image
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NotchStyle.ink)
+                        .frame(width: 28, height: 28)
+                        // Its own ground, so it reads whatever the surface behind it does
+                        .background(hovered ? NotchStyle.card : NotchStyle.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .padding(8)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .help(own.title)
+                .accessibilityLabel(own.title)
+            }
+            }
         }
         .onHover { hovered = $0 }
         .contextMenu { Button("Options", action: options) }
         .animation(.easeOut(duration: 0.12), value: hovered)
+    }
+}
+
+/// The one thing a plugin offers to do straight from its button (`controlCenterAction`)
+private struct OwnAction {
+    let id: String
+    let title: String
+    let image: Image
+
+    init?(_ plugin: NotcholinoPlugin) {
+        guard let own = plugin.controlCenterAction, let id = own["id"] as? String, let title = own["title"] as? String else { return nil }
+        self.id = id
+        self.title = translated(title)
+        if let drawn = own["image"] as? NSImage { image = Image(nsImage: drawn) } else { image = Image(systemName: own["icon"] as? String ?? "plus") }
     }
 }
 

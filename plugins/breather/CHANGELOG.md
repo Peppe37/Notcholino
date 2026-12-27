@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0-beta] - 2026-12-27
+
+### Changed
+- Two dials to turn, one for how often and one for how long. While it is on, the first comes back to zero by itself.
+
+### Fixed
+- The empty space in the top right corner, kept for buttons that are no longer there.
+- A length in seconds was still in English on an Italian Mac.
+
 ## [0.1.2-beta] - 2026-12-27
 
 ### Added

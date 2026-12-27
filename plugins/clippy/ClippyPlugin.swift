@@ -110,7 +110,7 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
 
     var isActive: Bool { false }
     var controlCenterIcon: String { "doc.on.clipboard" }
-    var statusText: String { clips.isEmpty ? "" : (clips.count == 1 ? String(localized: "1 thing") : "\(clips.count) things") }
+    var statusText: String { clips.isEmpty ? "" : (clips.count == 1 ? String(localized: "1 thing") : String(localized: "\(clips.count) things")) }
     /// Things that look like what they are (Notcholino 1.6.0 and later)
     func makePageView() -> NSView { LevelHost(rootView: ClippyPage(plugin: self)) }
 
