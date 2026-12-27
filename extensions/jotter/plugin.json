@@ -7,9 +7,9 @@
   "description": "Sticky notes in the notch, with a button to save the good ones to Apple Notes.",
   "author": "Giuseppe",
   "icon": "note.text",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apiVersion": 1,
-  "minAppVersion": "1.2.0",
+  "minAppVersion": "1.11.0",
   "category": "Productivity",
   "tags": [
     "notes",

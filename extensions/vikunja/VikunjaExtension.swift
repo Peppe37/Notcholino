@@ -13,11 +13,9 @@ final class VikunjaExtension: NSObject, NotcholinoExtension {
     var extensionDescription: String { "Your Vikunja Kanban boards in the notch." }
     var extensionSymbol: String { "rectangle.split.3x1" }
 
-    func makePageView() -> NSView {
-        let view = NSHostingView(rootView: VikunjaPage(model: model))
-        view.sizingOptions = []
-        return view
-    }
+    func setHost(_ host: NotcholinoHost) { model.openSettings = { [weak host] in host?.openSettings() } }
+
+    func makePageView() -> NSView { LevelHost(rootView: VikunjaPage(model: model)) }
 
     func makeSettingsView() -> NSView {
         let view = NSHostingView(rootView: VikunjaSettings(model: model))
@@ -40,6 +38,7 @@ final class VikunjaModel: ObservableObject {
     @Published private(set) var locked = false
     @Published private(set) var problem: String?
     @Published private(set) var notice: String?
+    var openSettings: () -> Void = {}
     /// The task that fills the page, instead of the board
     @Published var openID: Int?
     private var work: Task<Void, Never>?

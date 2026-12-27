@@ -18,7 +18,7 @@ final class PrompterExtension: NSObject, NotcholinoExtension {
         PrompterStore.shared.say = { host.showPopup(["title": $0, "subtitle": $1, "icon": "text.alignleft", "seconds": 4.0, "opensPage": true]) }
     }
 
-    func makePageView() -> NSView { let v = NSHostingView(rootView: PrompterPage()); v.sizingOptions = []; return v }
+    func makePageView() -> NSView { LevelHost(rootView: PrompterPage()) }
     func makeSettingsView() -> NSView { let v = NSHostingView(rootView: PrompterSettings()); v.sizingOptions = []; return v }
     func extensionWillUnload() { PrompterStore.shared.stop(); PrompterStore.shared.flush() }
 

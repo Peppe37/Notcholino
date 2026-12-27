@@ -1,5 +1,10 @@
 # Prompter
 
+## [0.2.0] - 2026-12-27
+
+- A new look, in the colors of your theme.
+- The bar under the text fills up as you read.
+
 ## [0.1.1] - 2026-12-25
 
 - Shorter texts in Settings.

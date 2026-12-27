@@ -95,13 +95,14 @@ targets:
       - path: extensions/vikunja
         excludes: [media/**, README.md, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Vikunja
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.vikunja
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: VikunjaExtension
-        MARKETING_VERSION: "0.2.0"
+        MARKETING_VERSION: "0.3.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -113,13 +114,14 @@ targets:
       - path: extensions/jotter
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Jotter
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.jotter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: JotterExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -131,13 +133,14 @@ targets:
       - path: extensions/prompter
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Prompter
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.prompter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PrompterExtension
-        MARKETING_VERSION: "0.1.1"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -149,13 +152,14 @@ targets:
       - path: extensions/crew
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Crew
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.crew
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: CrewExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

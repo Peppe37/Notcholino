@@ -6,7 +6,7 @@ import SwiftUI
 struct PaperShape: Shape {
     var fold: CGFloat
     func path(in r: CGRect) -> Path {
-        let c: CGFloat = 4
+        let c: CGFloat = 10
         var p = Path()
         p.move(to: CGPoint(x: r.minX + c, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
@@ -24,7 +24,7 @@ struct PaperShape: Shape {
 
 private struct Paper: View {
     let paper: JotterPaper
-    var fold: CGFloat = 16
+    var fold: CGFloat = 18
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             PaperShape(fold: fold).fill(paper.fill)
@@ -43,14 +43,16 @@ private struct Paper: View {
 
 struct JotterPage: View {
     @ObservedObject private var store = JotterStore.shared
+    @ObservedObject private var themes = LevelThemes.shared
 
     var body: some View {
         Group {
             if let note = store.open { JotterEditor(note: note).id(note.id) } else { board }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 20)
         .padding(.top, 4)
-        .padding(.bottom, 16)
+        .padding(.bottom, 14)
+        .id(themes.current.id)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.colorScheme, .dark)
     }
@@ -58,31 +60,30 @@ struct JotterPage: View {
     private var board: some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     Button { store.create() } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 18, weight: .medium))
-                            Text("New note").font(.system(size: 11, weight: .medium))
+                            Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
+                            Text(store.notes.isEmpty ? "Write your first note" : "New").font(Level.font(14, .semibold))
                         }
-                        .foregroundStyle(.white.opacity(0.75))
-                        .frame(width: store.notes.isEmpty ? 352 : 72)
+                        .foregroundStyle(Level.ink)
+                        .frame(width: store.notes.isEmpty ? 240 : 80)
                         .frame(maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.28), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Level.card))
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).accessibilityLabel("New note")
                     ForEach(store.notes) { note in card(note) }
                 }
                 .frame(maxHeight: .infinity)
             }
             if let deleted = store.deleted {
                 HStack(spacing: 8) {
-                    Text("Deleted “\(Self.firstLine(deleted.note.text))”").lineLimit(1).foregroundStyle(.white.opacity(0.6))
-                    Button("Undo") { store.undoDelete() }.buttonStyle(.plain).foregroundStyle(.white)
+                    Text("Deleted “\(Self.firstLine(deleted.note.text))”").lineLimit(1).font(Level.font(14)).foregroundStyle(Level.secondary)
+                    Button("Undo") { store.undoDelete() }.buttonStyle(LevelButtonStyle(height: 28))
                 }
-                .font(.system(size: 11, weight: .medium))
             } else if let problem = store.problem {
-                Text(problem).font(.system(size: 11)).foregroundStyle(.orange).lineLimit(2)
+                Text(problem).font(Level.font(13)).foregroundStyle(.orange).lineLimit(2)
             }
         }
     }
@@ -95,17 +96,17 @@ struct JotterPage: View {
         Button { store.openID = note.id } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(note.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                    .font(.system(size: 12))
+                    .font(Level.font(15))
                     .lineSpacing(1)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Text(note.isInAppleNotes ? "In Apple Notes" : note.changed.formatted(.relative(presentation: .named).locale(Locale(identifier: "en"))))
-                    .font(.system(size: 10, weight: .medium)).opacity(0.7).lineLimit(1)
+                    .font(Level.font(12)).opacity(0.75).lineLimit(1)
                     .padding(.trailing, 14)
             }
             .foregroundStyle(Color(nsColor: note.paper.ink))
-            .padding(12)
-            .frame(width: 136)
+            .padding(14)
+            .frame(width: 168)
             .frame(maxHeight: .infinity)
             .background(Paper(paper: note.paper))
             .contentShape(Rectangle())
@@ -128,7 +129,7 @@ private struct JotterEditor: View {
         VStack(spacing: 4) {
             JotterTextView(text: note.text, ink: note.paper.ink, focus: note.isBlank) { store.setText($0, of: note.id) }
             if let problem = store.problem {
-                Text(problem).font(.system(size: 11, weight: .medium)).lineLimit(2)
+                Text(problem).font(Level.font(13)).lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 4) {
@@ -137,8 +138,8 @@ private struct JotterEditor: View {
                     Button { store.setPaper(paper, of: note.id) } label: {
                         Circle().fill(paper.fill)
                             .overlay(Circle().strokeBorder(ink.opacity(paper == note.paper ? 0.9 : 0.35), lineWidth: paper == note.paper ? 2 : 1))
-                            .frame(width: 14, height: 14)
-                            .frame(width: 20, height: 24)
+                            .frame(width: 16, height: 16)
+                            .frame(width: 24, height: 28)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -151,15 +152,15 @@ private struct JotterEditor: View {
             .padding(.trailing, 12)
         }
         .foregroundStyle(ink)
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
         .background(Paper(paper: note.paper))
     }
 
     private func tool(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).frame(width: 24, height: 24).contentShape(Rectangle())
+            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(width: 28, height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(name).accessibilityLabel(name)
     }
@@ -171,11 +172,11 @@ private struct JotterEditor: View {
             if note.isInAppleNotes { store.showInAppleNotes(note) } else { store.saveToAppleNotes(note.id) }
         } label: {
             Text(saving ? "Saving" : note.isInAppleNotes ? "Show in Notes" : note.appleNoteID == nil ? "Save to Notes" : "Save a new copy")
-                .font(.system(size: 11, weight: .semibold))
+                .font(Level.font(13, .semibold))
                 .foregroundStyle(note.paper.fill)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 6).fill(ink))
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ink))
         }
         .buttonStyle(.plain)
         .disabled(saving || note.isBlank)
@@ -199,7 +200,7 @@ private struct JotterTextView: NSViewRepresentable {
         view.isRichText = false
         view.allowsUndo = true
         view.drawsBackground = false
-        view.font = .systemFont(ofSize: 13)
+        view.font = Level.nsFont(16)
         view.textContainerInset = NSSize(width: 0, height: 2)
         view.isVerticallyResizable = true
         view.autoresizingMask = [.width]

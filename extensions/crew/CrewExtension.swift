@@ -25,7 +25,7 @@ final class CrewExtension: NSObject, NotcholinoExtension {
     func extensionDidEnable() { store.start() }
     func extensionWillUnload() { store.stop() }
 
-    func makePageView() -> NSView { let v = NSHostingView(rootView: CrewPage()); v.sizingOptions = []; return v }
+    func makePageView() -> NSView { LevelHost(rootView: CrewPage()) }
     func makeSettingsView() -> NSView { let v = NSHostingView(rootView: CrewSettings()); v.sizingOptions = []; return v }
     func makeWingView() -> NSView { CrewLightsView(following: store) }
 
