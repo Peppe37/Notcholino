@@ -4,16 +4,18 @@ import SwiftUI
 
 struct PrompterPage: View {
     @ObservedObject private var store = PrompterStore.shared
+    @ObservedObject private var themes = LevelThemes.shared
 
     var body: some View {
         Group {
             if store.mode == .writing {
-                PrompterWriter().padding(.top, 4).padding(.bottom, 16)
+                PrompterWriter().padding(.top, 4).padding(.bottom, 14)
             } else {
                 PrompterReader()
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 20)
+        .id(themes.current.id)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.colorScheme, .dark)
     }
@@ -29,22 +31,22 @@ private struct PrompterWriter: View {
             PrompterTextView(text: store.text) { store.setText($0) }
                 .overlay(alignment: .topLeading) {
                     if store.text.isEmpty {
-                        Text("Paste or write what you want to say").font(.system(size: 13)).foregroundStyle(.white.opacity(0.5))
+                        Text("Paste or write what you want to say").font(Level.font(16)).foregroundStyle(Level.secondary)
                             .padding(.leading, 5).padding(.top, 2).allowsHitTesting(false)
                     }
                 }
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white.opacity(0.08)))
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Level.card))
             if let problem = store.problem {
-                Text(problem).font(.system(size: 11)).foregroundStyle(.orange).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(problem).font(Level.font(13)).foregroundStyle(.orange).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
                 if store.text.isEmpty {
                     PrompterButton(title: "Paste") { if let s = NSPasteboard.general.string(forType: .string) { store.setText(s) } }
                 } else {
                     PrompterSpeed()
-                    Text(PrompterStore.clock(store.secondsLeft)).font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.white.opacity(0.6)).help("Time left at this speed")
+                    Text(PrompterStore.clock(store.secondsLeft)).font(Level.font(14))
+                        .foregroundStyle(Level.secondary).help("Time left at this speed")
                 }
                 Spacer(minLength: 4)
                 if store.read > 0 { PrompterButton(title: "Restart") { begin(fromTheTop: true) } }
@@ -65,15 +67,7 @@ private struct PrompterButton: View {
     let title: String
     var main = false
     let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(main ? .black : .white)
-                .padding(.horizontal, 12).frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(main ? 1 : 0.14)))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
+    var body: some View { Button(title, action: action).buttonStyle(LevelButtonStyle(main ? .accent : .plain, height: 32)) }
 }
 
 private struct PrompterIcon: View {
@@ -81,8 +75,8 @@ private struct PrompterIcon: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 24, height: 24).contentShape(Rectangle())
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+                .frame(width: 32, height: 32).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(name).accessibilityLabel(name)
     }
@@ -90,15 +84,16 @@ private struct PrompterIcon: View {
 
 /// Slower, how many words a minute, faster
 private struct PrompterSpeed: View {
+    /// On the bar of the reading, which is a surface already
+    var plain = false
     @ObservedObject private var store = PrompterStore.shared
     var body: some View {
         HStack(spacing: 0) {
             PrompterIcon(symbol: "minus", name: "Slower") { store.speed -= 10 }
-            Text("\(store.speed) words/min").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.white)
-                .frame(minWidth: 86)
+            Text("\(store.speed) words/min").font(Level.font(14)).frame(minWidth: 100)
             PrompterIcon(symbol: "plus", name: "Faster") { store.speed += 10 }
         }
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(Level.raised)))
     }
 }
 
@@ -116,9 +111,9 @@ private struct PrompterTextView: NSViewRepresentable {
         view.isRichText = false
         view.allowsUndo = true
         view.drawsBackground = false
-        view.font = .systemFont(ofSize: 13)
-        view.textColor = .white
-        view.insertionPointColor = .white
+        view.font = Level.nsFont(16)
+        view.textColor = NSColor(Level.ink)
+        view.insertionPointColor = NSColor(Level.accent)
         view.textContainerInset = NSSize(width: 0, height: 2)
         view.isVerticallyResizable = true
         view.autoresizingMask = [.width]
@@ -182,9 +177,9 @@ private struct PrompterReader: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             PrompterRoll(text: store.text, size: size) { pointerInside = $0 }
-                .opacity(isCounting ? 0.25 : 1)
+                .opacity(isCounting ? 0.12 : 1)
             if case .counting(let n) = store.mode {
-                Text("\(n)").font(.system(size: 56, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
+                Text("\(n)").font(Level.font(72, .semibold)).foregroundStyle(Level.accent)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
             }
             if showsControls { controls.padding(.bottom, 12) }
@@ -194,20 +189,20 @@ private struct PrompterReader: View {
     private var isCounting: Bool { if case .counting = store.mode { return true } else { return false } }
     private var moves: Bool { isCounting || store.mode == .rolling }
 
+    /// The bar fills up as the text is read
     private var controls: some View {
-        HStack(spacing: 4) {
-            PrompterIcon(symbol: moves ? "pause.fill" : store.mode == .ended ? "arrow.counterclockwise" : "play.fill",
-                         name: moves ? "Pause" : store.mode == .ended ? "Start again" : "Go on") { store.toggle() }
-            PrompterIcon(symbol: "gobackward.5", name: "Back 5 seconds") { store.back() }
-            Spacer(minLength: 4)
-            Text(PrompterStore.clock(store.secondsLeft)).font(.system(size: 11, weight: .medium).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.7)).accessibilityLabel("Time left")
-            Spacer(minLength: 4)
-            PrompterSpeed()
-            PrompterIcon(symbol: "xmark", name: "Close") { store.stop() }
+        Glass(level: store.fraction, edge: .leading, moving: store.mode == .rolling, wave: 3, length: 40, radius: 14, empty: Level.raised) {
+            HStack(spacing: 4) {
+                PrompterIcon(symbol: moves ? "pause.fill" : store.mode == .ended ? "arrow.counterclockwise" : "play.fill",
+                             name: moves ? "Pause" : store.mode == .ended ? "Start again" : "Go on") { store.toggle() }
+                PrompterIcon(symbol: "gobackward.5", name: "Back 5 seconds") { store.back() }
+                Text(PrompterStore.clock(store.secondsLeft)).font(Level.font(15, .semibold)).accessibilityLabel("Time left")
+                Spacer(minLength: 4)
+                PrompterSpeed(plain: true)
+                PrompterIcon(symbol: "xmark", name: "Close") { store.stop() }
+            }
+            .padding(4)
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.13)))
     }
 }
 
@@ -277,7 +272,7 @@ final class PrompterRollView: NSView {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = size * 0.18
         storage.setAttributedString(NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: NSColor.white, .paragraphStyle: style]))
+            .font: Level.nsFont(size), .foregroundColor: NSColor(Level.ink), .paragraphStyle: style]))
         setAccessibilityValue(text)
         needsLayout = true
     }

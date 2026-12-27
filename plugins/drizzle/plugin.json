@@ -1,0 +1,28 @@
+{
+  "id": "drizzle",
+  "target": "Drizzle",
+  "name": "Drizzle",
+  "description": "The weather where you are, and a word before it rains.",
+  "author": "Giuseppe",
+  "icon": "cloud.sun",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "Utilities",
+  "tags": [
+    "weather",
+    "rain",
+    "forecast",
+    "temperature",
+    "umbrella",
+    "meteo"
+  ],
+  "details": "The temperature is on the button. Open it for the next ten hours: each is a glass as full as rain is likely. When rain or snow is coming within two hours a popup says when, once. You choose the town by name: your position is never read. The forecast comes from Open-Meteo, twice an hour.",
+  "features": [
+    "The next ten hours, with the chance of rain",
+    "A popup before it rains or snows",
+    "Celsius or Fahrenheit",
+    "No account and no key"
+  ],
+  "permissions": "No permission needed. It asks Open-Meteo for the forecast of the town you chose."
+}

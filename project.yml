@@ -13,6 +13,8 @@ targets:
       - Notcholino
       - Shared
       - ExtensionAPI
+      # Reads "lunch with Anna at 13": the calendar page and Notchy understand a line in the same way
+      - path: extensions/notchy/NotchyUnderstanding.swift
       # Script that reads the system "Now Playing" through the helper framework (see third_party/mediaremote-adapter)
       - path: third_party/mediaremote-adapter/bin/mediaremote-adapter.pl
         buildPhase: resources
@@ -27,8 +29,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.11.1"
-        CURRENT_PROJECT_VERSION: "69"
+        MARKETING_VERSION: "1.12.0"
+        CURRENT_PROJECT_VERSION: "70"
     info:
       path: Notcholino/Info.plist
       properties:
@@ -47,9 +49,10 @@ targets:
             NSPortName: Notcholino
             NSSendTypes: ["NSStringPboardType"]
             NSSendFileTypes: ["public.text", "public.source-code", "public.image", "com.adobe.pdf", "net.daringfireball.markdown", "public.json", "public.xml", "public.comma-separated-values-text"]
-        NSCalendarsFullAccessUsageDescription: "Notcholino needs access to display your upcoming events."
-        NSRemindersFullAccessUsageDescription: "Notcholino needs access to show the reminders due today."
+        NSCalendarsFullAccessUsageDescription: "Notcholino needs access to show your events, and to add one when you write it on a day."
+        NSRemindersFullAccessUsageDescription: "Notcholino needs access to show your reminders, tick them off, and add one when you write it on a day."
         NSFocusStatusUsageDescription: "Notcholino shows a moon beside the notch while a Focus, such as Do Not Disturb, is on."
+        NSDownloadsFolderUsageDescription: "Fetchy, a plugin you started, tells you when a download is finished. It reads the names and sizes of the files, and never opens them."
         NSBluetoothAlwaysUsageDescription: "Notcholino shows a small popup when a Bluetooth device, such as your AirPods, connects."
   # --- Extensions of the project (compiled as .bundle, installed from the store) ---
   Notchy:
@@ -95,13 +98,14 @@ targets:
       - path: extensions/vikunja
         excludes: [media/**, README.md, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Vikunja
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.vikunja
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: VikunjaExtension
-        MARKETING_VERSION: "0.2.0"
+        MARKETING_VERSION: "0.3.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -113,13 +117,14 @@ targets:
       - path: extensions/jotter
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Jotter
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.jotter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: JotterExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -131,13 +136,14 @@ targets:
       - path: extensions/prompter
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Prompter
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.prompter
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: PrompterExtension
-        MARKETING_VERSION: "0.1.1"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -149,13 +155,14 @@ targets:
       - path: extensions/crew
         excludes: [media/**, plugin.json, CHANGELOG.md]
       - ExtensionAPI
+      - Shared
     settings:
       base:
         PRODUCT_NAME: Crew
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.crew
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: CrewExtension
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.2.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
@@ -241,8 +248,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.batlife
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: BatLifePlugin
-        MARKETING_VERSION: "0.1.0-alpha"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0-alpha"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
   Tomato:
@@ -450,6 +457,125 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: NudgePlugin
         MARKETING_VERSION: "0.3.2-beta"
         CURRENT_PROJECT_VERSION: "3"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Sippy:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/sippy
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Sippy
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.sippy
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: SippyPlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Breather:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/breather
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Breather
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.breather
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: BreatherPlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Pulse:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/pulse
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Pulse
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.pulse
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: PulsePlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Jetlag:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/jetlag
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Jetlag
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.jetlag
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: JetlagPlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Shorty:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/shorty
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Shorty
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.shorty
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: ShortyPlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Drizzle:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/drizzle
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Drizzle
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.drizzle
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: DrizzlePlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+  Fetchy:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - plugins/fetchy
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: Fetchy
+        PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.plugin.fetchy
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: FetchyPlugin
+        MARKETING_VERSION: "0.1.0-beta"
+        CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
   MediaRemoteAdapter:

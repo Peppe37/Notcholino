@@ -15,6 +15,11 @@ struct CalendarNotchView: View {
     @State private var scrolled: CGFloat = 0
     @State private var lastWheel = Date.distantPast
     @State private var peek: Peek?
+    /// A line being written on the day on show
+    @State private var writing = false
+    @State private var line = ""
+    @State private var problem: String?
+    @FocusState private var typing: Bool
 
     private var cal: Calendar { .current }
 
@@ -24,11 +29,12 @@ struct CalendarNotchView: View {
             let day = picked ?? now
             let today = cal.isDate(day, inSameDayAs: now)
             let events = today ? calMgr.todayEvents : calMgr.events(on: day)
+            let todo = !calMgr.showsReminders || !calMgr.hasRemindersAccess ? [] : (today ? calMgr.todayReminders : calMgr.dayReminders)
             let span = showsMonth ? MonthGrid.span(of: day, calendar: cal) : (first: cal.dateInterval(of: .weekOfYear, for: day)?.start ?? day, days: 7)
             Group {
                 if showsMonth {
                     HStack(alignment: .top, spacing: 24) {
-                        agenda(events, now: now, day: day, today: today).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        agenda(events, todo: todo, now: now, day: day, today: today).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         VStack(spacing: 4) {
                             mover(day: day, today: today)
                             month(now: now, day: day, span: span)
@@ -38,7 +44,7 @@ struct CalendarNotchView: View {
                 } else {
                     VStack(spacing: 0) {
                         HStack(alignment: .top, spacing: 16) {
-                            header(events: events, now: now, day: day, today: today)
+                            header(events: events, todo: todo, now: now, day: day, today: today)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             VStack(spacing: 4) {
                                 mover(day: day, today: today)
@@ -48,11 +54,19 @@ struct CalendarNotchView: View {
                             .onHover { onWeek = $0 }
                         }
                         .frame(height: 104)
-                        ribbon(events.filter { !$0.isAllDay }, now: now, day: day, today: today)
+                        ribbon(events.filter { !$0.isAllDay }, todo: todo, now: now, day: day, today: today)
                     }
                 }
             }
-            .task(id: [span.first, calMgr.hasAccess ? .distantFuture : .distantPast, cal.startOfDay(for: now)]) { busy = calMgr.busyDays(from: span.first, days: span.days) }
+            .task(id: [span.first, calMgr.hasAccess ? .distantFuture : .distantPast, cal.startOfDay(for: now)]) {
+                busy = calMgr.busyDays(from: span.first, days: span.days)
+                calMgr.loadTodoDays(from: span.first, days: span.days)
+            }
+            .task(id: today ? .distantPast : cal.startOfDay(for: day)) { if !today { calMgr.loadReminders(on: day) } }
+            .onReceive(calMgr.$todayReminders.dropFirst()) { _ in
+                calMgr.loadTodoDays(from: span.first, days: span.days)
+                if !today { calMgr.loadReminders(on: day) }
+            }
             .onReceive(calMgr.$todayEvents.dropFirst()) { _ in busy = calMgr.busyDays(from: span.first, days: span.days) }
         }
         .frame(height: NotchStyle.pageHeight)
@@ -65,6 +79,7 @@ struct CalendarNotchView: View {
         }
         .onChange(of: picked) { _, _ in if peek?.top == false { peek = nil } }
         .onChange(of: showsMonth) { _, _ in peek = nil }
+        .onChange(of: typing) { _, on in if !on && line.isEmpty { writing = false } }
     }
 
     /// Two fingers, or a wheel, up and down or sideways
@@ -109,6 +124,7 @@ struct CalendarNotchView: View {
             if !today {
                 Button("Today") { picked = nil }.buttonStyle(LevelButtonStyle(.plain, height: 26)).fixedSize().padding(.trailing, 4)
             }
+            arrow("plus", "Add something to this day") { write(!writing) }
             arrow("chevron.left", showsMonth ? "Previous month" : "Previous week") { go(showsMonth ? .month : .weekOfYear, -1) }
             arrow("chevron.right", showsMonth ? "Next month" : "Next week") { go(showsMonth ? .month : .weekOfYear, 1) }
         }
@@ -162,16 +178,21 @@ struct CalendarNotchView: View {
 
     /// Something is on that day
     private func dot(_ date: Date, on: Bool) -> some View {
-        Circle().fill(on ? Level.onInk : Level.accent).frame(width: 5, height: 5).opacity(busy.contains(cal.startOfDay(for: date)) ? 1 : 0)
+        Circle().fill(on ? Level.onInk : Level.accent).frame(width: 5, height: 5).opacity(isBusy(date) ? 1 : 0)
+    }
+
+    private func isBusy(_ date: Date) -> Bool {
+        let day = cal.startOfDay(for: date)
+        return busy.contains(day) || calMgr.todoDays.contains(day)
     }
 
     /// Everything on the chosen day, beside the month
-    private func agenda(_ events: [EKEvent], now: Date, day: Date, today: Bool) -> some View {
+    private func agenda(_ events: [EKEvent], todo: [EKReminder], now: Date, day: Date, today: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(today ? "Today" : day.formatted(.dateTime.weekday(.wide).day())).frame(height: 34)
+            if writing { writer(day: day, today: today).padding(.bottom, 8) } else { title(today ? "Today" : day.formatted(.dateTime.weekday(.wide).day())).frame(height: 34) }
             if !calMgr.hasAccess {
                 AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow the calendar") { permissions.requestCalendar() }
-            } else if events.isEmpty {
+            } else if events.isEmpty && todo.isEmpty {
                 Text("Nothing planned").font(Level.font(16)).foregroundStyle(Level.secondary)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
@@ -189,6 +210,21 @@ struct CalendarNotchView: View {
                             .buttonStyle(PressStyle())
                             .help("Open in Calendar")
                         }
+                        ForEach(todo, id: \.calendarItemIdentifier) { reminder in
+                            let done = calMgr.ticked.contains(reminder.calendarItemIdentifier)
+                            Button { calMgr.toggle(reminder) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(done ? Level.accent : Level.secondary).frame(width: 64, alignment: .leading)
+                                    Text(reminder.title ?? "Reminder").strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
+                                    Spacer(minLength: 0)
+                                    Text(due(reminder)).foregroundStyle(Level.secondary)
+                                }
+                                .font(Level.font(14)).lineLimit(1).frame(height: 32).contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
+                            .accessibilityValue(done ? "done" : "to do")
+                        }
                     }
                 }
             }
@@ -197,8 +233,18 @@ struct CalendarNotchView: View {
 
     // MARK: What comes next
 
-    @ViewBuilder private func header(events: [EKEvent], now: Date, day: Date, today: Bool) -> some View {
-        if !calMgr.hasAccess {
+    @ViewBuilder private func header(events: [EKEvent], todo: [EKReminder], now: Date, day: Date, today: Bool) -> some View {
+        if writing {
+            writer(day: day, today: today)
+        } else if let added = calMgr.added {
+            VStack(alignment: .leading, spacing: 8) {
+                title(added.text)
+                HStack(spacing: 12) {
+                    Text("Added").font(Level.font(16)).foregroundStyle(Level.accent)
+                    Button("Undo") { calMgr.undoAdded() }.buttonStyle(LevelButtonStyle(height: 28))
+                }
+            }
+        } else if !calMgr.hasAccess {
             VStack(alignment: .leading, spacing: 8) {
                 title("Your day goes here")
                 AuthorizeButton(title: permissions.calendar == .denied ? "Open Settings" : "Allow the calendar") { permissions.requestCalendar() }
@@ -212,12 +258,16 @@ struct CalendarNotchView: View {
                         title(next.title ?? "Event")
                         Text(Self.about(next, now: now, today: today, clock: calMgr.formatTime))
                             .font(Level.font(16)).foregroundStyle(Level.accent).lineLimit(1)
+                    } else if !todo.isEmpty {
+                        title(todo.count == 1 ? "One thing to do" : "\(todo.count) things to do")
+                        Text(today ? (timed.isEmpty ? "No events today" : "No more events today") : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                            .font(Level.font(16)).foregroundStyle(Level.secondary).lineLimit(1)
                     } else {
                         title(today ? (timed.isEmpty ? "Nothing planned today" : "Done for today") : "Nothing planned")
                         Text(today ? (timed.isEmpty ? "The day is yours" : "The rest of the day is free") : day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                             .font(Level.font(16)).foregroundStyle(Level.secondary).lineLimit(1)
                     }
-                    third(events: events, today: today)
+                    third(events: events, todo: timed.isEmpty ? [] : todo, today: today)
                 }
                 if let next, let meeting = MeetingLink.find(in: next) {
                     Button("Join") { NSWorkspace.shared.open(meeting.url) }
@@ -234,11 +284,10 @@ struct CalendarNotchView: View {
     }
 
     /// Reminders and all-day events, when there are any
-    @ViewBuilder private func third(events: [EKEvent], today: Bool) -> some View {
-        let reminders = today && calMgr.showsReminders && calMgr.hasRemindersAccess ? calMgr.todayReminders : []
-        if let first = reminders.first {
+    @ViewBuilder private func third(events: [EKEvent], todo reminders: [EKReminder], today: Bool) -> some View {
+        if let first = reminders.first(where: { !calMgr.ticked.contains($0.calendarItemIdentifier) }) {
             HStack(spacing: 6) {
-                Button { withAnimation { calMgr.complete(first) } } label: {
+                Button { withAnimation { calMgr.toggle(first) } } label: {
                     Image(systemName: "circle").font(.system(size: 14, weight: .medium)).frame(width: 22, height: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
@@ -303,7 +352,7 @@ struct CalendarNotchView: View {
                 }
                 .buttonStyle(PressStyle())
                 // The day on show is already all there, under the week
-                .onHover { inside in if !inside || (!shown && busy.contains(cal.startOfDay(for: date))) { hover(inside, dayPeek(date, at: NotchStyle.pageWidth - 308 + Double(i) * 44 + 22)) } }
+                .onHover { inside in if !inside || (!shown && isBusy(date)) { hover(inside, dayPeek(date, at: NotchStyle.pageWidth - 308 + Double(i) * 44 + 22)) } }
                 .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .accessibilityAddTraits(shown ? .isSelected : [])
             }
@@ -313,7 +362,8 @@ struct CalendarNotchView: View {
 
     // MARK: The day
 
-    private func ribbon(_ events: [EKEvent], now: Date, day: Date, today: Bool) -> some View {
+    /// Under the hours: the events or, on a day without any, what is to do
+    private func ribbon(_ events: [EKEvent], todo: [EKReminder], now: Date, day: Date, today: Bool) -> some View {
         let midnight = cal.startOfDay(for: day)
         func hour(_ date: Date) -> Double { date.timeIntervalSince(midnight) / 3600 }
         let ribbon = DayRibbon(events: events.map { (hour($0.startDate), hour($0.endDate)) })
@@ -338,10 +388,101 @@ struct CalendarNotchView: View {
                         block(item, spot: spots[item.index], event: events[item.index], over: today && events[item.index].endDate <= now,
                               running: today && events[item.index].startDate <= now && events[item.index].endDate > now, width: width)
                     }
+                    if events.isEmpty && !todo.isEmpty { chores(todo).padding(.horizontal, 8).padding(.top, Self.blockTop) }
                 }
             }
         }
         .frame(height: Self.ribbonHeight)
+    }
+
+    /// Three fit. The month shows them all.
+    private func chores(_ todo: [EKReminder]) -> some View {
+        let shown = todo.prefix(todo.count > 3 ? 2 : 3)
+        return HStack(spacing: 8) {
+            ForEach(shown, id: \.calendarItemIdentifier) { reminder in
+                let done = calMgr.ticked.contains(reminder.calendarItemIdentifier)
+                Button { withAnimation(.easeOut(duration: 0.15)) { calMgr.toggle(reminder) } } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 18, weight: .medium)).foregroundStyle(done ? Level.accent : Level.secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(reminder.title ?? "Reminder").font(Level.font(14, .semibold)).strikethrough(done).foregroundStyle(done ? Level.secondary : Level.ink)
+                            if !due(reminder).isEmpty { Text(due(reminder)).font(Level.font(13)).foregroundStyle(Level.secondary) }
+                        }
+                        .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: Self.blockHeight)
+                    .background(Level.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .help(reminder.title ?? "")
+                .accessibilityLabel(reminder.title ?? "Reminder").accessibilityValue(done ? "done" : "to do")
+            }
+            if todo.count > shown.count {
+                Button { withAnimation(.easeOut(duration: 0.18)) { showsMonth = true } } label: {
+                    Text("\(todo.count - shown.count) more").font(Level.font(14, .semibold)).foregroundStyle(Level.ink)
+                        .padding(.horizontal, 16).frame(height: Self.blockHeight)
+                        .background(Level.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+
+    private func due(_ reminder: EKReminder) -> String {
+        guard let parts = reminder.dueDateComponents, let date = cal.date(from: parts) else { return "" }
+        if calMgr.isOverdue(reminder) {
+            return "since " + (cal.isDateInToday(date) ? calMgr.formatTime(date) : date.formatted(.dateTime.day().month(.abbreviated)))
+        }
+        return parts.hour != nil ? calMgr.formatTime(date) : ""
+    }
+
+    // MARK: Writing on a day
+
+    private func write(_ on: Bool) {
+        writing = on; line = ""; problem = nil; peek = nil
+        if on { DispatchQueue.main.async { typing = true } }
+    }
+
+    /// One line, then a choice between the two things it can become. Return takes the likelier one, which comes first.
+    private func writer(day: Date, today: Bool) -> some View {
+        let draft = DayLine.read(line, on: day, today: today)
+        return VStack(alignment: .leading, spacing: 8) {
+            TextField("", text: $line, prompt: Text("Lunch with Anna at 13").foregroundStyle(Level.secondary))
+                .textFieldStyle(.plain).font(Level.font(16)).foregroundStyle(Level.ink).tint(Level.accent)
+                .focused($typing)
+                .onSubmit { if let draft { add(draft, event: draft.isEvent) } }
+                .onExitCommand { write(false) }
+                .padding(.horizontal, 14).frame(height: 40)
+                .background(Level.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Level.accent, lineWidth: 1.5) }
+                .accessibilityLabel("What to add to \(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))")
+            if let problem {
+                Text(problem).font(Level.font(13)).foregroundStyle(.orange).lineLimit(2)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(draft?.isEvent ?? true ? [true, false] : [false, true], id: \.self) { event in
+                        Button { if let draft { add(draft, event: event) } } label: {
+                            Text((event ? "Event" : "To do") + (draft.map { ", " + $0.when(event: event, on: day, clock: calMgr.formatTime) } ?? ""))
+                        }
+                        .buttonStyle(LevelButtonStyle(draft != nil && event == draft?.isEvent ? .accent : .plain, height: 30))
+                        .disabled(draft == nil).opacity(draft == nil ? 0.5 : 1)
+                    }
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    private func add(_ draft: DayLine, event: Bool) {
+        do {
+            if event { try calMgr.addEvent(draft.title, from: draft.start, to: draft.end, allDay: !draft.hasTime) }
+            else { try calMgr.addReminder(draft.title, due: draft.start, hasTime: draft.hasTime) }
+            write(false)
+            // A line may name another day: go and see it there
+            pick(draft.start)
+        } catch { problem = "It could not be added: \(error.localizedDescription)" }
     }
 
     private static let ribbonHeight: CGFloat = 104, blockTop: CGFloat = 32, blockHeight: CGFloat = 60
@@ -410,6 +551,7 @@ struct CalendarNotchView: View {
 
     private func dayPeek(_ date: Date, at x: Double) -> Peek {
         let events = calMgr.events(on: date)
+        if events.isEmpty { return Peek(id: "day \(date.timeIntervalSince1970)", title: date.formatted(.dateTime.weekday(.wide).day().month(.wide)), lines: [.init(icon: "circle", text: "Something to do")], at: x, top: true) }
         var lines = events.prefix(3).map { Peek.Line(icon: "", text: ($0.isAllDay ? "All day" : calMgr.formatTime($0.startDate)) + "  " + ($0.title ?? "Event")) }
         if events.count > 3 { lines.append(.init(icon: "", text: "and \(events.count - 3) more")) }
         return Peek(id: "day \(date.timeIntervalSince1970)", title: date.formatted(.dateTime.weekday(.wide).day().month(.wide)), lines: lines, at: x, top: true)

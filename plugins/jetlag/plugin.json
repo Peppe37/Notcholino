@@ -1,0 +1,28 @@
+{
+  "id": "jetlag",
+  "target": "Jetlag",
+  "name": "Jetlag",
+  "description": "The time in other cities, and a slider to find an hour that suits everybody.",
+  "author": "Giuseppe",
+  "icon": "globe",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "Productivity",
+  "tags": [
+    "world clock",
+    "time zone",
+    "timezone",
+    "cities",
+    "travel",
+    "meeting"
+  ],
+  "details": "Up to four cities, each a glass as full as its day is, in color while people there are likely to be up. Drag sideways to see what time it will be everywhere when it is 5 pm here. The first city is on the button.",
+  "features": [
+    "Up to four cities",
+    "Drag sideways to move the time everywhere",
+    "In color from 8 to 22, when people are up",
+    "The first city's time on the button"
+  ],
+  "permissions": "No permission needed."
+}

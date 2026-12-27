@@ -1,0 +1,29 @@
+{
+  "id": "pulse",
+  "target": "Pulse",
+  "name": "Pulse",
+  "description": "Processor, memory, disk and network of your Mac at a glance.",
+  "author": "Giuseppe",
+  "icon": "waveform.path.ecg",
+  "version": "0.1.0-beta",
+  "apiVersion": 1,
+  "minAppVersion": "1.11.0",
+  "category": "System",
+  "tags": [
+    "cpu",
+    "memory",
+    "ram",
+    "disk",
+    "network",
+    "speed",
+    "monitor"
+  ],
+  "details": "Three glasses, as full as your processor, memory and disk are, and the speed of your network beside them. Under the processor are the apps that use it most. Click any of them to put it on the button. It looks every ten seconds, and every two while its page is open.",
+  "features": [
+    "Processor, with the three apps that use it most",
+    "Memory, as Activity Monitor counts it, and free disk space",
+    "Download and upload speed with a graph",
+    "The one you choose on the button"
+  ],
+  "permissions": "No permission needed."
+}

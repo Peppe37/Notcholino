@@ -13,7 +13,7 @@ final class JotterExtension: NSObject, NotcholinoExtension {
     var extensionDescription: String { "Sticky notes in the notch, with a button to save the good ones to Apple Notes." }
     var extensionSymbol: String { "note.text" }
 
-    func makePageView() -> NSView { let v = NSHostingView(rootView: JotterPage()); v.sizingOptions = []; return v }
+    func makePageView() -> NSView { LevelHost(rootView: JotterPage()) }
     func makeSettingsView() -> NSView { let v = NSHostingView(rootView: JotterSettings()); v.sizingOptions = []; return v }
     func extensionWillUnload() { JotterStore.shared.close() }
 }

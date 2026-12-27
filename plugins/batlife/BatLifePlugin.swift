@@ -59,11 +59,28 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
     private func sample() {
         guard let b = Self.read() else { hasBattery = false; battery = nil; return }
         hasBattery = true
+        if let old = battery?.percent { tell(from: old, to: b) }
         battery = b
         if let w = b.watts {
             powerHistory.append(w)
             if powerHistory.count > Self.maxSamples { powerHistory.removeFirst(powerHistory.count - Self.maxSamples) }
         }
+    }
+
+    // MARK: A word at the level you chose
+
+    private static let alertKey = "plugin.batlife.alert"
+    /// 0 is never
+    private var alert: Int { UserDefaults.standard.integer(forKey: Self.alertKey) }
+    private var popup: (([String: Any]) -> Void)?
+    func setPopupHandler(_ handler: @escaping ([String: Any]) -> Void) { popup = handler }
+
+    /// Only at the moment it gets there while charging, so it is said once
+    static func reached(_ level: Int, from old: Int, to new: Int, charging: Bool) -> Bool { level > 0 && charging && old < level && new >= level }
+
+    private func tell(from old: Int, to b: Battery) {
+        guard Self.reached(alert, from: old, to: b.percent, charging: b.isPluggedIn) else { return }
+        popup?(["title": "Charged to \(b.percent)%", "subtitle": "You can unplug it now", "icon": "battery.100", "color": "#30D158", "seconds": 6.0])
     }
 
     // MARK: Control Center
@@ -113,7 +130,12 @@ final class BatLifePlugin: NSObject, NotcholinoPlugin {
         return items
     }
 
+    func settingsItems() -> [[String: Any]] {
+        [["stepper": "Tell me when it is charged to (0 is never)", "id": "alert", "value": alert, "min": 0, "max": 100, "step": 5, "unit": "%"]]
+    }
+
     func performMenuAction(_ id: String) {
+        if id.hasPrefix("alert="), let level = Int(id.dropFirst(6)) { UserDefaults.standard.set(level, forKey: Self.alertKey) }
         if id == "graph" { UserDefaults.standard.set(!showGraph, forKey: Self.graphKey) }
     }
 

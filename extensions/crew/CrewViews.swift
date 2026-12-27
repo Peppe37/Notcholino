@@ -4,6 +4,7 @@ import SwiftUI
 
 struct CrewPage: View {
     @ObservedObject private var store = CrewStore.shared
+    @ObservedObject private var themes = LevelThemes.shared
 
     var body: some View {
         Group {
@@ -15,8 +16,9 @@ struct CrewPage: View {
                 CrewList()
             }
         }
-        .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 16)
+        .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .id(themes.current.id)
         .environment(\.colorScheme, .dark)
         .onAppear { store.pageAppeared(true) }
         .onDisappear { store.pageAppeared(false) }
@@ -27,15 +29,7 @@ struct CrewButton: View {
     let title: String
     var main = false
     let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 11, weight: .semibold)).lineLimit(1).foregroundStyle(main ? .black : .white).fixedSize()
-                .padding(.horizontal, 12).frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(main ? 1 : 0.14)))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
+    var body: some View { Button(title, action: action).buttonStyle(LevelButtonStyle(main ? .accent : .plain, height: 30)).fixedSize() }
 }
 
 // MARK: - Nothing yet
@@ -45,8 +39,8 @@ private struct CrewEmpty: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-            Text(text).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).frame(maxWidth: 420)
+            Text(title).font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
+            Text(text).font(Level.font(14)).foregroundStyle(Level.secondary).multilineTextAlignment(.center).frame(maxWidth: 460)
             if store.connected.isEmpty || store.problem != nil { CrewButton(title: "Choose your agents", main: true) { store.openSettings() } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -70,47 +64,50 @@ private struct CrewList: View {
     @AppStorage(CrewStore.Key.limits) private var showLimits = true
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             ScrollView(.vertical) {
-                VStack(spacing: 2) { ForEach(store.ordered) { CrewRow(session: $0) } }
+                VStack(spacing: 4) { ForEach(store.ordered) { CrewRow(session: $0) } }
             }
-            .scrollIndicators(.automatic)
+            .scrollIndicators(.never)
             if showLimits, let limits = store.limits { CrewLimitsLine(limits: limits) }
         }
     }
 }
 
+/// One agent. When it has a plan, its row fills up as the steps are done.
 private struct CrewRow: View {
     let session: CrewSession
     @State private var hovered = false
 
     var body: some View {
         Button { CrewStore.shared.go(to: session.id) } label: {
-            HStack(spacing: 10) {
-                CrewLight(state: session.state).frame(width: 12, height: 12)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
-                        Text(session.project).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).layoutPriority(1)
-                        if session.project != session.name {
-                            Text(session.name).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
-                        }
+            Glass(level: progress, edge: .leading, moving: session.isBusy, wave: 3, length: 40, radius: 12, empty: hovered ? Level.raised : Level.card) {
+                HStack(spacing: 12) {
+                    Group {
+                        // On the liquid the light takes its color from it, and the liquid is what moves
+                        if progress > 0 && session.state == .working { Circle().frame(width: 8, height: 8) } else { CrewLight(state: session.state) }
                     }
-                    .lineLimit(1)
-                    Text(session.doing).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
-                        .foregroundStyle(session.state == .waiting ? CrewLight.color(.waiting) : .white.opacity(0.7))
+                    .frame(width: 16, height: 16)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 8) {
+                            Text(session.project).font(Level.font(15, .semibold)).layoutPriority(1)
+                            if session.project != session.name { Text(session.name).font(Level.font(13)).opacity(0.7) }
+                        }
+                        .lineLimit(1)
+                        Text(session.doing).font(Level.font(13)).lineLimit(1).truncationMode(.tail).opacity(0.8)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
+                    if !session.helpers.isEmpty {
+                        Label("\(session.helpers.count)", systemImage: "person.2.fill").labelStyle(.titleAndIcon).fixedSize()
+                            .font(Level.font(13)).opacity(0.8).help("Helpers working for it")
+                    }
+                    if !session.steps.isEmpty {
+                        Text("\(session.stepsDone) of \(session.steps.count)").font(Level.font(13)).opacity(0.8).fixedSize().help("Steps of its plan")
+                    }
+                    CrewClock(session: session)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
-                if !session.steps.isEmpty { CrewSteps(done: session.stepsDone, all: session.steps.count) }
-                if !session.helpers.isEmpty {
-                    Label("\(session.helpers.count)", systemImage: "person.2.fill").labelStyle(.titleAndIcon).fixedSize()
-                        .font(.system(size: 10, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
-                        .help("Helpers working for it")
-                }
-                CrewClock(session: session)
+                .padding(.horizontal, 14).frame(height: 48)
             }
-            .padding(.horizontal, 8).frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(hovered ? 0.1 : 0)))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
@@ -124,18 +121,10 @@ private struct CrewRow: View {
         .accessibilityLabel("\(session.name), \(session.project), \(CrewLight.word(session.state)): \(session.doing)")
         .accessibilityHint("Goes to its window")
     }
-}
 
-/// How far it is in its own plan
-private struct CrewSteps: View {
-    let done: Int, all: Int
-    var body: some View {
-        HStack(spacing: 6) {
-            Capsule().fill(.white.opacity(0.16)).frame(width: 28, height: 3)
-                .overlay(alignment: .leading) { Capsule().fill(.white).frame(width: 28 * CGFloat(done) / CGFloat(max(all, 1)), height: 3) }
-            Text("\(done)/\(all)").fixedSize().font(.system(size: 10, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
-        }
-        .help("\(done) of \(all) steps done")
+    private var progress: Double {
+        guard session.isBusy, !session.steps.isEmpty else { return 0 }
+        return Double(session.stepsDone) / Double(session.steps.count)
     }
 }
 
@@ -152,8 +141,7 @@ private struct CrewClock: View {
                 Text(Self.text((session.ended ?? session.heard).timeIntervalSince(session.began)))
             }
         }
-        .font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.6))
-        .fixedSize().frame(minWidth: 36, alignment: .trailing)
+        .font(Level.font(15, .semibold)).fixedSize().frame(minWidth: 40, alignment: .trailing)
     }
 
     static func text(_ t: TimeInterval) -> String {
@@ -162,25 +150,21 @@ private struct CrewClock: View {
     }
 }
 
+/// How much of the Codex plan is used
 private struct CrewLimitsLine: View {
     let limits: CrewLimits
     var body: some View {
-        HStack(spacing: 14) {
-            Text("Codex plan").foregroundStyle(.white.opacity(0.55))
+        HStack(spacing: 4) {
             ForEach(limits.windows, id: \.name) { w in
-                HStack(spacing: 6) {
-                    Capsule().fill(.white.opacity(0.16)).frame(width: 36, height: 3)
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(w.used >= 90 ? CrewLight.color(.waiting) : .white).frame(width: 36 * min(w.used, 100) / 100, height: 3)
-                        }
-                    Text("\(Int(w.used.rounded()))% of \(w.name)").monospacedDigit().foregroundStyle(.white.opacity(0.7))
+                let full = w.used >= 90
+                Glass(level: min(w.used, 100) / 100, edge: .leading, moving: false, radius: 9,
+                      color: full ? CrewLight.color(.waiting) : Level.accent, onColor: full ? .black : Level.onAccent) {
+                    Text("Codex \(w.name): \(Int(w.used.rounded()))% used").font(Level.font(13)).lineLimit(1)
+                        .padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading).frame(height: 26)
                 }
                 .help("Starts again \(w.resets.formatted(.dateTime.weekday(.wide).hour().minute().locale(Locale(identifier: "en"))))")
             }
-            Spacer(minLength: 0)
         }
-        .font(.system(size: 10, weight: .medium)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8)
         .accessibilityElement(children: .combine)
     }
 }
@@ -206,13 +190,13 @@ private struct CrewQuestionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                CrewLight(state: .waiting).frame(width: 12, height: 12)
-                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).layoutPriority(1)
+                CrewLight(state: .waiting).frame(width: 16, height: 16)
+                Text(title).font(Level.font(18, .semibold)).foregroundStyle(Level.ink).layoutPriority(1)
                 if let session, session.project != session.name {
-                    Text(session.project).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                    Text(session.project).font(Level.font(14)).foregroundStyle(Level.secondary)
                 }
                 Spacer(minLength: 8)
-                if more > 0 { Text("\(more) more").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).fixedSize().help("Questions waiting after this one") }
+                if more > 0 { Text("\(more) more").font(Level.font(14)).foregroundStyle(Level.secondary).fixedSize().help("Questions waiting after this one") }
             }
             .lineLimit(1)
             switch pending.question.kind {
@@ -226,16 +210,16 @@ private struct CrewQuestionView: View {
 
     @ViewBuilder private var permission: some View {
         ScrollView(.vertical) {
-            Text(pending.question.body).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.9))
-                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(8)
+            Text(pending.question.body).font(.system(size: 13, design: .monospaced)).foregroundStyle(Level.ink)
+                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(14)
         }
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white.opacity(0.08)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Level.card))
         if let always = pending.question.always {
             HStack(spacing: 4) {
-                Text("Always allow covers").foregroundStyle(.white.opacity(0.55)).fixedSize()
-                Text(always).fontDesign(.monospaced).foregroundStyle(.white.opacity(0.8)).truncationMode(.middle)
+                Text("Always allow covers").foregroundStyle(Level.secondary).fixedSize()
+                Text(always).font(.system(size: 12, design: .monospaced)).foregroundStyle(Level.ink).truncationMode(.middle)
             }
-            .font(.system(size: 10)).lineLimit(1).help(always)
+            .font(Level.font(13)).lineLimit(1).help(always)
         }
         HStack(spacing: 8) {
             window
@@ -254,7 +238,7 @@ private struct CrewQuestionView: View {
         let q = list[min(step, list.count - 1)]
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(q.question).font(.system(size: 12)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).padding(.bottom, 2)
+                Text(q.question).font(Level.font(15)).foregroundStyle(Level.ink).fixedSize(horizontal: false, vertical: true).padding(.bottom, 2)
                 ForEach(q.options, id: \.label) { option in
                     CrewOption(option: option, several: q.several, on: picked.contains(option.label)) {
                         if q.several { if picked.remove(option.label) == nil { picked.insert(option.label) } } else { next(list, q, option.label) }
@@ -266,7 +250,7 @@ private struct CrewQuestionView: View {
         HStack(spacing: 8) {
             window
             Spacer(minLength: 8)
-            if list.count > 1 { Text("\(step + 1) of \(list.count)").font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.55)) }
+            if list.count > 1 { Text("\(step + 1) of \(list.count)").font(Level.font(13)).foregroundStyle(Level.secondary) }
             if q.several {
                 CrewButton(title: step + 1 < list.count ? "Next" : "Answer", main: true) {
                     next(list, q, q.options.map(\.label).filter(picked.contains).joined(separator: ", "))
@@ -292,14 +276,14 @@ private struct CrewOption: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if several { Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 11)).foregroundStyle(.white) }
-                Text(option.label).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                Text(option.detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            HStack(spacing: 10) {
+                if several { Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 15, weight: .medium)).foregroundStyle(on ? Level.accent : Level.secondary) }
+                Text(option.label).font(Level.font(14, .semibold)).foregroundStyle(Level.ink).lineLimit(1).layoutPriority(1)
+                Text(option.detail).font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(hovered ? 0.2 : 0.1)))
+            .padding(.horizontal, 14).frame(height: 34)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(hovered ? Level.raised : Level.card))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

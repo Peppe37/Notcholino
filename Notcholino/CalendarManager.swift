@@ -131,16 +131,103 @@ final class CalendarManager: ObservableObject {
         return comps.hour != nil ? date < Date() : Calendar.current.startOfDay(for: date) < Calendar.current.startOfDay(for: Date())
     }
 
-    func complete(_ reminder: EKReminder) {
-        reminder.isCompleted = true
-        do {
-            try store.save(reminder, commit: true)
-            todayReminders.removeAll { $0.calendarItemIdentifier == reminder.calendarItemIdentifier }
-        } catch {
-            print("Could not complete reminder: \(error)")
-            reminder.isCompleted = false
+    /// Reminders ticked a moment ago: they stay where they were for a few seconds, so that a second click takes it back
+    @Published private(set) var ticked: Set<String> = []
+    private var leaving: [String: DispatchWorkItem] = [:]
+
+    func toggle(_ reminder: EKReminder) {
+        let id = reminder.calendarItemIdentifier
+        let done = !ticked.contains(id)
+        reminder.isCompleted = done
+        do { try store.save(reminder, commit: true) } catch {
+            print("Could not change reminder: \(error)")
+            reminder.isCompleted = !done
+            return
+        }
+        leaving.removeValue(forKey: id)?.cancel()
+        guard done else { ticked.remove(id); return }
+        ticked.insert(id)
+        let leave = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.leaving[id] = nil
+            self.ticked.remove(id)
+            self.todayReminders.removeAll { $0.calendarItemIdentifier == id }
+            self.dayReminders.removeAll { $0.calendarItemIdentifier == id }
+        }
+        leaving[id] = leave
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: leave)
+    }
+
+    /// What is to do on the day the calendar page shows, when it is not today
+    @Published private(set) var dayReminders: [EKReminder] = []
+    /// The days with something to do, in the weeks the page shows
+    @Published private(set) var todoDays: Set<Date> = []
+
+    func loadReminders(on day: Date) {
+        let cal = Calendar.current, start = cal.startOfDay(for: day)
+        dayReminders = []
+        guard hasRemindersAccess, showsReminders, let end = cal.date(byAdding: .second, value: 86_399, to: start) else { return }
+        store.fetchReminders(matching: store.predicateForIncompleteReminders(withDueDateStarting: start, ending: end, calendars: nil)) { [weak self] found in
+            let due = { (r: EKReminder) in r.dueDateComponents.flatMap { cal.date(from: $0) } ?? .distantFuture }
+            let sorted = (found ?? []).filter { cal.isDate(due($0), inSameDayAs: start) }.sorted { due($0) < due($1) }
+            DispatchQueue.main.async { self?.dayReminders = sorted }
         }
     }
+
+    func loadTodoDays(from start: Date, days: Int) {
+        let cal = Calendar.current
+        guard hasRemindersAccess, showsReminders, let end = cal.date(byAdding: .day, value: days, to: start) else { todoDays = []; return }
+        store.fetchReminders(matching: store.predicateForIncompleteReminders(withDueDateStarting: start, ending: end, calendars: nil)) { [weak self] found in
+            let all = Set((found ?? []).compactMap { $0.dueDateComponents.flatMap { cal.date(from: $0) } }.map(cal.startOfDay(for:)))
+            DispatchQueue.main.async { if self?.todoDays != all { self?.todoDays = all } }
+        }
+    }
+
+    // MARK: - Adding
+
+    /// The last thing added from the notch, for as long as it can be taken back
+    @Published private(set) var added: (text: String, undo: () -> Void)?
+    private var addedExpiry: DispatchWorkItem?
+
+    private func say(_ text: String, undo: @escaping () -> Void) {
+        added = (text, undo)
+        addedExpiry?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.added = nil }
+        addedExpiry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15, execute: work)
+    }
+
+    func undoAdded() { added?.undo(); added = nil }
+
+    func addEvent(_ title: String, from start: Date, to end: Date, allDay: Bool) throws {
+        let event = EKEvent(eventStore: store)
+        event.title = title; event.startDate = start; event.endDate = end; event.isAllDay = allDay
+        // A calendar that is not shown here would swallow it
+        let shown = store.calendars(for: .event).filter { selectedCalendarIDs.contains($0.calendarIdentifier) && $0.allowsContentModifications }
+        let usual = store.defaultCalendarForNewEvents
+        event.calendar = usual.flatMap { u in shown.first { $0.calendarIdentifier == u.calendarIdentifier } } ?? shown.first ?? usual
+        try store.save(event, span: .thisEvent, commit: true)
+        fetchEvents()
+        say(title) { [weak self] in try? self?.store.remove(event, span: .thisEvent, commit: true); self?.fetchEvents() }
+    }
+
+    func addReminder(_ title: String, due: Date, hasTime: Bool) throws {
+        let reminder = EKReminder(eventStore: store)
+        reminder.title = title
+        reminder.calendar = store.defaultCalendarForNewReminders()
+        reminder.dueDateComponents = Calendar.current.dateComponents(hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day], from: due)
+        if hasTime { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
+        try store.save(reminder, commit: true)
+        fetchReminders()
+        say(title) { [weak self] in try? self?.store.remove(reminder, commit: true); self?.fetchReminders() }
+    }
+
+    #if DEBUG
+    /// A made-up day, for pictures
+    func demo(reminders: [EKReminder], day: [EKReminder] = [], todo: Set<Date> = []) {
+        hasRemindersAccess = true; todayReminders = reminders; dayReminders = day; todoDays = todo
+    }
+    #endif
 
     func fetchAvailableCalendars() {
         let cals = store.calendars(for: .event)

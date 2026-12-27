@@ -73,25 +73,35 @@ struct VikunjaSettings: View {
 
 struct VikunjaPage: View {
     @ObservedObject var model: VikunjaModel
+    @ObservedObject private var themes = LevelThemes.shared
     @GestureState private var drag: Drag?
     @State private var frames: [Int: CGRect] = [:]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            header
+        VStack(alignment: .leading, spacing: 8) {
+            if model.open == nil { header }
             if let problem = model.problem {
-                Label(problem, systemImage: "exclamationmark.circle").font(.caption)
-                    .foregroundStyle(.yellow).lineLimit(2)
+                Label(problem, systemImage: "exclamationmark.circle").font(Level.font(13))
+                    .foregroundStyle(.orange).lineLimit(2)
             }
             if model.locked {
-                VStack(spacing: 8) {
+                VStack(spacing: 12) {
+                    Text("Your boards are locked").font(Level.font(22, .semibold))
                     Text("Notcholino was updated, so macOS wants your password before it opens the saved connection. Choose Always Allow.")
-                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button("Unlock") { model.unlock() }.disabled(model.busy)
+                        .font(Level.font(14)).foregroundStyle(Level.secondary).multilineTextAlignment(.center)
+                    Button("Unlock") { model.unlock() }.buttonStyle(LevelButtonStyle(.accent)).disabled(model.busy)
                 }
-                .frame(maxWidth: 380).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.connection == nil {
-                message(model.busy ? "Opening connection…" : "Connect in Settings → Your notch → Vikunja.")
+                VStack(spacing: 12) {
+                    Text(model.busy ? "Opening connection…" : "Your boards, here").font(Level.font(22, .semibold))
+                    if !model.busy {
+                        Text("Add the address of your Vikunja and an API token, and drag your tasks from the notch.")
+                            .font(Level.font(14)).foregroundStyle(Level.secondary).multilineTextAlignment(.center)
+                        Button("Connect Vikunja") { model.openSettings() }.buttonStyle(LevelButtonStyle(.accent))
+                    }
+                }
+                .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.selected == nil {
                 message(model.busy ? "Loading boards…" : "No Kanban boards found. Add a Kanban view in Vikunja.")
             } else if model.buckets.isEmpty {
@@ -102,64 +112,72 @@ struct VikunjaPage: View {
                 columns
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.colorScheme, .dark)
-        .foregroundStyle(.white)
+        .foregroundStyle(Level.ink)
+        .id(themes.current.id)
         .task(id: model.connection?.site) {
             if model.selected == nil && model.notice == nil { model.refresh() }
         }
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            Label("Vikunja", systemImage: "rectangle.split.3x1").font(.subheadline.weight(.semibold))
-            if !model.boards.isEmpty {
-                Picker("Kanban board", selection: Binding(get: { model.selected?.id ?? 0 }, set: model.select)) {
-                    ForEach(model.boards) { board in Text(board.title).tag(board.id) }
+        HStack(spacing: 8) {
+            // With no board to choose from the page says why, so there is no title
+            if let selected = model.selected {
+                menu(selected.title) {
+                    ForEach(model.boards) { board in Button(board.title) { model.select(board.id) } }
                 }
-                .labelsHidden().controlSize(.small).frame(maxWidth: 235)
-                .disabled(model.busy)
+                .accessibilityLabel("Board").accessibilityValue(selected.title).disabled(model.busy)
             }
             Spacer(minLength: 0)
             if model.busy {
                 ProgressView().controlSize(.small).accessibilityLabel("Contacting Vikunja")
             } else if let notice = model.notice, model.problem == nil, model.selected != nil {
-                Text(notice).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(notice).font(Level.font(13)).foregroundStyle(Level.secondary).lineLimit(1)
             }
-            if model.connection != nil {
-                Button { model.refresh() } label: {
-                    Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh board")
-                }
-                .help("Refresh board").disabled(model.busy)
-            }
+            if model.connection != nil { icon("arrow.clockwise", "Refresh") { model.refresh() }.disabled(model.busy) }
             if let board = model.selected, let site = model.connection?.site {
-                Button(action: askForTitle) {
-                    Image(systemName: "plus").accessibilityLabel("Add task")
-                }
-                .help("Add task").disabled(model.busy)
-                Link(destination: site.appendingPathComponent("projects/\(board.project)/\(board.id)")) {
-                    Image(systemName: "arrow.up.right.square").accessibilityLabel("Open board in Vikunja")
-                }
-                .help("Open board in Vikunja")
+                icon("arrow.up.right", "Open in Vikunja") { NSWorkspace.shared.open(site.appendingPathComponent("projects/\(board.project)/\(board.id)")) }
+                Button("Add task", action: askForTitle).buttonStyle(LevelButtonStyle(.accent, height: 30)).disabled(model.busy)
             }
         }
-        .buttonStyle(.borderless)
-        .frame(height: 22)
+        .frame(height: model.selected == nil && model.connection == nil ? 0 : 30)
+    }
+
+    private func icon(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(Level.ink).frame(width: 30, height: 30)
+                .background(Level.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(name).accessibilityLabel(name)
+    }
+
+    private func menu<Items: View>(_ title: String, @ViewBuilder items: () -> Items) -> some View {
+        Menu(content: items) {
+            HStack(spacing: 8) {
+                Text(title).font(Level.font(15, .semibold)).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Level.secondary)
+            }
+            .foregroundStyle(Level.ink).padding(.horizontal, 12).frame(height: 30)
+            .background(Level.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).contentShape(Rectangle())
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
     }
 
     private var columns: some View {
         GeometryReader { geo in
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 7) {
+                    HStack(alignment: .top, spacing: 8) {
                         ForEach(model.buckets) { bucket in column(bucket) }
                     }
                     .frame(maxHeight: .infinity)
-                    .padding(.bottom, 4)
                 }
-                .scrollIndicators(.visible)
+                .scrollIndicators(.never)
                 // Holding a card at the edge brings the next columns in
                 .onReceive(Timer.publish(every: 0.45, on: .main, in: .common).autoconnect()) { _ in
                     guard let drag else { return }
@@ -174,7 +192,7 @@ struct VikunjaPage: View {
                 if let drag {
                     face(drag.task)
                         .frame(width: Self.columnWidth - 14)
-                        .background(Color(white: 0.28), in: RoundedRectangle(cornerRadius: 6))
+                        .background(Level.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
                         .offset(x: drag.at.x - (Self.columnWidth - 14) / 2, y: drag.at.y - 16)
                         .allowsHitTesting(false)
@@ -186,7 +204,7 @@ struct VikunjaPage: View {
         .id(model.selected?.id)
     }
 
-    private static let board = "board", columnWidth: CGFloat = 150
+    private static let board = "board", columnWidth: CGFloat = 176
     private var canMove: Bool { model.selected?.canMove == true && model.buckets.count > 1 }
     /// The column under the card that is being dragged
     private func target(_ drag: Drag) -> VikunjaBucket? {
@@ -202,30 +220,32 @@ struct VikunjaPage: View {
     private func column(_ bucket: VikunjaBucket) -> some View {
         let tasks = bucket.tasks ?? []
         let receives = drag.map { target($0)?.id == bucket.id && !tasks.contains { $0.id == drag?.task.id } } ?? false
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 5) {
-                Text(bucket.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(bucket.title).font(Level.font(15, .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                Text(tasks.count, format: .number).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+                Text(tasks.count, format: .number).font(Level.font(13)).foregroundStyle(Level.secondary)
             }
+            .padding(.horizontal, 4)
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(tasks) { task in card(task) }
-                    if tasks.isEmpty { Text("No tasks").font(.system(size: 11)).foregroundStyle(.secondary) }
+                    if tasks.isEmpty { Text("No tasks").font(Level.font(13)).foregroundStyle(Level.secondary).padding(.horizontal, 4) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollIndicators(.automatic)
+            .scrollIndicators(.never)
         }
-        .padding(7).frame(width: Self.columnWidth)
+        .padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 8).frame(width: Self.columnWidth)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(.white.opacity(receives ? 0.2 : 0.09), in: RoundedRectangle(cornerRadius: 9))
+        .background(Level.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay { if receives { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Level.accent, lineWidth: 2) } }
         .background { GeometryReader { geo in Color.clear.preference(key: Frames.self, value: [bucket.id: geo.frame(in: .named(Self.board))]) } }
     }
 
     private func card(_ task: VikunjaTask) -> some View {
         face(task)
-            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+            .background(Level.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
             .opacity(drag?.task.id == task.id ? 0.35 : 1)
             .onTapGesture { model.openID = task.id }
@@ -248,13 +268,13 @@ struct VikunjaPage: View {
 
     private func face(_ task: VikunjaTask) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(task.title).strikethrough(task.done).font(.system(size: 12)).lineLimit(2).multilineTextAlignment(.leading)
+            Text(task.title).strikethrough(task.done).font(Level.font(14)).lineLimit(2).multilineTextAlignment(.leading)
             if let due = task.due, !task.done {
-                Text(due, format: .dateTime.day().month(.abbreviated)).font(.system(size: 11)).foregroundStyle(due < .now ? .orange : .secondary)
+                Text(due, format: .dateTime.day().month(.abbreviated)).font(Level.font(12)).foregroundStyle(due < .now ? .orange : Level.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 7).padding(.vertical, 5)
+        .padding(.horizontal, 10).padding(.vertical, 8)
     }
 
     private func page(_ task: VikunjaTask) -> URL? { model.connection?.site.appendingPathComponent("tasks/\(task.id)") }
@@ -271,23 +291,21 @@ struct VikunjaPage: View {
         let text = task.text
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Button { model.openID = nil } label: { Label("Board", systemImage: "chevron.left").contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                Button { model.openID = nil } label: { Label("Board", systemImage: "chevron.left") }.buttonStyle(LevelButtonStyle(height: 30))
                 Spacer(minLength: 0)
                 if canMove {
-                    Menu(bucket.title) { moves(task) }.fixedSize().disabled(model.busy).help("Move to another column")
+                    menu(bucket.title) { moves(task) }.disabled(model.busy).help("Move to another column")
                 } else {
-                    Text(bucket.title).foregroundStyle(.secondary)
+                    Text(bucket.title).font(Level.font(14)).foregroundStyle(Level.secondary)
                 }
-                if let page = page(task) { Link("Open in Vikunja", destination: page).buttonStyle(.bordered) }
+                if let page = page(task) { Link("Open in Vikunja", destination: page).buttonStyle(LevelButtonStyle(height: 30)) }
             }
-            .font(.system(size: 12, weight: .medium)).controlSize(.small)
-            Text(task.title).strikethrough(task.done).font(.system(size: 17, weight: .semibold)).lineLimit(2).textSelection(.enabled)
+            Text(task.title).strikethrough(task.done).font(Level.font(22, .semibold)).lineLimit(2).textSelection(.enabled)
             facts(task)
             ScrollView(.vertical) {
                 Text(text.isEmpty ? "No description" : text)
-                    .font(.system(size: 13)).lineSpacing(2)
-                    .foregroundStyle(text.isEmpty ? .secondary : .primary)
+                    .font(Level.font(15)).lineSpacing(2)
+                    .foregroundStyle(text.isEmpty ? Level.secondary : Level.ink)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -303,19 +321,19 @@ struct VikunjaPage: View {
             HStack(spacing: 14) {
                 if let due = task.due {
                     Label { Text(due, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()) } icon: { Image(systemName: "calendar") }
-                        .foregroundStyle(due < .now && !task.done ? .orange : .secondary)
+                        .foregroundStyle(due < .now && !task.done ? .orange : Level.secondary)
                 }
                 if let priority = task.priorityName { Label(priority, systemImage: "flag") }
                 if done > 0 { Label("\(done)%", systemImage: "circle.lefthalf.filled") }
                 if !task.people.isEmpty { Label(task.people.joined(separator: ", "), systemImage: "person") }
                 if !labels.isEmpty { Label(labels.joined(separator: ", "), systemImage: "tag") }
             }
-            .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+            .font(Level.font(14)).foregroundStyle(Level.secondary).lineLimit(1)
         }
     }
 
     private func message(_ text: String) -> some View {
-        Text(text).font(.callout).foregroundStyle(.secondary)
+        Text(text).font(Level.font(15)).foregroundStyle(Level.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

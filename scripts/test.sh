@@ -26,6 +26,8 @@ t jotter extensions/jotter/JotterStore.swift extensions/jotter/AppleNotes.swift
 t vikunja extensions/vikunja/VikunjaClient.swift
 t notchy extensions/notchy/NotchyTurn.swift
 t understanding extensions/notchy/NotchyUnderstanding.swift
+t writeday Notcholino/DayLine.swift extensions/notchy/NotchyUnderstanding.swift
+t small plugins/sippy/SippyDay.swift plugins/breather/BreatherClock.swift plugins/pulse/PulseMeter.swift plugins/jetlag/JetlagCity.swift plugins/drizzle/DrizzleSky.swift plugins/fetchy/FetchyWatch.swift
 t prompter extensions/prompter/PrompterStore.swift
 t crew extensions/crew/CrewJSON.swift extensions/crew/CrewAgents.swift extensions/crew/CrewReader.swift extensions/crew/CrewServer.swift extensions/crew/CrewProcess.swift extensions/crew/CrewStore.swift
 

@@ -21,6 +21,13 @@ Plugins are small compiled bundles (`.bundle`) that add buttons to the **Control
 | [Tidy](tidy) | Hide the icons on your Desktop with one click. |
 | [Mirror](mirror) | See yourself in the notch before a call. |
 | [Nudge](nudge) | Tells you when you bite your nails, touch your face or hair, or slouch. |
+| [Sippy](sippy) | Counts the water you drink, and fills up as you go. |
+| [Breather](breather) | Reminds you to look away from the screen, and breathes with you. |
+| [Pulse](pulse) | Processor, memory, disk and network of your Mac at a glance. |
+| [Jetlag](jetlag) | The time in other cities, and a slider to find an hour that suits everybody. |
+| [Shorty](shorty) | Runs the shortcuts you made in the Shortcuts app. |
+| [Drizzle](drizzle) | The weather where you are, and a word before it rains. |
+| [Fetchy](fetchy) | Tells you when a download is finished, and keeps the last ones at hand. |
 
 New to this? Follow [the guide](GUIDE.md): you can have a plugin on your notch in ten minutes. Looking for an idea? See [IDEAS.md](IDEAS.md).
 
