@@ -671,11 +671,12 @@ struct PluginDetailView: View {
                     .font(.system(size: 28))
                     .frame(width: 64, height: 64)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.settingsInk.opacity(0.16)))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(plugin.name).font(.title.bold())
                     HStack(spacing: 5) {
                         if plugin.isOfficial {
-                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk)
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk).accessibilityHidden(true)
                             Text("Notcholino")
                         } else {
                             Text("by \(plugin.publisherName)")
@@ -687,7 +688,7 @@ struct PluginDetailView: View {
                 Spacer()
                 StoreButton(plugin: plugin, installed: installed)
                 Button { close() } label: { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).accessibilityLabel("Close")
             }
             .padding(20)
 
@@ -960,11 +961,12 @@ private struct StoreCardLayout<Trailing: View>: View {
                 .foregroundStyle(tint)
                 .frame(width: 56, height: 56)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.secondary.opacity(0.12)))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(.headline)
                 HStack(spacing: 4) {
                     if isOfficial {
-                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk)
+                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.settingsInk).accessibilityHidden(true)
                         Text("Notcholino")
                     } else {
                         Text("by \(publisher)")

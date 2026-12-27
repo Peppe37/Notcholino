@@ -236,7 +236,7 @@ private struct DayTab: View {
                                 Text(sender)
                                 Spacer()
                                 Button { mail.remove(sender) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.plain).help("Remove \(sender)").accessibilityLabel("Remove \(sender)")
                             }
                         }
                     }

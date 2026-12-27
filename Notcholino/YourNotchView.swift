@@ -78,7 +78,7 @@ struct YourNotchView: View {
     @State private var removing: NotchFunction?
 
     private static let own: [NotchFunction] = [
-        .init(id: "music", name: "Music", icon: "music.note", note: String(localized: "What is playing, with its controls"), kind: .own("nowPlayingEnabled")),
+        .init(id: "music", name: String(localized: "Music"), icon: "music.note", note: String(localized: "What is playing, with its controls"), kind: .own("nowPlayingEnabled")),
         .init(id: "calendar", name: String(localized: "Calendar"), icon: "calendar", note: String(localized: "Your next event and today's reminders"), kind: .own("calendarEnabled")),
         .init(id: "shelf", name: String(localized: "Shelf"), icon: "tray.full", note: String(localized: "Drop files on the notch, take them later"), kind: .own("shelfEnabled"))
     ]
@@ -150,7 +150,7 @@ struct YourNotchView: View {
         var remote: RemotePlugin?
         if case .store(let p) = f.kind { remote = p }
         let label = HStack(spacing: 12) {
-            Image(systemName: f.icon).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 22)
+            Image(systemName: f.icon).font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(f.name).fontWeight(.medium)
                 Text(f.note).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
@@ -251,7 +251,7 @@ private struct NotchPreview: View {
             .animation(.spring(response: 0.3, dampingFraction: 0.9), value: extensions.pages.map(\.extensionIdentifier))
             if music || calendar {
                 HStack(spacing: 8) {
-                    if music { card("music.note", "Music") }
+                    if music { card("music.note", String(localized: "Music")) }
                     if calendar { card("calendar", String(localized: "Next event")) }
                 }
             }
@@ -277,7 +277,7 @@ private struct NotchPreview: View {
     private func card(_ icon: String, _ name: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 16)).foregroundStyle(NotchStyle.secondary)
-                .frame(width: 36, height: 36).background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .frame(width: 36, height: 36).background(NotchStyle.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous)).accessibilityHidden(true)
             Text(name).font(Level.font(15, .semibold)).foregroundStyle(NotchStyle.ink)
             Spacer(minLength: 0)
         }

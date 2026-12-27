@@ -1,5 +1,9 @@
 # Notchy
 
+## [0.5.3-beta] - 2026-12-27
+
+- VoiceOver says whose address the button removes, in the list of senders.
+
 ## [0.5.2-beta] - 2026-12-27
 
 - In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.

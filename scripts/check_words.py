@@ -76,6 +76,10 @@ def main():
     for f in sorted(glob.glob("themes/*/theme.json")):
         if (text := json.load(open(f))["description"]) not in italian:
             problems.append(f"{f}: no Italian for {text!r}")
+    # The theme built into the app, written as plain text because plugins share the file
+    for text in re.findall(r'description: "([^"]+)"', open("Shared/LevelTheme.swift").read()):
+        if text not in italian:
+            problems.append(f"Shared/LevelTheme.swift: no Italian for {text!r}")
     print("\n".join(problems) or f"{len(italian)} texts in Italian, none missing")
     return 1 if problems else 0
 
