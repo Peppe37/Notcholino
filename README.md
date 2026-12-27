@@ -81,6 +81,7 @@ Notcholino is a free and open-source app that extends the hardware notch of your
 - **Crew** (an extension): what your AI agents are doing, all in one place. Claude Code, Codex and OpenCode can be answered from the notch; Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work; your own scripts can join with one line.
 - **An SDK** to make your own plugin or extension in a project of your own: [start here](sdk/README.md).
 - **Everything on one page**: what is playing, your next event and your functions, each started by one click. Choose and arrange them in **Settings → Your notch**. See [Plugins](#plugins).
+- **In English and Italian**: it follows the language of your Mac. [Adding another one](CONTRIBUTING.md#translations) is a file to translate.
 - **Light settings**: a window where you arrange your notch by dragging, plus launch at login.
 - **Hides when you want**: in full screen, or while an app you choose is in front (**Settings → Displays and hiding**). The volume and brightness bars and your keyboard shortcuts still show.
 - **Gestures**: scroll or swipe horizontally to switch between panels, wherever the pointer is, and reverse the direction with **Settings → General → Invert swipe direction** if you prefer it the other way.
