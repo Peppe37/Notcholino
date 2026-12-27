@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2-beta] - 2026-12-27
+
+### Fixed
+- VoiceOver reads the speed of the network once, not twice.
+
 ## [0.1.1-beta] - 2026-12-27
 
 ### Added
