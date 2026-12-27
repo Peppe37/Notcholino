@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notcholino – a living Notch for macOS</title>
-<meta name="description" content="Notcholino turns your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools. Free and open source.">
+<title>Notcholino – the Mac notch you fill yourself</title>
+<meta name="description" content="A free, open-source app for the notch of your Mac. You choose what goes in it: buttons, whole pages and themes from the store, or your own.">
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:title" content="Notcholino">
-<meta property="og:description" content="A living Notch for macOS. Free and open source.">
+<meta property="og:title" content="The Mac notch you fill yourself">
+<meta property="og:description" content="Buttons, whole pages and themes: you choose what goes in. Free and open source.">
 <meta property="og:image" content="https://notcholino.giulapi.dev/assets/social-preview.png?v=2">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://notcholino.giulapi.dev/">
@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://notcholino.giulapi.dev/assets/social-preview.png?v=2">
 <link rel="canonical" href="https://notcholino.giulapi.dev/">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Notcholino","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later","description":"A living Notch for macOS: Now Playing, Calendar, Reminders, volume and brightness HUD and plugins. Free and open source.","url":"https://notcholino.giulapi.dev/","downloadUrl":"https://github.com/Peppe37/Notcholino/releases/latest","softwareVersion":"alpha","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Giuseppe","url":"https://github.com/Peppe37"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Notcholino","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 14 or later","description":"A free, open-source app for the notch of your Mac. You choose what goes in it: buttons, whole pages and themes from the store, or your own.","url":"https://notcholino.giulapi.dev/","downloadUrl":"https://github.com/Peppe37/Notcholino/releases/latest","license":"https://www.gnu.org/licenses/gpl-3.0.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Giuseppe","url":"https://github.com/Peppe37"}}
 </script>
 <style>
   @font-face { font-family: Bricolage; src: url(assets/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
@@ -158,6 +158,7 @@
   h2 { font-size: 34px; line-height:1.1; letter-spacing:-.02em; margin:0; }
   section > p { margin: 0 0 16px; max-width: 42em; } section > :last-child { margin-bottom:0; }
   .lead { font-size: 24px; line-height:1.4; letter-spacing:-.01em; }
+  .film { display:block; width:100%; height:auto; aspect-ratio:16/9; border-radius:16px; background:#e6e3d9; margin:24px 0; }
   .grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px 40px; margin: 8px 0 24px; }
   .grid h3 { margin:0 0 4px; font-size:19px; line-height:1.3; } .grid p { margin:0; color:var(--muted); font-size:16px; line-height:1.5; }
   .cards a.card { text-decoration:none; background:var(--card); border-radius:16px; padding:20px; transition: background-color .16s, color .16s; }
@@ -250,7 +251,8 @@
 
   <section id="what">
     <h2 data-i18n="whatH">What is it?</h2>
-    <p class="lead" data-i18n="whatP">Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.</p>
+    <p class="lead" data-i18n="whatP">Notcholino is a free, open-source app for the notch of your Mac. It starts with your music, your calendar and a shelf for files. The rest you add from the store: buttons, such as a Pomodoro timer, and whole pages, such as sticky notes or a teleprompter. Or you write your own.</p>
+    <video class="film" id="film" controls muted playsinline preload="none" width="1920" height="1080" poster="assets/notcholino-demo.jpg" src="assets/notcholino-demo.mp4"></video>
     <p><span class="badge">Stable</span> <span data-i18n="stableP">Get the latest stable release of Notcholino.</span></p>
   </section>
 
@@ -412,8 +414,8 @@
   /* ---------- i18n ---------- */
   var I18N = {
     en: {
-      title: 'Notcholino – a living Notch for macOS',
-      desc: "Notcholino turns your MacBook's Notch into a dynamic hub for Live Activities, notifications and interactive tools. Free and open source.",
+      title: 'Notcholino – the Mac notch you fill yourself',
+      desc: 'A free, open-source app for the notch of your Mac. You choose what goes in it: buttons, whole pages and themes from the store, or your own.',
       skip: 'Skip to the content',
       h1: 'The notch you fill yourself',
       tagline: "Music, your day, timers and small tools, right around your Mac's camera. You choose which ones.",
@@ -422,7 +424,8 @@
       dressP: 'Pick a theme and the notch wears it. They are all in the app, free.',
       hint: 'The notch up there works: click the functions, drag the song. Nothing plays for real.',
       whatH: 'What is it?',
-      whatP: 'Notcholino is a free and open-source notch app for macOS. It extends the hardware notch with a fluid overlay that expands on hover and shows what matters: now playing, upcoming events, volume and brightness, and more.',
+      whatP: 'Notcholino is a free, open-source app for the notch of your Mac. It starts with your music, your calendar and a shelf for files. The rest you add from the store: buttons, such as a Pomodoro timer, and whole pages, such as sticky notes or a teleprompter. Or you write your own.',
+      filmL: 'Notcholino in 21 seconds, without sound: buttons are added, two of them start, a page of sticky notes opens and the theme changes',
       stableP: 'Get the latest stable release of Notcholino.',
       featH: 'Features',
       f1h: 'Dynamic Notch', f1p: 'An overlay that blends with the hardware notch, with multi-monitor support.',
@@ -509,8 +512,8 @@
       glTrust: 'Why trust it? Notcholino is fully open source: you can read every line of code in the <a href="' + REPO + '">repository</a>, or build the app yourself with Xcode and skip this warning altogether. The release is built automatically by GitHub Actions from the tagged source.'
     },
     it: {
-      title: 'Notcholino – un Notch vivo per macOS',
-      desc: 'Notcholino trasforma il Notch del tuo MacBook in un hub dinamico per Live Activities, notifiche e strumenti interattivi. Gratuito e open source.',
+      title: 'Notcholino – il notch del Mac lo riempi tu',
+      desc: "Un'app gratuita e open source per il notch del tuo Mac. Scegli tu cosa metterci: pulsanti, pagine intere e temi dallo store, oppure quelli che scrivi tu.",
       skip: 'Vai al contenuto',
       h1: 'Il notch lo riempi tu',
       tagline: 'Musica, la tua giornata, timer e piccoli strumenti, intorno alla fotocamera del tuo Mac. Scegli tu quali.',
@@ -519,7 +522,8 @@
       dressP: 'Scegli un tema e il notch se lo mette. Sono tutti nell\'app, gratis.',
       hint: 'Il notch qui sopra funziona: clicca le funzioni, trascina la canzone. Non suona niente per davvero.',
       whatH: "Cos'è?",
-      whatP: "Notcholino è un'app per il notch di macOS gratuita e open source. Estende il notch hardware con un overlay fluido che si espande al passaggio del mouse e mostra ciò che conta: la musica in riproduzione, i prossimi eventi, volume e luminosità, e altro ancora.",
+      whatP: "Notcholino è un'app gratuita e open source per il notch del tuo Mac. Parte con la musica, il calendario e un ripiano per i file. Il resto lo aggiungi dallo store: pulsanti, come un timer Pomodoro, e pagine intere, come i foglietti o un gobbo elettronico. Oppure scrivi i tuoi.",
+      filmL: 'Notcholino in 21 secondi, senza audio: si aggiungono i pulsanti, se ne avviano due, si apre una pagina di foglietti e si cambia tema',
       stableP: "Scarica l’ultima versione stabile di Notcholino.",
       featH: 'Funzionalità',
       f1h: 'Notch dinamico', f1p: "Un overlay nativo che si fonde con il notch hardware, con supporto multi-monitor.",
@@ -634,6 +638,9 @@
     document.title = t('title');
     var md = document.querySelector('meta[name="description"]');
     if (md) md.setAttribute('content', t('desc'));
+    var film = document.getElementById('film'), take = 'assets/notcholino-demo' + (lang === 'it' ? '-it' : '');
+    film.setAttribute('aria-label', t('filmL'));
+    if (film.getAttribute('src') !== take + '.mp4') { film.poster = take + '.jpg'; film.src = take + '.mp4'; }
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-i18n')); });
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     renderRelease();
