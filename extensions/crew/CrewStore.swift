@@ -360,9 +360,16 @@ final class CrewStore: ObservableObject {
         return sessions.sorted { (rank($0), $1.began) < (rank($1), $0.began) }
     }
 
-    /// One light each, for the closed notch: who is busy, and who finished since the page was last looked at
+    /// How long the green light of one that finished stays
+    static let green: TimeInterval = 8
+
+    /// One light each, for the closed notch: who is busy, who has just finished, and who stopped with an error since the page was last
+    /// looked at
     var lights: [CrewSession.State] {
-        ordered.filter { $0.isBusy || (($0.state == .done || $0.state == .failed) && ($0.ended ?? .distantPast) > seen) }.map(\.state)
+        ordered.filter { s in
+            let ended = s.ended ?? .distantPast
+            return s.isBusy || (s.state == .failed && ended > seen) || (s.state == .done && ended > seen && now().timeIntervalSince(ended) < Self.green)
+        }.map(\.state)
     }
 
     private func changed() {
@@ -395,10 +402,11 @@ final class CrewStore: ObservableObject {
         expiry?.cancel()
         expiry = nil
         guard !sessions.isEmpty else { return }
-        let work = DispatchWorkItem { [weak self] in self?.prune(); self?.changed() }
+        let work = DispatchWorkItem { [weak self] in self?.objectWillChange.send(); self?.prune(); self?.changed() }
         expiry = work
-        // Once, half an hour after the last thing that happened
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.keep + 5, execute: work)
+        // When the next green light goes out, or else once, half an hour after the last thing that happened
+        let greens = sessions.filter { $0.state == .done && ($0.ended ?? .distantPast) > seen }.map { Self.green - now().timeIntervalSince($0.ended ?? .distantPast) }.filter { $0 > 0 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (greens.min().map { $0 + 0.1 } ?? Self.keep + 5), execute: work)
     }
 
     // MARK: Watching

@@ -23,7 +23,7 @@
     "antigravity",
     "terminal"
   ],
-  "details": "Each agent is a light beside the notch: white while it works, amber when it needs you, green when it has finished. The page shows what each one is doing, how far it is in its plan and for how long. When one asks for permission, you read the whole command and answer there, or click to go to its window. Claude Code, Codex and OpenCode can be answered from the notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work, and say when they need you if the agent reports it.",
+  "details": "Each agent is a light beside the notch: white while it works, amber when it needs you, green for a moment when it has finished. The page shows what each one is doing, how far it is in its plan and for how long. When one asks for permission, you read the whole command and answer there, or click to go to its window. Claude Code, Codex and OpenCode can be answered from the notch. Cursor, GitHub Copilot CLI, Gemini CLI, Antigravity, Factory Droid and Qwen Code show their work, and say when they need you if the agent reports it.",
   "features": [
     "Every agent and project in one list",
     "Allow, deny or answer a question",
