@@ -60,7 +60,7 @@ enum NotchyCommands {
         switch action {
         case "event":
             guard let title = text("title"), let startText = text("start"), let start = date(startText) else {
-                return .answer(text("text") ?? "I did not get the day and time of the event. Say it again with the date.")
+                return .answer(text("text") ?? String(localized: "I did not get the day and time of the event. Say it again with the date."))
             }
             let allDay = (json["all_day"] as? Bool ?? false) || !start.hasTime
             var end = text("end").flatMap(date)?.date ?? start.date.addingTimeInterval(3600)
@@ -68,14 +68,14 @@ enum NotchyCommands {
             else if end <= start.date { end = start.date.addingTimeInterval(3600) }
             return .event(title: title, start: start.date, end: end, allDay: allDay, location: text("location"), notes: text("notes"), calendar: text("calendar"))
         case "reminder":
-            guard let title = text("title") else { return .answer(text("text") ?? "What should I remind you of?") }
+            guard let title = text("title") else { return .answer(text("text") ?? String(localized: "What should I remind you of?")) }
             let due = text("due").flatMap(date)
             return .reminder(title: title, due: due?.date, hasTime: due?.hasTime ?? false, notes: text("notes"), list: text("list"))
         case "agenda":
-            guard let from = text("from").flatMap(date)?.date else { return .answer(text("text") ?? "Which day do you mean?") }
+            guard let from = text("from").flatMap(date)?.date else { return .answer(text("text") ?? String(localized: "Which day do you mean?")) }
             return .agenda(from: from, to: text("to").flatMap(date)?.date ?? from, ifEmpty: text("if_empty"))
         case "note":
-            guard let body = text("body") ?? text("title") else { return .answer(text("text") ?? "What should I write down?") }
+            guard let body = text("body") ?? text("title") else { return .answer(text("text") ?? String(localized: "What should I write down?")) }
             return .note(title: text("title"), body: body)
         default:
             return .answer(text("text") ?? raw.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -111,7 +111,7 @@ enum NotchyDoer {
         case .note(let title, let body):
             return try await addNote(title: title, body: body)
         case .answer, .agenda:
-            throw NotchyAIError(message: "Nothing to do.")
+            throw NotchyAIError(message: String(localized: "Nothing to do."))
         }
     }
 
@@ -127,13 +127,13 @@ enum NotchyDoer {
     private static func addEvent(title: String, start: Date, end: Date, allDay: Bool, location: String?, notes: String?, calendar: String?) async throws -> NotchyDone {
         let store = EKEventStore()
         guard try await store.requestFullAccessToEvents() else {
-            throw NotchyAIError(message: "Allow Calendar for Notcholino in System Settings → Privacy & Security to add events.")
+            throw NotchyAIError(message: String(localized: "Allow Calendar for Notcholino in System Settings → Privacy & Security to add events."))
         }
         let writable = store.calendars(for: .event).filter(\.allowsContentModifications)
         let wanted = [calendar, NotchySettings.shared.defaultCalendar].compactMap { $0 }.filter { !$0.isEmpty }
         let target = wanted.lazy.compactMap { name in writable.first { $0.title.localizedCaseInsensitiveContains(name) } }.first
             ?? store.defaultCalendarForNewEvents ?? writable.first
-        guard let target else { throw NotchyAIError(message: "There is no calendar to put the event in.") }
+        guard let target else { throw NotchyAIError(message: String(localized: "There is no calendar to put the event in.")) }
         let event = EKEvent(eventStore: store)
         event.calendar = target
         event.title = title
@@ -145,7 +145,7 @@ enum NotchyDoer {
         try store.save(event, span: .thisEvent, commit: true)
         let id = event.eventIdentifier
         let span = allDay ? when(start, time: false) : "\(when(start, time: true))–\(DateFormatter.localizedString(from: end, dateStyle: .none, timeStyle: .short))"
-        return NotchyDone(summary: "Calendar · \(title) · \(span) (\(target.title))") {
+        return NotchyDone(summary: String(localized: "Calendar · \(title) · \(span) (\(target.title))")) {
             if let id, let e = store.event(withIdentifier: id) { try? store.remove(e, span: .thisEvent, commit: true) }
         }
     }
@@ -155,13 +155,13 @@ enum NotchyDoer {
     private static func addReminder(title: String, due: Date?, hasTime: Bool, notes: String?, list: String?) async throws -> NotchyDone {
         let store = EKEventStore()
         guard try await store.requestFullAccessToReminders() else {
-            throw NotchyAIError(message: "Allow Reminders for Notcholino in System Settings → Privacy & Security to add reminders.")
+            throw NotchyAIError(message: String(localized: "Allow Reminders for Notcholino in System Settings → Privacy & Security to add reminders."))
         }
         let lists = store.calendars(for: .reminder).filter(\.allowsContentModifications)
         let wanted = [list, NotchySettings.shared.defaultReminderList].compactMap { $0 }.filter { !$0.isEmpty }
         let target = wanted.lazy.compactMap { name in lists.first { $0.title.localizedCaseInsensitiveContains(name) } }.first
             ?? store.defaultCalendarForNewReminders() ?? lists.first
-        guard let target else { throw NotchyAIError(message: "There is no list to put the reminder in.") }
+        guard let target else { throw NotchyAIError(message: String(localized: "There is no list to put the reminder in.")) }
         let reminder = EKReminder(eventStore: store)
         reminder.calendar = target
         reminder.title = title
@@ -174,7 +174,7 @@ enum NotchyDoer {
         try store.save(reminder, commit: true)
         let id = reminder.calendarItemIdentifier
         let tail = due.map { " · \(when($0, time: hasTime))" } ?? ""
-        return NotchyDone(summary: "Reminders · \(title)\(tail) (\(target.title))") {
+        return NotchyDone(summary: String(localized: "Reminders · \(title)\(tail) (\(target.title))")) {
             if let r = store.calendarItem(withIdentifier: id) as? EKReminder { try? store.remove(r, commit: true) }
         }
     }
@@ -195,7 +195,7 @@ enum NotchyDoer {
             end tell
             """
         let id = try await runScript(script)
-        return NotchyDone(summary: "Notes · \(title ?? String(body.prefix(40)))") {
+        return NotchyDone(summary: String(localized: "Notes · \(title ?? String(body.prefix(40)))")) {
             _ = try? await runScript("tell application \"Notes\" to delete (every note whose id is \(quoted(id)))")
         }
     }
@@ -205,13 +205,13 @@ enum NotchyDoer {
         try await withCheckedThrowingContinuation { c in
             DispatchQueue.global(qos: .userInitiated).async {
                 var error: NSDictionary?
-                guard let script = NSAppleScript(source: source) else { c.resume(throwing: NotchyAIError(message: "Could not prepare the note.")); return }
+                guard let script = NSAppleScript(source: source) else { c.resume(throwing: NotchyAIError(message: String(localized: "Could not prepare the note."))); return }
                 let result = script.executeAndReturnError(&error)
                 if let error {
                     let code = error[NSAppleScript.errorNumber] as? Int ?? 0
                     c.resume(throwing: NotchyAIError(message: code == -1743
-                        ? "Allow Notcholino to control Notes in System Settings → Privacy & Security → Automation."
-                        : (error[NSAppleScript.errorMessage] as? String) ?? "Notes did not answer."))
+                        ? String(localized: "Allow Notcholino to control Notes in System Settings → Privacy & Security → Automation.")
+                        : (error[NSAppleScript.errorMessage] as? String) ?? String(localized: "Notes did not answer.")))
                 } else {
                     c.resume(returning: result.stringValue ?? "")
                 }

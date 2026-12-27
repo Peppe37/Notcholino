@@ -31,7 +31,7 @@ struct DayLine: Equatable {
     /// "13:00 to 14:00", with the day in front when it is not the one on show
     func when(event: Bool, on day: Date, calendar cal: Calendar = .current, clock: (Date) -> String) -> String {
         let other = cal.isDate(start, inSameDayAs: day) ? "" : start.formatted(.dateTime.weekday(.abbreviated).day())
-        guard hasTime else { return other.isEmpty ? (event ? "all day" : "any time") : other }
-        return (other.isEmpty ? "" : other + ", ") + (event ? "\(clock(start)) to \(clock(end))" : clock(start))
+        guard hasTime else { return other.isEmpty ? (event ? String(localized: "all day") : String(localized: "any time")) : other }
+        return (other.isEmpty ? "" : other + ", ") + (event ? String(localized: "\(clock(start)) to \(clock(end))") : clock(start))
     }
 }

@@ -55,7 +55,7 @@ final class CrewLightsView: NSView {
             return dot
         }
         let waiting = states.filter { $0 == .waiting }.count, working = states.filter { $0 == .working }.count
-        setAccessibilityLabel(waiting > 0 ? "\(waiting) agents need you" : working > 0 ? "\(working) agents working" : "Agents finished")
+        setAccessibilityLabel(waiting > 0 ? String(localized: "\(waiting) agents need you") : working > 0 ? String(localized: "\(working) agents working") : String(localized: "Agents finished"))
         needsLayout = true
     }
 
@@ -92,11 +92,11 @@ struct CrewLight: NSViewRepresentable {
 
     static func word(_ state: CrewSession.State) -> String {
         switch state {
-        case .idle: return "Ready"
-        case .working: return "Working"
-        case .waiting: return "Needs you"
-        case .done: return "Finished"
-        case .failed: return "Stopped with an error"
+        case .idle: return String(localized: "Ready")
+        case .working: return String(localized: "Working")
+        case .waiting: return String(localized: "Needs you")
+        case .done: return String(localized: "Finished")
+        case .failed: return String(localized: "Stopped with an error")
         }
     }
 }

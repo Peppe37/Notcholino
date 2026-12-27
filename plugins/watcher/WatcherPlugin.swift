@@ -20,7 +20,7 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: WatcherPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Tells you when an app starts using the microphone or the camera." }
+    var pluginDescription: String { String(localized: "Tells you when an app starts using the microphone or the camera.") }
 
     // MARK: No button
 
@@ -36,9 +36,9 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
     private func shows(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 
     func settingsItems() -> [[String: Any]] {
-        [["header": "Icon beside the notch while in use"],
-         ["id": Self.micIcon, "title": "Microphone", "checked": shows(Self.micIcon)],
-         ["id": Self.cameraIcon, "title": "Camera", "checked": shows(Self.cameraIcon)]]
+        [["header": String(localized: "Icon beside the notch while in use")],
+         ["id": Self.micIcon, "title": String(localized: "Microphone"), "checked": shows(Self.micIcon)],
+         ["id": Self.cameraIcon, "title": String(localized: "Camera"), "checked": shows(Self.cameraIcon)]]
     }
 
     func performMenuAction(_ id: String) {
@@ -71,11 +71,11 @@ final class WatcherPlugin: NSObject, NotcholinoPlugin {
         // The first reading only sets the starting point
         guard primed else { return }
         if camera && !cameraOn {
-            popup?(["title": "Camera in use", "icon": "video.fill", "color": "#30D158", "seconds": 4.0])
+            popup?(["title": String(localized: "Camera in use"), "icon": "video.fill", "color": "#30D158", "seconds": 4.0])
         }
         if mic && !micOn {
             let apps = Self.appsRecording()
-            popup?(["title": "Microphone in use", "subtitle": apps.isEmpty ? "" : apps.joined(separator: ", "),
+            popup?(["title": String(localized: "Microphone in use"), "subtitle": apps.isEmpty ? "" : apps.joined(separator: ", "),
                     "icon": "mic.fill", "color": "#FF9F0A", "seconds": 4.0])
         }
     }

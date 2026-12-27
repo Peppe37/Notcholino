@@ -19,7 +19,7 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: DevicesPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices." }
+    var pluginDescription: String { String(localized: "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices.") }
 
     // MARK: Readings
 
@@ -75,7 +75,7 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
             for (name, info) in entry {
                 var parts: [(String, Int)] = []
                 for (key, label) in [("device_batteryLevelLeft", "L"), ("device_batteryLevelRight", "R"),
-                                     ("device_batteryLevelCase", "Case"), ("device_batteryLevelMain", ""), ("device_batteryLevel", "")] {
+                                     ("device_batteryLevelCase", String(localized: "Case")), ("device_batteryLevelMain", ""), ("device_batteryLevel", "")] {
                     if let text = info[key] as? String, let value = Int(text.trimmingCharacters(in: CharacterSet(charactersIn: "% "))) {
                         parts.append((label, value))
                     }
@@ -100,12 +100,12 @@ final class DevicesPlugin: NSObject, NotcholinoPlugin {
         return level <= 20 ? "#FF453A" : level <= 40 ? "#FF9F0A" : "#30D158"
     }
 
-    var statusText: String { loaded && devices.isEmpty ? "" : "lowest battery" }
+    var statusText: String { loaded && devices.isEmpty ? "" : String(localized: "lowest battery") }
 
     func menuItems() -> [[String: Any]] {
         if Date().timeIntervalSince(lastRefresh) > 30 { refresh() }
-        if !loaded { return [["header": "Looking for devices…"]] }
-        if devices.isEmpty { return [["header": "No connected device reports its battery."]] }
+        if !loaded { return [["header": String(localized: "Looking for devices…")]] }
+        if devices.isEmpty { return [["header": String(localized: "No connected device reports its battery.")]] }
         return devices.map { device in
             let value = device.parts.map { $0.label.isEmpty ? "\($0.percent)%" : "\($0.label) \($0.percent)%" }.joined(separator: " · ")
             return ["info": device.name, "value": value]

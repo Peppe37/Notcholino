@@ -16,7 +16,7 @@ struct JetlagPage: View {
             let date = Self.moved(context.date, by: shift)
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    Text(adding ? "Add a city" : shift == 0 ? "Now" : "When it is \(date.formatted(date: .omitted, time: .shortened)) here").font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
+                    Text(adding ? String(localized: "Add a city") : shift == 0 ? String(localized: "Now") : String(localized: "When it is \(date.formatted(date: .omitted, time: .shortened)) here")).font(Level.font(22, .semibold)).foregroundStyle(Level.ink)
                     if shift != 0 && !adding { Button("Now") { withAnimation(.easeOut(duration: 0.2)) { shift = 0 } }.buttonStyle(LevelButtonStyle(height: 28)) }
                     Spacer(minLength: 0)
                     if adding { Button("Cancel") { show(false) }.buttonStyle(LevelButtonStyle(height: 28)) }
@@ -96,7 +96,7 @@ private struct CityRow: View {
         Glass(level: city.hour(at: date) / 24, edge: .leading, moving: false, radius: 14, color: up ? Level.accent : Level.calm, onColor: up ? Level.onAccent : Level.ink, animated: !following) {
             HStack(spacing: 10) {
                 Text(city.name).font(Level.font(17, .semibold))
-                Text(city.difference(at: date) + (day == 1 ? ", tomorrow" : day == -1 ? ", yesterday" : "")).font(Level.font(14)).opacity(0.8)
+                Text(city.difference(at: date) + (day == 1 ? String(localized: ", tomorrow") : day == -1 ? String(localized: ", yesterday") : "")).font(Level.font(14)).opacity(0.8)
                 Spacer(minLength: 0)
                 Text(JetlagCities.time(date, in: city)).font(Level.font(24, .semibold)).opacity(over ? 0 : 1)
             }

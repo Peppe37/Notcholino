@@ -95,7 +95,7 @@ final class ExtensionManager: ObservableObject {
         let dest = storeDirectory.appendingPathComponent("\(id).bundle")
         if FileManager.default.fileExists(atPath: dest.path) { try FileManager.default.removeItem(at: dest) }
         try FileManager.default.moveItem(at: unpacked, to: dest)
-        guard let hash = contentHash(of: dest) else { throw NSError(domain: "Notcholino", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not read the installed extension."]) }
+        guard let hash = contentHash(of: dest) else { throw NSError(domain: "Notcholino", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not read the installed extension.")]) }
         let firstTime = registry[id] == nil
         registry[id] = StoreRecord(version: version, hash: hash)
         if let data = try? JSONEncoder().encode(registry) { try? data.write(to: registryURL) }
@@ -104,7 +104,7 @@ final class ExtensionManager: ObservableObject {
         if !loaded.contains(where: { $0.extensionIdentifier == id }) {
             guard load(dest) else {
                 removeStoreExtension(id)
-                throw NSError(domain: "Notcholino", code: 2, userInfo: [NSLocalizedDescriptionKey: "That extension is not compatible with this version of Notcholino."])
+                throw NSError(domain: "Notcholino", code: 2, userInfo: [NSLocalizedDescriptionKey: String(localized: "That extension is not compatible with this version of Notcholino.")])
             }
         }
     }
@@ -126,7 +126,7 @@ final class ExtensionManager: ObservableObject {
             let url = storeDirectory.appendingPathComponent("\(id).bundle")
             guard FileManager.default.fileExists(atPath: url.path) else { registry[id] = nil; continue }
             guard contentHash(of: url) == record.hash else {
-                errors.append("\(id): the installed files were changed since the store put them there, so it was not loaded. Remove it and install it again.")
+                errors.append(String(localized: "\(id): the installed files were changed since the store put them there, so it was not loaded. Remove it and install it again."))
                 continue
             }
             storeIDs.insert(id)
@@ -214,7 +214,7 @@ final class ExtensionManager: ObservableObject {
     }
 
     private func notInstalledNotice() {
-        PopupCenter.shared.show(icon: "face.smiling", title: "Notchy is not installed", subtitle: "Get it from Settings → Add functions", seconds: 5)
+        PopupCenter.shared.show(icon: "face.smiling", title: String(localized: "Notchy is not installed"), subtitle: String(localized: "Get it from Settings → Add functions"), seconds: 5)
     }
 
     /// Tells every extension something happened in the app
@@ -241,13 +241,13 @@ final class ExtensionManager: ObservableObject {
         guard let bundle = Bundle(url: url), bundle.load(),
               let cls = bundle.principalClass as? NSObject.Type,
               let ext = cls.init() as? NotcholinoExtension else {
-            errors.append("\(url.lastPathComponent): not an extension (no NotcholinoExtension principal class)"); return false
+            errors.append(String(localized: "\(url.lastPathComponent): not an extension (no NotcholinoExtension principal class)")); return false
         }
         guard ext.apiVersion == notcholinoExtensionAPIVersion else {
-            errors.append("\(ext.extensionName): needs extension API \(ext.apiVersion), this app has \(notcholinoExtensionAPIVersion)"); return false
+            errors.append(String(localized: "\(ext.extensionName): needs extension API \(ext.apiVersion), this app has \(notcholinoExtensionAPIVersion)")); return false
         }
         guard !loaded.contains(where: { $0.extensionIdentifier == ext.extensionIdentifier }) else {
-            errors.append("\(ext.extensionName): already loaded"); return false
+            errors.append(String(localized: "\(ext.extensionName): already loaded")); return false
         }
         let id = ext.extensionIdentifier
         ext.setHost?(ExtensionHost(id: id))
@@ -258,11 +258,11 @@ final class ExtensionManager: ObservableObject {
         ext.setAskHandler? { [weak self] prompt, system, completion in
             DispatchQueue.main.async {
                 guard self?.isAIAllowed(id) == true else {
-                    completion(nil, "The user has not allowed this extension to use the AI."); return
+                    completion(nil, String(localized: "The user has not allowed this extension to use the AI.")); return
                 }
                 // The assistant (Notchy) holds the keys and does the request; the asking extension never sees them
                 guard let helper = self?.assistant, helper.responds(to: Selector(("askAI:system:completion:"))) else {
-                    completion(nil, "No AI is set up: install Notchy from Settings → Add functions."); return
+                    completion(nil, String(localized: "No AI is set up: install Notchy from Settings → Add functions.")); return
                 }
                 helper.askAI?(prompt, system: system, completion: completion)
             }
@@ -440,7 +440,7 @@ struct DeveloperExtensionsView: View {
                                 Text(ext.extensionName).font(.headline)
                                 Text("v\(ext.extensionVersion) · \(ext.extensionAuthor)").font(.caption).foregroundStyle(.secondary)
                             }
-                            Text(ext.extensionDescription).font(.callout).foregroundStyle(.secondary)
+                            Text(translated(ext.extensionDescription)).font(.callout).foregroundStyle(.secondary)
                             if ext.asksForAI {
                             Toggle("Allow it to use Notchy's AI (never sees your keys)", isOn: Binding(
                                 get: { manager.isAIAllowed(ext.extensionIdentifier) },

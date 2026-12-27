@@ -20,7 +20,7 @@ final class ReaderPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: ReaderPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Copies text from anything on your screen, even when you can't select it." }
+    var pluginDescription: String { String(localized: "Copies text from anything on your screen, even when you can't select it.") }
 
     // MARK: State
 
@@ -33,7 +33,7 @@ final class ReaderPlugin: NSObject, NotcholinoPlugin {
 
     var isActive: Bool { working }
     var controlCenterIcon: String { "text.viewfinder" }
-    var statusText: String { working ? "Drag over the text" : "" }
+    var statusText: String { working ? String(localized: "Drag over the text") : "" }
     func menuItems() -> [[String: Any]] { [] }
     func performMenuAction(_ id: String) {}
 
@@ -60,20 +60,20 @@ final class ReaderPlugin: NSObject, NotcholinoPlugin {
         }
         do { try capture.run() } catch {
             working = false
-            popup?(["title": "Could not start", "subtitle": "The screenshot tool did not open", "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A"])
+            popup?(["title": String(localized: "Could not start"), "subtitle": String(localized: "The screenshot tool did not open"), "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A"])
         }
     }
 
     private func finish(with text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            popup?(["title": "No text found", "subtitle": "Try a closer area", "icon": "text.viewfinder", "color": "#FF9F0A"])
+            popup?(["title": String(localized: "No text found"), "subtitle": String(localized: "Try a closer area"), "icon": "text.viewfinder", "color": "#FF9F0A"])
             return
         }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(trimmed, forType: .string)
         let words = trimmed.split { $0.isWhitespace }.count
-        popup?(["title": "Text copied", "subtitle": "\(words) word\(words == 1 ? "" : "s")", "icon": "doc.on.clipboard", "color": "#30D158"])
+        popup?(["title": String(localized: "Text copied"), "subtitle": "\(words) word\(words == 1 ? "" : "s")", "icon": "doc.on.clipboard", "color": "#30D158"])
     }
 
     // MARK: Reading the picture

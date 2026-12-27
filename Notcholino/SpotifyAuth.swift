@@ -71,7 +71,7 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
     // MARK: - Connect / disconnect
 
     func connect() {
-        guard !clientID.isEmpty else { setError("Missing Spotify Client ID"); return }
+        guard !clientID.isEmpty else { setError(String(localized: "Missing Spotify Client ID")); return }
 
         let verifier = Self.randomString(64)
         let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
@@ -92,7 +92,7 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
                   let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                     .queryItems?.first(where: { $0.name == "code" })?.value else {
                 if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin {
-                    self.setError(error?.localizedDescription ?? "Authorization failed")
+                    self.setError(error?.localizedDescription ?? String(localized: "Authorization failed"))
                 }
                 return
             }
@@ -141,7 +141,7 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
 
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               let status = (resp as? HTTPURLResponse)?.statusCode else {
-            setError("Network error")
+            setError(String(localized: "Network error"))
             return false
         }
         guard status == 200,
@@ -149,7 +149,7 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
               let token = json["access_token"] as? String else {
             // Refresh token revoked or expired: require a new login
             if status == 400 { disconnect() }
-            setError("Token request failed (\(status))")
+            setError(String(localized: "Token request failed (\(status))"))
             return false
         }
         accessToken = token
@@ -204,7 +204,7 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
         let r = await apiCall(method, path: oldPath, query: ("ids", id), token: token)
         if let r, !(200..<300).contains(r.1) {
             print("Spotify \(method) \(oldPath) -> \(r.1): \(String(data: r.0, encoding: .utf8) ?? "")")
-            setError("Spotify like failed (\(r.1))")
+            setError(String(localized: "Spotify like failed (\(r.1))"))
         }
         return r
     }
@@ -226,9 +226,9 @@ final class SpotifyAuth: NSObject, ObservableObject, ASWebAuthenticationPresenta
             let body = String(data: data, encoding: .utf8)?.lowercased() ?? ""
             if body.contains("not registered") || body.contains("developer dashboard") {
                 // Spotify apps in development mode only work for users added to the app on the dashboard
-                setError("This Spotify account is not allowed to use Notcholino's Spotify app yet. Ask to be added, or use your own Client ID under Advanced.")
+                setError(String(localized: "This Spotify account is not allowed to use Notcholino's Spotify app yet. Ask to be added, or use your own Client ID under Advanced."))
             } else {
-                setError("Missing permissions: disconnect and reconnect Spotify")
+                setError(String(localized: "Missing permissions: disconnect and reconnect Spotify"))
             }
         }
         return (data, status)

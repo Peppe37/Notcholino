@@ -114,10 +114,10 @@ final class PluginStore: ObservableObject {
 
     /// The line that says what something is: the store's, which can be improved without a new version, or its own while the store is out of reach
     func description(of plugin: NotcholinoPlugin) -> String {
-        available.first { !$0.isExtension && $0.id == plugin.pluginIdentifier }?.description ?? plugin.pluginDescription
+        available.first { !$0.isExtension && $0.id == plugin.pluginIdentifier }.map { translated($0.description) } ?? translated(plugin.pluginDescription)
     }
     func extensionDescription(of ext: NotcholinoExtension) -> String {
-        available.first { $0.isExtension && $0.id == ext.extensionIdentifier }?.description ?? ext.extensionDescription
+        available.first { $0.isExtension && $0.id == ext.extensionIdentifier }.map { translated($0.description) } ?? translated(ext.extensionDescription)
     }
 
     func refresh() async {
@@ -130,11 +130,11 @@ final class PluginStore: ObservableObject {
             components.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970 / 30)))]
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: components.url!, cachePolicy: .reloadIgnoringLocalCacheData))
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                throw StoreError.message("The plugin list is not available yet.")
+                throw StoreError.message(String(localized: "The plugin list is not available yet."))
             }
             let manifest = try JSONDecoder().decode(PluginManifest.self, from: data)
             guard manifest.apiVersion == notcholinoPluginAPIVersion else {
-                throw StoreError.message("The plugin list needs a newer version of Notcholino.")
+                throw StoreError.message(String(localized: "The plugin list needs a newer version of Notcholino."))
             }
             var all = manifest.plugins
             if manifest.extensionApiVersion == notcholinoExtensionAPIVersion { all += manifest.extensions ?? [] }
@@ -145,7 +145,7 @@ final class PluginStore: ObservableObject {
             ThemeShelf.shared.freshen(from: themes)
             message = nil
         } catch {
-            message = (error as? StoreError)?.text ?? "Could not load the plugin list. Check your connection."
+            message = (error as? StoreError)?.text ?? String(localized: "Could not load the plugin list. Check your connection.")
         }
     }
 
@@ -173,7 +173,7 @@ final class PluginStore: ObservableObject {
     func install(_ plugin: RemotePlugin) async {
         guard busyID == nil else { return }
         guard plugin.isCompatible else {
-            message = "\(plugin.name) needs Notcholino \(plugin.minAppVersion ?? "") or later. Update the app first."
+            message = String(localized: "\(plugin.name) needs Notcholino \(plugin.minAppVersion ?? "") or later. Update the app first.")
             return
         }
         guard confirmInstall(plugin) else { return }
@@ -183,7 +183,7 @@ final class PluginStore: ObservableObject {
             try await performInstall(plugin)
             if !needsRestart.isEmpty { finishUpdates() }
         } catch {
-            message = (error as? StoreError)?.text ?? "Installing \(plugin.name) failed: \(error.localizedDescription)"
+            message = (error as? StoreError)?.text ?? String(localized: "Installing \(plugin.name) failed: \(error.localizedDescription)")
         }
     }
 
@@ -192,11 +192,11 @@ final class PluginStore: ObservableObject {
         let list = updates
         guard !list.isEmpty, busyID == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "Update \(list.count) plugin\(list.count == 1 ? "" : "s")?"
+        alert.messageText = list.count == 1 ? String(localized: "Update 1 plugin?") : String(localized: "Update \(list.count) plugins?")
         alert.informativeText = list.map { "• \($0.name) \($0.version)" }.joined(separator: "\n")
-            + "\n\nThey are downloaded from the Notcholino releases on GitHub and checked against their published checksums. Notcholino restarts afterwards (about a second)."
-        alert.addButton(withTitle: "Update and restart")
-        alert.addButton(withTitle: "Cancel")
+            + String(localized: "\n\nThey are downloaded from the Notcholino releases on GitHub and checked against their published checksums. Notcholino restarts afterwards (about a second).")
+        alert.addButton(withTitle: String(localized: "Update and restart"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         var failed: [String] = []
@@ -205,7 +205,7 @@ final class PluginStore: ObservableObject {
             do { try await performInstall(plugin) } catch { failed.append(plugin.name) }
         }
         busyID = nil
-        if !failed.isEmpty { message = "Could not update: \(failed.joined(separator: ", "))." }
+        if !failed.isEmpty { message = String(localized: "Could not update: \(failed.joined(separator: ", ")).") }
         if !needsRestart.isEmpty { relaunch() }
     }
 
@@ -213,10 +213,10 @@ final class PluginStore: ObservableObject {
         let names = needsRestart
         needsRestart = []
         let alert = NSAlert()
-        alert.messageText = "Restart Notcholino to finish updating \(names.joined(separator: ", "))?"
-        alert.informativeText = "The new version is installed. Notcholino restarts in about a second, and everything comes back as it was."
-        alert.addButton(withTitle: "Restart now")
-        alert.addButton(withTitle: "Later")
+        alert.messageText = String(localized: "Restart Notcholino to finish updating \(names.joined(separator: ", "))?")
+        alert.informativeText = String(localized: "The new version is installed. Notcholino restarts in about a second, and everything comes back as it was.")
+        alert.addButton(withTitle: String(localized: "Restart now"))
+        alert.addButton(withTitle: String(localized: "Later"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { relaunch() }
     }
@@ -231,22 +231,22 @@ final class PluginStore: ObservableObject {
 
     private func confirmInstall(_ plugin: RemotePlugin) -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Install \(plugin.name) \(plugin.version)?"
+        alert.messageText = String(localized: "Install \(plugin.name) \(plugin.version)?")
         let kind = plugin.isExtension ? "extension" : "plugin"
         let who = plugin.isOfficial
-            ? "Made by the Notcholino project."
-            : "Made by \(plugin.publisherName)\(plugin.publisher?.github.map { " (github.com/\($0))" } ?? ""), not by the Notcholino project. Its code was reviewed on GitHub before it was listed here, but you are trusting its author."
-        let can = (plugin.capabilities ?? []).isEmpty ? "" : "\n\nIt can: \(plugin.capabilities!.joined(separator: ", "))."
+            ? String(localized: "Made by the Notcholino project.")
+            : String(localized: "Made by \(plugin.publisherName)\(plugin.publisher?.github.map { " (github.com/\($0))" } ?? ""), not by the Notcholino project. Its code was reviewed on GitHub before it was listed here, but you are trusting its author.")
+        let can = (plugin.capabilities ?? []).isEmpty ? "" : String(localized: "\n\nIt can: \(plugin.capabilities!.joined(separator: ", ")).")
         alert.informativeText = """
         \(who)
 
-        \(plugin.description)\(can)
+        \(translated(plugin.description))\(can)
 
         A \(kind) runs inside Notcholino with the same permissions as the app. \
         This one is built by the Notcholino project from the reviewed source, downloaded from the Notcholino releases on GitHub and checked against its published checksum.
         """
-        alert.addButton(withTitle: "Install")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Install"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
     }
@@ -263,12 +263,12 @@ final class PluginStore: ObservableObject {
 
     private func performInstall(_ plugin: RemotePlugin) async throws {
         guard plugin.url.absoluteString.hasPrefix(Self.allowedPrefix) else {
-            throw StoreError.message("Refusing to download from an unknown location.")
+            throw StoreError.message(String(localized: "Refusing to download from an unknown location."))
         }
 
         let (tempFile, response) = try await URLSession.shared.download(from: plugin.url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw StoreError.message("Download failed.")
+            throw StoreError.message(String(localized: "Download failed."))
         }
 
         // Verify the checksum before touching the zip
@@ -276,7 +276,7 @@ final class PluginStore: ObservableObject {
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         let expected = plugin.sha256.lowercased().replacingOccurrences(of: "sha256:", with: "")
         guard digest == expected else {
-            throw StoreError.message("The download does not match its checksum, so it was discarded.")
+            throw StoreError.message(String(localized: "The download does not match its checksum, so it was discarded."))
         }
 
         // Unpack
@@ -287,14 +287,14 @@ final class PluginStore: ObservableObject {
 
         guard let bundleURL = try FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)
             .first(where: { $0.pathExtension == "bundle" }) else {
-            throw StoreError.message("The download does not contain a plugin.")
+            throw StoreError.message(String(localized: "The download does not contain a plugin."))
         }
 
         if plugin.isExtension {
             let wasLoaded = ExtensionManager.shared.installedVersion(of: plugin.id) != nil
             try ExtensionManager.shared.installFromStore(bundleURL, id: plugin.id, version: plugin.version)
             if wasLoaded {
-                message = "\(plugin.name) \(plugin.version) is installed and starts when Notcholino restarts."
+                message = String(localized: "\(plugin.name) \(plugin.version) is installed and starts when Notcholino restarts.")
                 needsRestart.append(plugin.name)
             } else { message = nil }
             return
@@ -312,13 +312,13 @@ final class PluginStore: ObservableObject {
             // The old code stays in memory until the app restarts
             // The old code stays in memory until the app restarts (two copies of a plugin's class can't live together),
             // so offer to restart right now: one click instead of quitting and reopening by hand
-            message = "\(plugin.name) \(plugin.version) is installed and starts when Notcholino restarts."
+            message = String(localized: "\(plugin.name) \(plugin.version) is installed and starts when Notcholino restarts.")
             needsRestart.append(plugin.name)
             return
         }
         guard let loaded = pluginManager.load(bundleAt: destination), loaded.pluginIdentifier == plugin.id else {
             try? FileManager.default.removeItem(at: destination)
-            throw StoreError.message("\(plugin.name) is not compatible with this version of Notcholino.")
+            throw StoreError.message(String(localized: "\(plugin.name) is not compatible with this version of Notcholino."))
         }
         message = nil
     }
@@ -329,7 +329,7 @@ final class PluginStore: ObservableObject {
         process.arguments = ["-x", "-k", zip.path, directory.path]
         try process.run()
         process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw StoreError.message("Could not unpack the download.") }
+        guard process.terminationStatus == 0 else { throw StoreError.message(String(localized: "Could not unpack the download.")) }
     }
 
     private enum StoreError: Error {

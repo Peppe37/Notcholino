@@ -68,7 +68,7 @@ final class NotchyAssistant: ObservableObject {
     /// Files sent from the right-click menu in Finder
     func send(files: [URL]) {
         guard let url = files.first else { return }
-        let extra = files.count > 1 ? " (and \(files.count - 1) more: only the first is read)" : ""
+        let extra = files.count > 1 ? String(localized: " (and \(files.count - 1) more: only the first is read)") : ""
         let name = url.lastPathComponent
         if let image = NSImage(contentsOf: url), let png = Self.png(image) {
             run(label: name + extra, prompt: "Describe what is in this image in one or two short sentences. If it contains text, say what it says.",
@@ -76,7 +76,7 @@ final class NotchyAssistant: ObservableObject {
             return
         }
         guard let text = Self.readText(url) else {
-            finish(.failed("I can't read \(name) yet. Text, code, notes and PDFs work."))
+            finish(.failed(String(localized: "I can't read \(name) yet. Text, code, notes and PDFs work.")))
             return
         }
         run(label: name + extra, prompt: "This is the file \"\(name)\". Summarize it in a few short lines, or give its outline if it is long.\n\n\(text.prefix(14_000))", image: nil, fresh: true)
@@ -90,14 +90,14 @@ final class NotchyAssistant: ObservableObject {
     func transcribeAndAsk(_ file: URL) {
         guard NotchySettings.shared.enabled else { return }
         task?.cancel()
-        state = .thinking("Writing down what you said")
+        state = .thinking(String(localized: "Writing down what you said"))
         NotchyPresence.shared.peek(mood: .thinking, seconds: 90)
         task = Task { @MainActor [weak self] in
             defer { try? FileManager.default.removeItem(at: file) }
             do {
                 let said = try await NotchyTranscriber.transcribe(file)
                 guard !Task.isCancelled else { return }
-                guard !said.isEmpty else { self?.finish(.failed("I didn't catch that.")); return }
+                guard !said.isEmpty else { self?.finish(.failed(String(localized: "I didn't catch that."))); return }
                 self?.ask(said)
             } catch {
                 guard !Task.isCancelled else { return }
@@ -112,7 +112,7 @@ final class NotchyAssistant: ObservableObject {
         if NotchySettings.shared.providerID(for: .text) == nil {
             // Without an AI, what is said is understood as what is written
             if let intent = NotchyUnderstanding.read(spoken).first, !{ if case .ask = intent { true } else { false } }() { perform(intent) }
-            else { finish(.failed("Choose an AI in Settings to ask questions. Timers, reminders and sums work without one.")) }
+            else { finish(.failed(String(localized: "Choose an AI in Settings to ask questions. Timers, reminders and sums work without one."))) }
             return
         }
         if NotchySettings.shared.voiceCommands { route(spoken); return }
@@ -148,7 +148,7 @@ final class NotchyAssistant: ObservableObject {
                 let command = NotchyCommands.parse(raw)
                 if case .answer(let text) = command {
                     if !text.isEmpty { self?.remember(prompt, answer: text) }
-                    self?.finish(text.isEmpty ? .failed("It had nothing to say.") : .reply(text))
+                    self?.finish(text.isEmpty ? .failed(String(localized: "It had nothing to say.")) : .reply(text))
                     return
                 }
                 if case .agenda(let from, let to, let ifEmpty) = command {
@@ -219,14 +219,14 @@ final class NotchyAssistant: ObservableObject {
             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string)
             tell("\(value) copied")
         case .open(let name):
-            guard let url = NotchyFinder.find(name) else { asked = name; finish(.failed("There is no app or folder called \(name) on this Mac.")); return }
+            guard let url = NotchyFinder.find(name) else { asked = name; finish(.failed(String(localized: "There is no app or folder called \(name) on this Mac."))); return }
             NSWorkspace.shared.open(url)
             NotchyStage.shared.close(after: 0)
         case .site(let url):
             NSWorkspace.shared.open(url)
             NotchyStage.shared.close(after: 0)
-        case .money(let amount, let from, let to): look(up: "\(NotchySums.write(amount)) \(from) in \(to)") { try await NotchyTools.exchange(amount, from: from, to: to) }
-        case .clock(let place): look(up: "Time in \(place)") { try await NotchyTools.clock(in: place) }
+        case .money(let amount, let from, let to): look(up: String(localized: "\(NotchySums.write(amount)) \(from) in \(to)")) { try await NotchyTools.exchange(amount, from: from, to: to) }
+        case .clock(let place): look(up: String(localized: "Time in \(place)")) { try await NotchyTools.clock(in: place) }
         case .weather(let question): look(up: question) { await NotchyTools.weatherReply(for: question) }
         case .ask(let question):
             guard NotchySettings.shared.providerID(for: .text) != nil else { NotchyBridge.shared.host?.openSettings(); return }
@@ -269,7 +269,7 @@ final class NotchyAssistant: ObservableObject {
 
     private func tell(_ text: String) {
         did = text
-        if !NotchyStage.shared.pageVisible { NotchyBridge.shared.popup(icon: "checkmark", title: "Done", subtitle: text, seconds: 4) }
+        if !NotchyStage.shared.pageVisible { NotchyBridge.shared.popup(icon: "checkmark", title: String(localized: "Done"), subtitle: text, seconds: 4) }
         didTask?.cancel()
         didTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 20_000_000_000)
@@ -283,7 +283,7 @@ final class NotchyAssistant: ObservableObject {
         task?.cancel()
         state = .thinking("what you said")
         NotchyPresence.shared.peek(mood: .thinking, seconds: seconds + 1)
-        NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: "Notchy is reading…", subtitle: "what you said", seconds: seconds, opensPage: true)
+        NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: String(localized: "Notchy is reading…"), subtitle: "what you said", seconds: seconds, opensPage: true)
         task = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             if !Task.isCancelled { self?.finish(.reply(text)) }
@@ -299,7 +299,7 @@ final class NotchyAssistant: ObservableObject {
             await action()
             NotchyDay.shared.refresh()
             // On its page the thing is seen to go
-            if self?.did != nil { self?.did = nil } else { self?.finish(.reply("Undone.")) }
+            if self?.did != nil { self?.did = nil } else { self?.finish(.reply(String(localized: "Undone."))) }
         }
     }
 
@@ -329,14 +329,14 @@ final class NotchyAssistant: ObservableObject {
     /// the text provider. Only titles and times are sent: no places, notes or attendees.
     func planDay() {
         guard NotchyBridge.shared.hasCalendarAccess() else {
-            finish(.failed("I can't see your calendar yet. Allow Calendar in Settings → General → Permissions."))
+            finish(.failed(String(localized: "I can't see your calendar yet. Allow Calendar in Settings → General → Permissions.")))
             return
         }
         let now = Date()
         let clock = DateFormatter(); clock.dateFormat = "HH:mm"
         let lines = Self.agendaLines()
         guard !lines.isEmpty else {
-            finish(.reply("Nothing left on your calendar today. The rest of the day is yours."))
+            finish(.reply(String(localized: "Nothing left on your calendar today. The rest of the day is yours.")))
             return
         }
         let prompt = """
@@ -346,12 +346,12 @@ final class NotchyAssistant: ObservableObject {
             Help me organise it: what comes next, where there is free time, and one useful suggestion. \
             Three or four short lines at most.
             """
-        run(label: "Your day", prompt: prompt, image: nil, fresh: true)
+        run(label: String(localized: "Your day"), prompt: prompt, image: nil, fresh: true)
     }
 
     private func run(label: String, prompt: String, image: Data?, task kind: NotchyTask = .text, tools: String? = nil, fresh: Bool = false) {
         guard NotchySettings.shared.enabled else {
-            NotchyBridge.shared.popup(icon: "face.smiling", title: "Notchy is off", subtitle: "Turn it on in Settings → Notchy", seconds: 4)
+            NotchyBridge.shared.popup(icon: "face.smiling", title: String(localized: "Notchy is off"), subtitle: String(localized: "Turn it on in Settings → Notchy"), seconds: 4)
             return
         }
         task?.cancel()
@@ -360,7 +360,7 @@ final class NotchyAssistant: ObservableObject {
         state = .thinking(label)
         NotchyPresence.shared.peek(mood: .thinking, seconds: 90)
         if !NotchyStage.shared.pageVisible {
-            NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: "Notchy is reading…", subtitle: label, seconds: 4, opensPage: true)
+            NotchyBridge.shared.popup(icon: "ellipsis.bubble", title: String(localized: "Notchy is reading…"), subtitle: label, seconds: 4, opensPage: true)
         }
         task = Task { @MainActor [weak self] in
             do {
@@ -372,7 +372,7 @@ final class NotchyAssistant: ObservableObject {
                 guard !Task.isCancelled else { return }
                 let clean = answer.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !clean.isEmpty { self?.remember(full, image: image, answer: clean) }
-                self?.finish(clean.isEmpty ? .failed("It had nothing to say.") : .reply(clean))
+                self?.finish(clean.isEmpty ? .failed(String(localized: "It had nothing to say.")) : .reply(clean))
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.finish(.failed(error.localizedDescription))
@@ -401,7 +401,7 @@ final class NotchyAssistant: ObservableObject {
             NotchyPresence.shared.peek(mood: .sleepy, seconds: 4)
             NotchyStage.shared.close(after: NotchyStage.readingTime(why))
             if onPage { return }
-            NotchyBridge.shared.popup(icon: "exclamationmark.bubble", title: "Notchy could not", subtitle: String(why.prefix(110)), tint: .orange, seconds: 8, opensPage: true)
+            NotchyBridge.shared.popup(icon: "exclamationmark.bubble", title: String(localized: "Notchy could not"), subtitle: String(why.prefix(110)), tint: .orange, seconds: 8, opensPage: true)
         default: break
         }
     }

@@ -49,18 +49,18 @@ struct DrizzleSky: Equatable {
     /// The WMO weather codes
     static func words(_ code: Int) -> String {
         switch code {
-        case 0: "Clear"
-        case 1: "Mostly clear"
-        case 2: "Some clouds"
-        case 3: "Cloudy"
-        case 45, 48: "Fog"
+        case 0: String(localized: "Clear sky")
+        case 1: String(localized: "Mostly clear")
+        case 2: String(localized: "Some clouds")
+        case 3: String(localized: "Cloudy")
+        case 45, 48: String(localized: "Fog")
         case 51...57: "Drizzle"
-        case 61, 80: "Light rain"
-        case 63, 66, 81: "Rain"
-        case 65, 67, 82: "Heavy rain"
-        case 71...77, 85, 86: "Snow"
-        case 95...99: "Thunderstorm"
-        default: "Cloudy"
+        case 61, 80: String(localized: "Light rain")
+        case 63, 66, 81: String(localized: "Rain")
+        case 65, 67, 82: String(localized: "Heavy rain")
+        case 71...77, 85, 86: String(localized: "Snow")
+        case 95...99: String(localized: "Thunderstorm")
+        default: String(localized: "Cloudy")
         }
     }
     static func icon(_ code: Int, isDay: Bool) -> String {

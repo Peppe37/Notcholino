@@ -28,7 +28,7 @@ struct NotchyShortcut: Codable, Equatable {
     }
 
     static func modifierName(_ code: UInt32) -> String? {
-        ["63": "Fn", "58": "Left ⌥", "61": "Right ⌥", "55": "Left ⌘", "54": "Right ⌘", "59": "Left ⌃", "62": "Right ⌃", "56": "Left ⇧", "60": "Right ⇧"]["\(code)"]
+        ["63": "Fn", "58": String(localized: "Left ⌥"), "61": String(localized: "Right ⌥"), "55": String(localized: "Left ⌘"), "54": String(localized: "Right ⌘"), "59": String(localized: "Left ⌃"), "62": String(localized: "Right ⌃"), "56": String(localized: "Left ⇧"), "60": String(localized: "Right ⇧")]["\(code)"]
     }
 
     static func carbonMask(_ f: NSEvent.ModifierFlags) -> UInt32 {
@@ -47,7 +47,7 @@ struct NotchyShortcut: Codable, Equatable {
         if f.contains(.option) { s += "⌥" }
         if f.contains(.shift) { s += "⇧" }
         if f.contains(.command) { s += "⌘" }
-        let key = event.keyCode == 49 ? "Space" : (event.charactersIgnoringModifiers ?? "").uppercased()
+        let key = event.keyCode == 49 ? String(localized: "Space") : (event.charactersIgnoringModifiers ?? "").uppercased()
         return s + " " + key
     }
 }
@@ -207,9 +207,9 @@ final class NotchyVoice: ObservableObject {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: start()
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { NotchyBridge.shared.popup(icon: "mic.fill", title: "Microphone allowed", subtitle: "Use the shortcut again to talk", seconds: 4) } } }
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { NotchyBridge.shared.popup(icon: "mic.fill", title: String(localized: "Microphone allowed"), subtitle: String(localized: "Use the shortcut again to talk"), seconds: 4) } } }
         default:
-            NotchyBridge.shared.popup(icon: "mic.slash.fill", title: "Notchy can't hear you", subtitle: "Allow the microphone in System Settings → Privacy & Security", tint: .orange, seconds: 6)
+            NotchyBridge.shared.popup(icon: "mic.slash.fill", title: String(localized: "Notchy can't hear you"), subtitle: String(localized: "Allow the microphone in System Settings → Privacy & Security"), tint: .orange, seconds: 6)
         }
     }
 
@@ -228,7 +228,7 @@ final class NotchyVoice: ObservableObject {
         startedAt = Date()
         NotchyPresence.shared.peek(mood: .curious, seconds: 70)
         if !onPage, !NotchySettings.shared.opensWhileTalking {
-            NotchyBridge.shared.popup(icon: "mic.fill", title: "Listening…", subtitle: handsFree ? "Tap the key again when you are done" : "Let go when you are done", seconds: 15)
+            NotchyBridge.shared.popup(icon: "mic.fill", title: String(localized: "Listening…"), subtitle: handsFree ? String(localized: "Tap the key again when you are done") : String(localized: "Let go when you are done"), seconds: 15)
         }
         // Never listen for more than a minute, even if the keys stay down
         stopTask = Task { @MainActor [weak self] in
@@ -330,7 +330,7 @@ enum NotchyTranscriber {
         case .elevenLabs:
             return try await multipart(url: base + "/v1/speech-to-text", headers: ["xi-api-key": key], field: "model_id", value: model, audio: audio)
         case .anthropic:
-            throw NotchyAIError(message: "\(provider.name) can't turn voice into text.")
+            throw NotchyAIError(message: String(localized: "\(provider.name) can't turn voice into text."))
         }
     }
 
@@ -354,9 +354,9 @@ enum NotchyTranscriber {
     /// The Mac's own recogniser: free, and on the device when the language allows it
     private static func onDevice(_ file: URL) async throws -> String {
         let status = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) } }
-        guard status == .authorized else { throw NotchyAIError(message: "Allow Speech Recognition in System Settings → Privacy & Security.") }
+        guard status == .authorized else { throw NotchyAIError(message: String(localized: "Allow Speech Recognition in System Settings → Privacy & Security.")) }
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: NotchySettings.shared.replyLanguageLocale)), recognizer.isAvailable else {
-            throw NotchyAIError(message: "The Mac can't recognise speech in this language right now.")
+            throw NotchyAIError(message: String(localized: "The Mac can't recognise speech in this language right now."))
         }
         let request = SFSpeechURLRecognitionRequest(url: file)
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }

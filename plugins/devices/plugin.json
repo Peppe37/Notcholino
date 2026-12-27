@@ -5,7 +5,7 @@
   "description": "Battery levels for your AirPods, mouse, keyboard and other Bluetooth devices.",
   "author": "Giuseppe",
   "icon": "airpodspro",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "The button shows whichever device is lowest. Open it to see them all, with each AirPod and the case listed separately. A device appears only if it reports its battery to macOS, and some don't.",

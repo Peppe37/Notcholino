@@ -1,5 +1,9 @@
 # Vikunja changelog
 
+## [0.3.1] - 2026-12-27
+
+- In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
+
 ## [0.3.0] - 2026-12-27
 
 - A new look, in the colors of your theme: wider columns, larger cards, and one clear button to add a task.

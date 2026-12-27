@@ -5,7 +5,7 @@
   "description": "Tells you when an app starts using the microphone or the camera.",
   "author": "Giuseppe",
   "icon": "eye",
-  "version": "0.2.0-alpha",
+  "version": "0.2.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
   "details": "A message appears when either one starts, with the name of the app using the microphone when macOS gives it. In Settings you can add an icon beside the notch that stays while they are on, orange for the microphone and green for the camera. Watcher has no page or button, and it never listens or looks: it only asks macOS whether they are on.",

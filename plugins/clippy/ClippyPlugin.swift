@@ -18,7 +18,7 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: ClippyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "The last things you copied, each looking like what it is, ready to copy again." }
+    var pluginDescription: String { String(localized: "The last things you copied, each looking like what it is, ready to copy again.") }
 
     // MARK: History
 
@@ -33,7 +33,7 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
                 let flat = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
                 return flat.count > 60 ? String(flat.prefix(60)) + "…" : flat
             case .image(_, let label): return label
-            case .files(let urls): return urls.count == 1 ? urls[0].lastPathComponent : "\(urls[0].lastPathComponent) and \(urls.count - 1) more"
+            case .files(let urls): return urls.count == 1 ? urls[0].lastPathComponent : String(localized: "\(urls[0].lastPathComponent) and \(urls.count - 1) more")
             }
         }
 
@@ -95,7 +95,7 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
         } else if let text = board.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             entry = .text(text)
         } else if let image = NSImage(pasteboard: board) {
-            entry = .image(image, label: "Image \(Int(image.size.width))×\(Int(image.size.height))")
+            entry = .image(image, label: String(localized: "Image \(Int(image.size.width))×\(Int(image.size.height))"))
         } else {
             entry = nil
         }
@@ -110,26 +110,26 @@ final class ClippyPlugin: NSObject, NotcholinoPlugin {
 
     var isActive: Bool { false }
     var controlCenterIcon: String { "doc.on.clipboard" }
-    var statusText: String { clips.isEmpty ? "" : (clips.count == 1 ? "1 thing" : "\(clips.count) things") }
+    var statusText: String { clips.isEmpty ? "" : (clips.count == 1 ? String(localized: "1 thing") : "\(clips.count) things") }
     /// Things that look like what they are (Notcholino 1.6.0 and later)
     func makePageView() -> NSView { LevelHost(rootView: ClippyPage(plugin: self)) }
 
     func menuItems() -> [[String: Any]] {
         check()
-        guard !clips.isEmpty else { return [["header": "What you copy will show up here"]] }
-        var items: [[String: Any]] = [["header": "Click to copy again"]]
+        guard !clips.isEmpty else { return [["header": String(localized: "What you copy will show up here")]] }
+        var items: [[String: Any]] = [["header": String(localized: "Click to copy again")]]
         for (i, clip) in clips.enumerated() {
             items.append(["id": "copy:\(i)", "title": clip.entry.title, "wide": true])
         }
-        items.append(["id": "clear", "title": "Clear", "destructive": true])
+        items.append(["id": "clear", "title": String(localized: "Clear"), "destructive": true])
         return items
     }
 
     func settingsItems() -> [[String: Any]] {
-        [["stepper": "Things to keep", "id": "limit", "value": limit, "min": Self.limits.lowerBound, "max": Self.limits.upperBound, "step": 5],
-         ["header": "Links"],
-         ["id": "sites", "title": "Show the title and picture of the page", "checked": ClipPreviews.showsSites],
-         ["header": "Clippy asks the site for them when you open its page. Addresses that sign you in are left alone."]]
+        [["stepper": String(localized: "Things to keep"), "id": "limit", "value": limit, "min": Self.limits.lowerBound, "max": Self.limits.upperBound, "step": 5],
+         ["header": String(localized: "Links")],
+         ["id": "sites", "title": String(localized: "Show the title and picture of the page"), "checked": ClipPreviews.showsSites],
+         ["header": String(localized: "Clippy asks the site for them when you open its page. Addresses that sign you in are left alone.")]]
     }
 
     func performMenuAction(_ id: String) {

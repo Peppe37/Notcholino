@@ -42,15 +42,15 @@ private struct PrompterWriter: View {
             }
             HStack(spacing: 8) {
                 if store.text.isEmpty {
-                    PrompterButton(title: "Paste") { if let s = NSPasteboard.general.string(forType: .string) { store.setText(s) } }
+                    PrompterButton(title: String(localized: "Paste")) { if let s = NSPasteboard.general.string(forType: .string) { store.setText(s) } }
                 } else {
                     PrompterSpeed()
                     Text(PrompterStore.clock(store.secondsLeft)).font(Level.font(14))
                         .foregroundStyle(Level.secondary).help("Time left at this speed")
                 }
                 Spacer(minLength: 4)
-                if store.read > 0 { PrompterButton(title: "Restart") { begin(fromTheTop: true) } }
-                PrompterButton(title: store.read > 0 ? "Continue" : "Start", main: true) { begin(fromTheTop: false) }
+                if store.read > 0 { PrompterButton(title: String(localized: "Restart")) { begin(fromTheTop: true) } }
+                PrompterButton(title: store.read > 0 ? String(localized: "Continue") : String(localized: "Start"), main: true) { begin(fromTheTop: false) }
                     .disabled(store.words == 0).opacity(store.words == 0 ? 0.4 : 1)
             }
         }
@@ -89,9 +89,9 @@ private struct PrompterSpeed: View {
     @ObservedObject private var store = PrompterStore.shared
     var body: some View {
         HStack(spacing: 0) {
-            PrompterIcon(symbol: "minus", name: "Slower") { store.speed -= 10 }
+            PrompterIcon(symbol: "minus", name: String(localized: "Slower")) { store.speed -= 10 }
             Text("\(store.speed) words/min").font(Level.font(14)).frame(minWidth: 100)
-            PrompterIcon(symbol: "plus", name: "Faster") { store.speed += 10 }
+            PrompterIcon(symbol: "plus", name: String(localized: "Faster")) { store.speed += 10 }
         }
         .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(Level.raised)))
     }
@@ -194,12 +194,12 @@ private struct PrompterReader: View {
         Glass(level: store.fraction, edge: .leading, moving: store.mode == .rolling, wave: 3, length: 40, radius: 14, empty: Level.raised) {
             HStack(spacing: 4) {
                 PrompterIcon(symbol: moves ? "pause.fill" : store.mode == .ended ? "arrow.counterclockwise" : "play.fill",
-                             name: moves ? "Pause" : store.mode == .ended ? "Start again" : "Go on") { store.toggle() }
-                PrompterIcon(symbol: "gobackward.5", name: "Back 5 seconds") { store.back() }
+                             name: moves ? String(localized: "Pause") : store.mode == .ended ? String(localized: "Start again") : String(localized: "Go on")) { store.toggle() }
+                PrompterIcon(symbol: "gobackward.5", name: String(localized: "Back 5 seconds")) { store.back() }
                 Text(PrompterStore.clock(store.secondsLeft)).font(Level.font(15, .semibold)).accessibilityLabel("Time left")
                 Spacer(minLength: 4)
                 PrompterSpeed(plain: true)
-                PrompterIcon(symbol: "xmark", name: "Close") { store.stop() }
+                PrompterIcon(symbol: "xmark", name: String(localized: "Close")) { store.stop() }
             }
             .padding(4)
         }

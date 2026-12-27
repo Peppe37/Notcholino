@@ -34,7 +34,7 @@ final class NudgeCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
             let output = AVCaptureVideoDataOutput()
             guard let camera, let input = try? AVCaptureDeviceInput(device: camera),
                   session.canAddInput(input), session.canAddOutput(output) else {
-                DispatchQueue.main.async { self.onFailure?("No camera available") }
+                DispatchQueue.main.async { self.onFailure?(String(localized: "No camera available")) }
                 return
             }
             session.beginConfiguration()
@@ -51,7 +51,7 @@ final class NudgeCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
             session.commitConfiguration()
             self.errorObserver = NotificationCenter.default.addObserver(
                 forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { [weak self] _ in
-                    self?.onFailure?("The camera stopped")
+                    self?.onFailure?(String(localized: "The camera stopped"))
                 }
             self.session = session
             session.startRunning()

@@ -16,7 +16,7 @@ final class PickerPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: PickerPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Copies the color of any pixel on your screen as HEX, RGB or HSL." }
+    var pluginDescription: String { String(localized: "Copies the color of any pixel on your screen as HEX, RGB or HSL.") }
 
     // MARK: State
 
@@ -42,13 +42,13 @@ final class PickerPlugin: NSObject, NotcholinoPlugin {
 
     var isActive: Bool { picking }
     var controlCenterIcon: String { "eyedropper" }
-    var statusText: String { picking ? "Click a pixel" : "" }
+    var statusText: String { picking ? String(localized: "Click a pixel") : "" }
 
     func menuItems() -> [[String: Any]] {
-        var items: [[String: Any]] = [["id": "pick", "title": "Pick a color", "wide": true], ["header": "Copy as"]]
+        var items: [[String: Any]] = [["id": "pick", "title": String(localized: "Pick a color"), "wide": true], ["header": String(localized: "Copy as")]]
         for (id, title) in Self.formats { items.append(["id": "format:\(id)", "title": title, "checked": format == id]) }
         if !recent.isEmpty {
-            items.append(["header": "Recent"])
+            items.append(["header": String(localized: "Recent")])
             for (i, hex) in recent.enumerated() { items.append(["id": "again:\(i)", "title": "#\(hex)   \(Self.string(forHex: hex, format: format))", "wide": true]) }
         }
         return items
@@ -87,7 +87,7 @@ final class PickerPlugin: NSObject, NotcholinoPlugin {
         let text = Self.string(forHex: hex, format: format)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        popup?(["title": text, "subtitle": "Copied", "icon": "eyedropper.full", "color": "#\(hex)", "seconds": 3.0])
+        popup?(["title": text, "subtitle": String(localized: "Copied"), "icon": "eyedropper.full", "color": "#\(hex)", "seconds": 3.0])
     }
 
     /// "#FF8800", "rgb(255, 136, 0)" or "hsl(32, 100%, 50%)"

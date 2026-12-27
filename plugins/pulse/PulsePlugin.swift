@@ -12,7 +12,7 @@ final class PulsePlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Pulse" }
     var pluginVersion: String { Bundle(for: PulsePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Processor, memory, disk and network of your Mac at a glance." }
+    var pluginDescription: String { String(localized: "Processor, memory, disk and network of your Mac at a glance.") }
 
     let stats = PulseStats()
 
@@ -45,13 +45,13 @@ final class PulsePlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         guard let r = stats.last else { return settingsItems() }
-        return [["info": "Processor", "value": Self.percent(r.cpu)],
-                ["info": "Memory", "value": "\(Self.percent(r.memory)), \(PulseMeter.size(Double(r.memoryUsed)))"],
-                ["info": "Disk", "value": "\(PulseMeter.size(Double(r.diskFree))) free"],
-                ["info": "Network", "value": "\(PulseMeter.size(r.down))/s down, \(PulseMeter.size(r.up))/s up"]] + settingsItems()
+        return [["info": String(localized: "Processor"), "value": Self.percent(r.cpu)],
+                ["info": String(localized: "Memory"), "value": "\(Self.percent(r.memory)), \(PulseMeter.size(Double(r.memoryUsed)))"],
+                ["info": String(localized: "Disk"), "value": String(localized: "\(PulseMeter.size(Double(r.diskFree))) free")],
+                ["info": String(localized: "Network"), "value": String(localized: "\(PulseMeter.size(r.down))/s down, \(PulseMeter.size(r.up))/s up")]] + settingsItems()
     }
     func settingsItems() -> [[String: Any]] {
-        [["header": "On the button"]] + PulseStats.Kind.allCases.map { ["id": $0.rawValue, "title": $0.name, "checked": stats.shown == $0] }
+        [["header": String(localized: "On the button")]] + PulseStats.Kind.allCases.map { ["id": $0.rawValue, "title": $0.name, "checked": stats.shown == $0] }
     }
     func performMenuAction(_ id: String) { if let kind = PulseStats.Kind(rawValue: id) { stats.shown = kind } }
     func pluginWillUnload() { stats.close() }
@@ -59,7 +59,7 @@ final class PulsePlugin: NSObject, NotcholinoPlugin {
 
 final class PulseStats: ObservableObject {
     enum Kind: String, CaseIterable { case cpu, memory, disk, network
-        var name: String { switch self { case .cpu: "Processor"; case .memory: "Memory"; case .disk: "Disk"; case .network: "Network" } }
+        var name: String { switch self { case .cpu: String(localized: "Processor"); case .memory: String(localized: "Memory"); case .disk: String(localized: "Disk"); case .network: String(localized: "Network") } }
     }
 
     @Published private(set) var last: PulseMeter.Reading?

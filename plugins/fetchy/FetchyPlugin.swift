@@ -12,7 +12,7 @@ final class FetchyPlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Fetchy" }
     var pluginVersion: String { Bundle(for: FetchyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Tells you when a download is finished, and keeps the last ones at hand." }
+    var pluginDescription: String { String(localized: "Tells you when a download is finished, and keeps the last ones at hand.") }
 
     let files = FetchyFiles()
     func setPopupHandler(_ handler: @escaping ([String: Any]) -> Void) { files.say = handler }
@@ -22,14 +22,14 @@ final class FetchyPlugin: NSObject, NotcholinoPlugin {
     var isActive: Bool { files.isOn }
     var controlCenterIcon: String { files.isOn ? "arrow.down.circle.fill" : "arrow.down.circle" }
     var controlCenterLevel: Double { -1 }
-    var statusText: String { files.isOn ? files.list.first?.name ?? "" : "Off" }
+    var statusText: String { files.isOn ? files.list.first?.name ?? "" : String(localized: "Off") }
     func makePageView() -> NSView { LevelHost(rootView: FetchyPage(files: files)) }
 
     // MARK: Options
 
-    func menuItems() -> [[String: Any]] { [["id": "switch", "title": files.isOn ? "Stop" : "Start", "checked": files.isOn], ["id": "folder", "title": "Open Downloads"]] }
-    func settingsItems() -> [[String: Any]] { [["id": "switch", "title": "Tell me when a download is finished", "checked": files.isOn, "wide": true]] }
-    func shortcutActions() -> [[String: String]] { [["id": "folder", "title": "Open Downloads"]] }
+    func menuItems() -> [[String: Any]] { [["id": "switch", "title": files.isOn ? String(localized: "Stop") : String(localized: "Start"), "checked": files.isOn], ["id": "folder", "title": String(localized: "Open Downloads")]] }
+    func settingsItems() -> [[String: Any]] { [["id": "switch", "title": String(localized: "Tell me when a download is finished"), "checked": files.isOn, "wide": true]] }
+    func shortcutActions() -> [[String: String]] { [["id": "folder", "title": String(localized: "Open Downloads")]] }
     func performMenuAction(_ id: String) {
         switch id {
         case "switch": files.set(!files.isOn)
@@ -72,7 +72,7 @@ final class FetchyFiles: ObservableObject {
 
     private func tell(_ new: [FetchyFile]) {
         guard let f = new.first else { return }
-        say(["title": new.count == 1 ? f.name : "\(new.count) files downloaded", "subtitle": new.count == 1 ? Self.detail(f, "Downloaded") : f.name + " and more", "icon": "arrow.down.circle.fill", "seconds": 5.0])
+        say(["title": new.count == 1 ? f.name : String(localized: "\(new.count) files downloaded"), "subtitle": new.count == 1 ? Self.detail(f, String(localized: "Downloaded")) : f.name + String(localized: " and more"), "icon": "arrow.down.circle.fill", "seconds": 5.0])
     }
     static func detail(_ f: FetchyFile, _ word: String) -> String { f.size > 1 ? "\(word), \(ByteCountFormatter.string(fromByteCount: f.size, countStyle: .file))" : word }
 

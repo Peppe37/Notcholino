@@ -64,7 +64,7 @@ struct JotterPage: View {
                     Button { store.create() } label: {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
-                            Text(store.notes.isEmpty ? "Write your first note" : "New").font(Level.font(14, .semibold))
+                            Text(store.notes.isEmpty ? String(localized: "Write your first note") : String(localized: "New")).font(Level.font(14, .semibold))
                         }
                         .foregroundStyle(Level.ink)
                         .frame(width: store.notes.isEmpty ? 240 : 80)
@@ -100,7 +100,7 @@ struct JotterPage: View {
                     .lineSpacing(1)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Text(note.isInAppleNotes ? "In Apple Notes" : note.changed.formatted(.relative(presentation: .named).locale(Locale(identifier: "en"))))
+                Text(note.isInAppleNotes ? String(localized: "In Apple Notes") : note.changed.formatted(.relative(presentation: .named)))
                     .font(Level.font(12)).opacity(0.75).lineLimit(1)
                     .padding(.trailing, 14)
             }
@@ -133,7 +133,7 @@ private struct JotterEditor: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 4) {
-                tool("chevron.left", "All notes") { store.close() }
+                tool("chevron.left", String(localized: "All notes")) { store.close() }
                 ForEach(JotterPaper.allCases) { paper in
                     Button { store.setPaper(paper, of: note.id) } label: {
                         Circle().fill(paper.fill)
@@ -143,10 +143,10 @@ private struct JotterEditor: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(paper.name).accessibilityLabel("\(paper.name) paper")
+                    .help(paper.name).accessibilityLabel(paper.name)
                 }
                 Spacer(minLength: 4)
-                tool("trash", "Delete") { store.delete(note.id) }
+                tool("trash", String(localized: "Delete")) { store.delete(note.id) }
                 saveButton(ink)
             }
             .padding(.trailing, 12)
@@ -171,7 +171,7 @@ private struct JotterEditor: View {
         Button {
             if note.isInAppleNotes { store.showInAppleNotes(note) } else { store.saveToAppleNotes(note.id) }
         } label: {
-            Text(saving ? "Saving" : note.isInAppleNotes ? "Show in Notes" : note.appleNoteID == nil ? "Save to Notes" : "Save a new copy")
+            Text(saving ? String(localized: "Saving") : note.isInAppleNotes ? String(localized: "Show in Notes") : note.appleNoteID == nil ? String(localized: "Save to Notes") : String(localized: "Save a new copy"))
                 .font(Level.font(13, .semibold))
                 .foregroundStyle(note.paper.fill)
                 .padding(.horizontal, 12)

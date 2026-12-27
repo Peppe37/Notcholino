@@ -34,7 +34,7 @@ final class PluginShortcuts: ObservableObject {
                 mask |= UInt32(bit)
                 symbols += symbol
             }
-            let names: [UInt16: String] = [36: "Return", 48: "Tab", 49: "Space", 51: "Delete",
+            let names: [UInt16: String] = [36: String(localized: "Return"), 48: String(localized: "Tab"), 49: String(localized: "Space"), 51: String(localized: "Delete"),
                                              123: "←", 124: "→", 125: "↓", 126: "↑"]
             let characters = event.charactersIgnoringModifiers ?? ""
             let key: String
@@ -156,7 +156,7 @@ final class PluginShortcuts: ObservableObject {
             guard !event.isARepeat else { return nil }
             candidate = Key(event: event)
             if candidate == nil {
-                self.errors[id] = "Press Control, Option or Command with another key. Esc cancels."
+                self.errors[id] = String(localized: "Press Control, Option or Command with another key. Esc cancels.")
             }
             return nil
         }
@@ -172,11 +172,11 @@ final class PluginShortcuts: ObservableObject {
 
     private func capture(_ key: Key, for id: String) {
         if let conflict = targets.first(where: { $0.id != id && bindings[$0.id]?.key?.matches(key) == true }) {
-            errors[id] = "Already assigned to \(conflict.name). Choose another shortcut."
+            errors[id] = String(localized: "Already assigned to \(conflict.name). Choose another shortcut.")
             return
         }
         guard register(key, for: id) else {
-            errors[id] = "macOS could not register this combination. Choose another shortcut."
+            errors[id] = String(localized: "macOS could not register this combination. Choose another shortcut.")
             return
         }
         let existing = bindings[id] ?? Binding()
@@ -198,7 +198,7 @@ final class PluginShortcuts: ObservableObject {
         for id in ids.sorted() where registrations[id] == nil {
             guard let key = bindings[id]?.key else { continue }
             if register(key, for: id) { errors[id] = nil }
-            else { errors[id] = "This shortcut is unavailable. Record another combination." }
+            else { errors[id] = String(localized: "This shortcut is unavailable. Record another combination.") }
         }
     }
 

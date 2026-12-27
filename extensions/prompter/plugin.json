@@ -7,7 +7,7 @@
   "description": "A teleprompter right under the camera, scrolling at the speed you speak.",
   "author": "Giuseppe",
   "icon": "text.alignleft",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 1,
   "minAppVersion": "1.11.0",
   "category": "Productivity",

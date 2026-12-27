@@ -1,5 +1,9 @@
 # Notchy
 
+## [0.5.1-beta] - 2026-12-27
+
+- In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
+
 ## [0.5.0-beta] - 2026-12-27
 
 - A new Notchy: a soft little square with a notch in its head. It holds liquid, and fills up as you tick off your day.

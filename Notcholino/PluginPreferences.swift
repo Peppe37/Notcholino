@@ -16,25 +16,25 @@ struct PluginShortcutAction: Identifiable {
 
     static func actions(for plugin: NotcholinoPlugin) -> [Self] {
         let id = plugin.pluginIdentifier
-        let title = id == "clippy" ? "Open clipboard history" : "Open in the notch"
+        let title = id == "clippy" ? String(localized: "Open clipboard history") : String(localized: "Open in the notch")
         var result = [Self(id: "open", title: title, command: .open)]
         if plugin.responds(to: #selector(NotcholinoPlugin.controlCenterButtonTapped)) {
             let primary: String
             switch id {
-            case "reader": primary = "Select text on screen"
-            case "scrolly": primary = "Toggle reverse scrolling"
-            case "tidy": primary = "Toggle desktop icons"
-            default: primary = "Run primary action"
+            case "reader": primary = String(localized: "Select text on screen")
+            case "scrolly": primary = String(localized: "Toggle reverse scrolling")
+            case "tidy": primary = String(localized: "Toggle desktop icons")
+            default: primary = String(localized: "Run primary action")
             }
             result.append(Self(id: "primary", title: primary, command: .button))
         }
         switch id {
-        case "clippy": result.append(menu("copy:0", "Copy most recent item"))
-        case "picker": result.append(menu("pick", "Pick a colour"))
-        case "espresso": result.append(Self(id: "toggle", title: "Toggle keep awake", command: .toggle(on: "indefinite", off: "off")))
-        case "tomato": result.append(Self(id: "toggle", title: "Start or stop the timer", command: .toggle(on: "start", off: "stop")))
+        case "clippy": result.append(menu("copy:0", String(localized: "Copy most recent item")))
+        case "picker": result.append(menu("pick", String(localized: "Pick a colour")))
+        case "espresso": result.append(Self(id: "toggle", title: String(localized: "Toggle keep awake"), command: .toggle(on: "indefinite", off: "off")))
+        case "tomato": result.append(Self(id: "toggle", title: String(localized: "Start or stop the timer"), command: .toggle(on: "start", off: "stop")))
         case "quicky":
-            result += [menu("lock", "Lock screen"), menu("display", "Turn off the display"), menu("saver", "Start screen saver")]
+            result += [menu("lock", String(localized: "Lock screen")), menu("display", String(localized: "Turn off the display")), menu("saver", String(localized: "Start screen saver"))]
         default: break
         }
         for entry in plugin.shortcutActions?() ?? [] {
@@ -56,9 +56,9 @@ struct PluginShortcutAction: Identifiable {
     /// The line under the name while the quick action is not running
     var idle: String {
         switch title {
-        case "Select text on screen": return "Copy text"
-        case "Pick a colour": return "Pick"
-        default: return "Off"
+        case String(localized: "Select text on screen"): return String(localized: "Copy text")
+        case String(localized: "Pick a colour"): return String(localized: "Pick")
+        default: return String(localized: "Off")
         }
     }
 
@@ -81,7 +81,7 @@ struct ExtensionShortcutAction: Identifiable {
     let title: String
 
     static func actions(for ext: NotcholinoExtension) -> [Self] {
-        var result = [Self(id: "open", title: "Open in the notch")]
+        var result = [Self(id: "open", title: String(localized: "Open in the notch"))]
         for entry in ext.shortcutActions?() ?? [] {
             guard let id = entry["id"], !id.isEmpty, let title = entry["title"], !title.isEmpty,
                   !result.contains(where: { $0.id == id }) else { continue }
@@ -103,7 +103,7 @@ enum PluginPreferences {
     static func status(reading: String, text: String, active: Bool, idle: String?) -> String {
         if !reading.isEmpty { return reading }
         if !text.isEmpty { return text }
-        return active ? "On" : (idle ?? "Open")
+        return active ? String(localized: "On") : (idle ?? String(localized: "Open"))
     }
 
     /// How full each option is when all of them are lengths of time ("5 s", "30 min", "2 hours"): the longest is a full glass.
@@ -114,9 +114,9 @@ enum PluginPreferences {
             let parts = title.lowercased().split(separator: " ")
             guard parts.count == 2, let n = Double(parts[0]), n > 0 else { return nil }
             switch parts[1] {
-            case "s", "sec", "second", "seconds": return n
-            case "m", "min", "minute", "minutes": return n * 60
-            case "h", "hour", "hours": return n * 3600
+            case "s", "sec", "second", "seconds", "secondo", "secondi": return n
+            case "m", "min", "minute", "minutes", "minuto", "minuti": return n * 60
+            case "h", "hour", "hours", "ora", "ore": return n * 3600
             default: return nil
             }
         }
@@ -128,8 +128,8 @@ enum PluginPreferences {
     static func guide(for plugin: NotcholinoPlugin) -> String? {
         if let guide = plugin.pluginUsage, !guide.isEmpty { return guide }
         switch plugin.pluginIdentifier {
-        case "closeme": return "A closed Mac that is running gets hot. Turn CloseMe off before you put it in a bag."
-        case "dusty": return "⌘⇧C ends it early."
+        case "closeme": return String(localized: "A closed Mac that is running gets hot. Turn CloseMe off before you put it in a bag.")
+        case "dusty": return String(localized: "⌘⇧C ends it early.")
         default: return nil
         }
     }

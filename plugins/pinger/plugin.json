@@ -5,7 +5,7 @@
   "description": "How fast your connection responds, in milliseconds, and whether a VPN is on.",
   "author": "Giuseppe",
   "icon": "network",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.8.0",
   "details": "The button shows the latency, green when it is quick and red when it is slow, or OFF when nothing answers. The page adds a graph of the last few minutes, the average, lost packets and the state of your VPN. To measure it, Pinger opens one small connection every five seconds to the address you choose.",

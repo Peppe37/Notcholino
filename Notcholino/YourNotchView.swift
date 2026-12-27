@@ -62,7 +62,7 @@ struct NotchFunction: Identifiable {
     let kind: Kind
 
     static func deletion(extension: Bool) -> String {
-        "It is deleted from this Mac. To have it back, download it again. " + (`extension` ? "Its settings are kept." : "Its keyboard shortcut is cleared.")
+        String(localized: "It is deleted from this Mac. To have it back, download it again. ") + (`extension` ? String(localized: "Its settings are kept.") : String(localized: "Its keyboard shortcut is cleared."))
     }
 }
 
@@ -78,9 +78,9 @@ struct YourNotchView: View {
     @State private var removing: NotchFunction?
 
     private static let own: [NotchFunction] = [
-        .init(id: "music", name: "Music", icon: "music.note", note: "What is playing, with its controls", kind: .own("nowPlayingEnabled")),
-        .init(id: "calendar", name: "Calendar", icon: "calendar", note: "Your next event and today's reminders", kind: .own("calendarEnabled")),
-        .init(id: "shelf", name: "Shelf", icon: "tray.full", note: "Drop files on the notch, take them later", kind: .own("shelfEnabled"))
+        .init(id: "music", name: "Music", icon: "music.note", note: String(localized: "What is playing, with its controls"), kind: .own("nowPlayingEnabled")),
+        .init(id: "calendar", name: String(localized: "Calendar"), icon: "calendar", note: String(localized: "Your next event and today's reminders"), kind: .own("calendarEnabled")),
+        .init(id: "shelf", name: String(localized: "Shelf"), icon: "tray.full", note: String(localized: "Drop files on the notch, take them later"), kind: .own("shelfEnabled"))
     ]
 
     private func isOn(_ f: NotchFunction) -> Bool {
@@ -90,10 +90,10 @@ struct YourNotchView: View {
     private var installed: [NotchFunction] {
         Self.own
             + plugins.loadedPlugins.map { p in
-                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: plugins.hiddenButtons.contains(p.pluginIdentifier) ? "Hidden. It still works." : store.description(of: p), kind: .plugin(p.pluginIdentifier))
+                NotchFunction(id: "p:" + p.pluginIdentifier, name: p.pluginName, icon: FunctionLook(p).icon, note: plugins.hiddenButtons.contains(p.pluginIdentifier) ? String(localized: "Hidden. It still works.") : store.description(of: p), kind: .plugin(p.pluginIdentifier))
             }
             + extensions.sorted.filter { extensions.storeIDs.contains($0.extensionIdentifier) || extensions.developerMode }.map { x in
-                NotchFunction(id: "x:" + x.extensionIdentifier, name: x.extensionName, icon: ExtensionManager.symbol(of: x), note: !extensions.isEnabled(x.extensionIdentifier) ? "Switched off" : extensions.hiddenIDs.contains(x.extensionIdentifier) ? "Hidden. It still works." : x.extensionDescription, kind: .page(x.extensionIdentifier))
+                NotchFunction(id: "x:" + x.extensionIdentifier, name: x.extensionName, icon: ExtensionManager.symbol(of: x), note: !extensions.isEnabled(x.extensionIdentifier) ? String(localized: "Switched off") : extensions.hiddenIDs.contains(x.extensionIdentifier) ? String(localized: "Hidden. It still works.") : x.extensionDescription, kind: .page(x.extensionIdentifier))
             }
     }
 
@@ -111,13 +111,13 @@ struct YourNotchView: View {
                 NotchPreview(music: music, calendar: calendar, tiles: tiles)
                 if !store.updates.isEmpty {
                     HStack {
-                        Text("\(store.updates.count) update\(store.updates.count == 1 ? "" : "s") available")
+                        Text(store.updates.count == 1 ? String(localized: "1 update available") : String(localized: "\(store.updates.count) updates available"))
                         Spacer()
                         Button("Update all") { Task { await store.updateAll() } }.disabled(store.busyID != nil)
                     }
                 }
-                section("On this Mac", installed)
-                section("You can download", others)
+                section(String(localized: "On this Mac"), installed)
+                section(String(localized: "You can download"), others)
                 if let message = store.message { Text(message).font(.callout).foregroundStyle(.orange) }
                 ForEach(plugins.loadErrors + (extensions.errors), id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
             }
@@ -165,8 +165,8 @@ struct YourNotchView: View {
                 Button { router.path.append(f.id) } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless).help("\(f.name) settings").accessibilityLabel("\(f.name) settings")
                 Button { setShown(f, !shown) } label: { Image(systemName: shown ? "eye" : "eye.slash").frame(width: 20) }
-                    .buttonStyle(.borderless).help(shown ? "Hide it from the notch" : "Show it in the notch")
-                    .accessibilityLabel(shown ? "Hide \(f.name)" : "Show \(f.name)")
+                    .buttonStyle(.borderless).help(shown ? String(localized: "Hide it from the notch") : String(localized: "Show it in the notch"))
+                    .accessibilityLabel(shown ? String(localized: "Hide \(f.name)") : String(localized: "Show \(f.name)"))
                 // What comes with the app cannot be deleted
                 Button { removing = f } label: { Image(systemName: "trash").frame(width: 18) }
                     .buttonStyle(.borderless).help("Delete it from this Mac").accessibilityLabel("Delete \(f.name)")
@@ -252,7 +252,7 @@ private struct NotchPreview: View {
             if music || calendar {
                 HStack(spacing: 8) {
                     if music { card("music.note", "Music") }
-                    if calendar { card("calendar", "Next event") }
+                    if calendar { card("calendar", String(localized: "Next event")) }
                 }
             }
             if !list.isEmpty {
@@ -301,8 +301,8 @@ private struct NotchPreview: View {
                 Button("Settings") { SettingsRouter.shared.path.append("x:" + id) }
             }
             .accessibilityLabel(x.extensionName)
-            .accessibilityAction(named: "Move earlier") { extensions.move(id, by: -1) }
-            .accessibilityAction(named: "Move later") { extensions.move(id, by: 1) }
+            .accessibilityAction(named: String(localized: "Move earlier")) { extensions.move(id, by: -1) }
+            .accessibilityAction(named: String(localized: "Move later")) { extensions.move(id, by: 1) }
     }
 
     private func tile(_ plugin: NotcholinoPlugin) -> some View {
@@ -324,8 +324,8 @@ private struct NotchPreview: View {
             Button("Settings") { SettingsRouter.shared.path.append("p:" + id) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAction(named: "Move earlier") { plugins.move(identifier: id, by: -1) }
-        .accessibilityAction(named: "Move later") { plugins.move(identifier: id, by: 1) }
+        .accessibilityAction(named: String(localized: "Move earlier")) { plugins.move(identifier: id, by: -1) }
+        .accessibilityAction(named: String(localized: "Move later")) { plugins.move(identifier: id, by: 1) }
     }
 
     /// The buttons make room while one is dragged over them, and so do the icons. One kind does not go among the other.
@@ -363,7 +363,7 @@ struct FunctionSettingsView: View {
             } else if id.hasPrefix("x:"), let ext = extensions.loaded.first(where: { $0.extensionIdentifier == key }) {
                 ExtensionDetail(ext: ext).id(key).navigationTitle(ext.extensionName)
             } else {
-                ContentUnavailableView("Not in your notch", systemImage: "square.dashed", description: Text("It was removed. Go back to add it again."))
+                ContentUnavailableView(String(localized: "Not in your notch"), systemImage: "square.dashed", description: Text("It was removed. Go back to add it again."))
             }
         }
     }

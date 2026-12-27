@@ -1,0 +1,10 @@
+/* What macOS shows when it asks for a permission */
+"NSAppleEventsUsageDescription" = "Serve a Notcholino per comandare i lettori musicali, e per salvare una nota in Note quando lo chiedi.";
+"NSBluetoothAlwaysUsageDescription" = "Notcholino mostra un piccolo messaggio quando si collega un dispositivo Bluetooth, come gli AirPods.";
+"NSCalendarsFullAccessUsageDescription" = "Serve a Notcholino per mostrare i tuoi eventi, e per aggiungerne uno quando lo scrivi su un giorno.";
+"NSCameraUsageDescription" = "I plugin che installi e accendi, come Mirror e Nudge, usano la fotocamera. L'immagine resta sul tuo Mac: non viene mai salvata o inviata.";
+"NSDownloadsFolderUsageDescription" = "Fetchy, un plugin che hai avviato, ti avvisa quando un download è finito. Legge nomi e dimensioni dei file, e non li apre mai.";
+"NSFocusStatusUsageDescription" = "Notcholino mostra una luna accanto al notch quando è attiva una Full immersion, come Non disturbare.";
+"NSMicrophoneUsageDescription" = "Notchy ascolta solo mentre tieni premuta la sua scorciatoia, per trasformare la tua voce in testo.";
+"NSRemindersFullAccessUsageDescription" = "Serve a Notcholino per mostrare i tuoi promemoria, spuntarli, e aggiungerne uno quando lo scrivi su un giorno.";
+"NSSpeechRecognitionUsageDescription" = "Notchy può usare il riconoscimento vocale del Mac per trasformare la tua voce in testo.";

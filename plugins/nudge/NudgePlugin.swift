@@ -16,9 +16,9 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         Bundle(for: NudgePlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Tells you when you bite your nails, touch your face or hair, or slouch." }
+    var pluginDescription: String { String(localized: "Tells you when you bite your nails, touch your face or hair, or slouch.") }
     var pluginUsage: String {
-        "Choose Relearn after you move your chair or the screen."
+        String(localized: "Choose Relearn after you move your chair or the screen.")
     }
 
     // MARK: Settings
@@ -97,7 +97,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
                 self.sitting = now.flatMap { now in good.map { (now, $0) } }
                 if wasLearning, let good {
                     self.remember(good)
-                    self.show("Posture learnt", "checkmark.circle.fill", "#5BD97A")
+                    self.show(String(localized: "Posture learnt"), "checkmark.circle.fill", "#5BD97A")
                 }
                 if let habit = result.began { self.count(habit) }
                 if let habit = result.say { self.tell(habit) }
@@ -126,10 +126,10 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     var statusText: String {
         guard running else { return problem ?? "" }
         if let problem { return problem }
-        if away { return "Paused" }
-        if learning { return "Sit up straight" }
-        if ongoing.contains(.posture) { return "Slouching" }
-        return ongoing.isEmpty ? "Watching" : "Hand up"
+        if away { return String(localized: "Paused") }
+        if learning { return String(localized: "Sit up straight") }
+        if ongoing.contains(.posture) { return String(localized: "Slouching") }
+        return ongoing.isEmpty ? String(localized: "Watching") : String(localized: "Hand up")
     }
 
     /// Only if you ask for it: an icon beside the notch while Nudge watches, orange while your hand is where it should not be
@@ -160,16 +160,16 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
             l.size = Double(sitting.now.height / sitting.good.height)
             l.tilt = (sitting.now.roll - sitting.good.roll) * 180 / .pi
         }
-        if let problem { l.title = problem; l.line = "Nudge needs the camera to see you" }
-        else if !running { l.title = "Nudge is off"; l.line = "Sit the way you want to sit, then start" }
-        else if away { l.title = "On a break"; l.line = "It starts again when the screen does" }
-        else if learning { l.title = "Sit up straight"; l.line = "Learning how you want to sit" }
-        else if ongoing.contains(.nails) { l.title = "Fingers at your mouth"; l.line = "Put them down for a moment" }
-        else if ongoing.contains(.face) { l.title = "Hand on your face"; l.line = "Put it down for a moment" }
-        else if ongoing.contains(.hair) { l.title = "Hand in your hair"; l.line = "Put it down for a moment" }
-        else if ongoing.contains(.posture) { l.title = "You are sinking a little"; l.line = "The dotted line is how you want to sit" }
-        else if l.drop == nil && l.knowsPosture { l.title = "Nobody here"; l.line = "It looks again when you are back" }
-        else { l.title = "You are doing fine"; l.line = l.knowsPosture ? "The dotted line is how you want to sit" : "Watching your hands" }
+        if let problem { l.title = problem; l.line = String(localized: "Nudge needs the camera to see you") }
+        else if !running { l.title = String(localized: "Nudge is off"); l.line = String(localized: "Sit the way you want to sit, then start") }
+        else if away { l.title = String(localized: "On a break"); l.line = String(localized: "It starts again when the screen does") }
+        else if learning { l.title = String(localized: "Sit up straight"); l.line = String(localized: "Learning how you want to sit") }
+        else if ongoing.contains(.nails) { l.title = String(localized: "Fingers at your mouth"); l.line = String(localized: "Put them down for a moment") }
+        else if ongoing.contains(.face) { l.title = String(localized: "Hand on your face"); l.line = String(localized: "Put it down for a moment") }
+        else if ongoing.contains(.hair) { l.title = String(localized: "Hand in your hair"); l.line = String(localized: "Put it down for a moment") }
+        else if ongoing.contains(.posture) { l.title = String(localized: "You are sinking a little"); l.line = String(localized: "The dotted line is how you want to sit") }
+        else if l.drop == nil && l.knowsPosture { l.title = String(localized: "Nobody here"); l.line = String(localized: "It looks again when you are back") }
+        else { l.title = String(localized: "You are doing fine"); l.line = l.knowsPosture ? String(localized: "The dotted line is how you want to sit") : String(localized: "Watching your hands") }
         return l
     }
 
@@ -177,10 +177,10 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
 
     private static func title(_ habit: Habit) -> String {
         switch habit {
-        case .nails: return "Nails"
-        case .face: return "Face"
-        case .hair: return "Hair"
-        case .posture: return "Posture"
+        case .nails: return String(localized: "Nails")
+        case .face: return String(localized: "Face")
+        case .hair: return String(localized: "Hair")
+        case .posture: return String(localized: "Posture")
         }
     }
 
@@ -191,47 +191,47 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = [
-            running ? ["id": "toggle", "title": "Stop", "destructive": true] : ["id": "toggle", "title": "Start"],
-            ["id": "popup", "title": "Popup", "checked": popupOn],
-            ["id": "sound", "title": "Sound", "checked": soundOn]
+            running ? ["id": "toggle", "title": String(localized: "Stop"), "destructive": true] : ["id": "toggle", "title": String(localized: "Start")],
+            ["id": "popup", "title": String(localized: "Popup"), "checked": popupOn],
+            ["id": "sound", "title": String(localized: "Sound"), "checked": soundOn]
         ]
-        if running && watching.contains(.posture) { items.append(["id": "learn", "title": "Relearn"]) }
-        items.append(["header": "Tell me about"])
+        if running && watching.contains(.posture) { items.append(["id": "learn", "title": String(localized: "Relearn")]) }
+        items.append(["header": String(localized: "Tell me about")])
         items += habitItems
         let counts = todayCounts
         if !counts.isEmpty {
-            items.append(["header": "Today"])
+            items.append(["header": String(localized: "Today")])
             items += Habit.allCases.compactMap { h in
-                counts[h.rawValue].map { ["info": Self.title(h), "value": $0 == 1 ? "1 time" : "\($0) times"] }
+                counts[h.rawValue].map { ["info": Self.title(h), "value": $0 == 1 ? String(localized: "1 time") : "\($0) times"] }
             }
         }
         return items
     }
 
-    func shortcutActions() -> [[String: String]] { [["id": "toggle", "title": "Start or stop"]] }
+    func shortcutActions() -> [[String: String]] { [["id": "toggle", "title": String(localized: "Start or stop")]] }
 
     func settingsItems() -> [[String: Any]] {
-        var items: [[String: Any]] = [["header": "Tell me about"]]
+        var items: [[String: Any]] = [["header": String(localized: "Tell me about")]]
         items += habitItems
         items += [
-            ["header": "How"],
-            ["id": "icon", "title": "Icon beside the notch while it watches", "checked": iconOn],
-            ["id": "popup", "title": "Popup under the notch", "checked": popupOn],
-            ["id": "sound", "title": "Sound", "checked": soundOn]
+            ["header": String(localized: "How")],
+            ["id": "icon", "title": String(localized: "Icon beside the notch while it watches"), "checked": iconOn],
+            ["id": "popup", "title": String(localized: "Popup under the notch"), "checked": popupOn],
+            ["id": "sound", "title": String(localized: "Sound"), "checked": soundOn]
         ]
-        if soundOn { items += Self.sounds.map { ["id": "sound:" + $0, "title": "Sound: " + $0, "checked": $0 == soundName] } }
+        if soundOn { items += Self.sounds.map { ["id": "sound:" + $0, "title": String(localized: "Sound: ") + $0, "checked": $0 == soundName] } }
         items += [
-            ["header": "When"],
-            ["stepper": "Hand there for", "id": "hands", "value": handSeconds, "unit": "s", "min": 1, "max": 10],
-            ["stepper": "Bad posture for", "id": "posture", "value": postureSeconds, "unit": "s", "min": 5, "max": 120, "step": 5],
-            ["stepper": "Wait before telling again", "id": "pause", "value": pauseSeconds, "unit": "s", "min": 5, "max": 600, "step": 5],
-            ["id": "resume", "title": "Keep watching after Notcholino restarts", "checked": resumes],
-            ["header": "Posture"],
-            ["id": "sensitivity:2", "title": "Tell me about small slouches too", "checked": sensitivity == .high],
-            ["id": "sensitivity:1", "title": "Normal", "checked": sensitivity == .normal],
-            ["id": "sensitivity:0", "title": "Only when I really sink", "checked": sensitivity == .low],
-            ["header": "Camera"],
-            ["id": "camera:", "title": "Automatic (the Mac's own)", "checked": cameraID == nil]
+            ["header": String(localized: "When")],
+            ["stepper": String(localized: "Hand there for"), "id": "hands", "value": handSeconds, "unit": "s", "min": 1, "max": 10],
+            ["stepper": String(localized: "Bad posture for"), "id": "posture", "value": postureSeconds, "unit": "s", "min": 5, "max": 120, "step": 5],
+            ["stepper": String(localized: "Wait before telling again"), "id": "pause", "value": pauseSeconds, "unit": "s", "min": 5, "max": 600, "step": 5],
+            ["id": "resume", "title": String(localized: "Keep watching after Notcholino restarts"), "checked": resumes],
+            ["header": String(localized: "Posture")],
+            ["id": "sensitivity:2", "title": String(localized: "Tell me about small slouches too"), "checked": sensitivity == .high],
+            ["id": "sensitivity:1", "title": String(localized: "Normal"), "checked": sensitivity == .normal],
+            ["id": "sensitivity:0", "title": String(localized: "Only when I really sink"), "checked": sensitivity == .low],
+            ["header": String(localized: "Camera")],
+            ["id": "camera:", "title": String(localized: "Automatic (the Mac's own)"), "checked": cameraID == nil]
         ]
         items += NudgeCamera.cameras().map { ["id": "camera:" + $0.uniqueID, "title": $0.localizedName, "checked": $0.uniqueID == cameraID] }
         return items
@@ -282,16 +282,16 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     private func askThenStart() {
         // Without the reason declared by the app macOS would end the whole app, not just refuse
         guard Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil else {
-            problem = "Needs Notcholino 1.2.0"; return
+            problem = String(localized: "Needs Notcholino 1.2.0"); return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: start()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] ok in
-                DispatchQueue.main.async { if ok { self?.start() } else { self?.problem = "Camera not allowed" } }
+                DispatchQueue.main.async { if ok { self?.start() } else { self?.problem = String(localized: "Camera not allowed") } }
             }
         default:
-            problem = "Camera not allowed"
+            problem = String(localized: "Camera not allowed")
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") { NSWorkspace.shared.open(url) }
         }
     }
@@ -354,7 +354,7 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
     private func usePosture() {
         let good = goodPosture
         learning = watching.contains(.posture) && good == nil
-        if learning { show("Sit up straight, learning your posture", "figure.seated.side", "#FFFFFF") }
+        if learning { show(String(localized: "Sit up straight, learning your posture"), "figure.seated.side", "#FFFFFF") }
         camera.queue.async { [weak self] in self?.detector.good = good }
     }
 
@@ -379,10 +379,10 @@ final class NudgePlugin: NSObject, NotcholinoPlugin {
         if popupOn {
             let text: (String, String)
             switch habit {
-            case .nails: text = ("Fingers at your mouth", "mouth.fill")
-            case .face: text = ("Hand on your face", "face.dashed.fill")
-            case .hair: text = ("Hand in your hair", "hand.raised.fill")
-            case .posture: text = ("Sit up straight", "figure.seated.side")
+            case .nails: text = (String(localized: "Fingers at your mouth"), "mouth.fill")
+            case .face: text = (String(localized: "Hand on your face"), "face.dashed.fill")
+            case .hair: text = (String(localized: "Hand in your hair"), "hand.raised.fill")
+            case .posture: text = (String(localized: "Sit up straight"), "figure.seated.side")
             }
             popup?(["title": text.0, "icon": text.1, "color": "#FF9F0A", "seconds": 3.0])
         }

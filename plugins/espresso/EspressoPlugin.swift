@@ -16,7 +16,7 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: EspressoPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Keeps your Mac and its screen awake for as long as you choose." }
+    var pluginDescription: String { String(localized: "Keeps your Mac and its screen awake for as long as you choose.") }
 
     // MARK: State
 
@@ -27,13 +27,13 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
     private var selected: String?
 
     private static let durations: [(id: String, title: String, seconds: TimeInterval)] = [
-        ("10m", "10 min", 10 * 60),
-        ("30m", "30 min", 30 * 60),
-        ("1h", "1 hour", 60 * 60),
-        ("2h", "2 hours", 2 * 60 * 60),
-        ("4h", "4 hours", 4 * 60 * 60),
-        ("8h", "8 hours", 8 * 60 * 60),
-        ("12h", "12 hours", 12 * 60 * 60)
+        ("10m", String(localized: "10 min"), 10 * 60),
+        ("30m", String(localized: "30 min"), 30 * 60),
+        ("1h", String(localized: "1 hour"), 60 * 60),
+        ("2h", String(localized: "2 hours"), 2 * 60 * 60),
+        ("4h", String(localized: "4 hours"), 4 * 60 * 60),
+        ("8h", String(localized: "8 hours"), 8 * 60 * 60),
+        ("12h", String(localized: "12 hours"), 12 * 60 * 60)
     ]
 
     var isActive: Bool { !assertionIDs.isEmpty }
@@ -42,11 +42,11 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
 
     var statusText: String {
         guard isActive else { return "" }
-        guard let end = endDate else { return "Always on" }
+        guard let end = endDate else { return String(localized: "Always on") }
         let left = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
-        if left >= 3600 { return "\(left / 3600)h \((left % 3600) / 60)m left" }
-        if left >= 60 { return "\(left / 60)m left" }
-        return "\(left)s left"
+        if left >= 3600 { return String(localized: "\(left / 3600)h \((left % 3600) / 60)m left") }
+        if left >= 60 { return String(localized: "\(left / 60)m left") }
+        return String(localized: "\(left)s left")
     }
 
     // MARK: The glass (Notcholino 1.6.0 and later)
@@ -77,14 +77,14 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = [
-            ["id": "indefinite", "title": "Indefinitely", "checked": selected == "indefinite"]
+            ["id": "indefinite", "title": String(localized: "Indefinitely"), "checked": selected == "indefinite"]
         ]
         for d in Self.durations {
             items.append(["id": d.id, "title": d.title, "checked": selected == d.id])
         }
-        items.append(["id": "until", "title": "Until…", "checked": selected == "until"])
+        items.append(["id": "until", "title": String(localized: "Until…"), "checked": selected == "until"])
         if isActive {
-            items.append(["id": "off", "title": "Turn off", "destructive": true])
+            items.append(["id": "off", "title": String(localized: "Turn off"), "destructive": true])
         }
         return items
     }
@@ -143,15 +143,15 @@ final class EspressoPlugin: NSObject, NotcholinoPlugin {
     private func askUntil() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Keep awake until…"
-        alert.informativeText = "Your Mac may sleep again at the time you pick."
+        alert.messageText = String(localized: "Keep awake until…")
+        alert.informativeText = String(localized: "Your Mac may sleep again at the time you pick.")
         let picker = NSDatePicker(frame: NSRect(x: 0, y: 0, width: 110, height: 28))
         picker.datePickerStyle = .textFieldAndStepper
         picker.datePickerElements = .hourMinute
         picker.dateValue = Date().addingTimeInterval(60 * 60)
         alert.accessoryView = picker
-        alert.addButton(withTitle: "Start")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Start"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         // Today at the chosen time, or tomorrow if that time has already passed

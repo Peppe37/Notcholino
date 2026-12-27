@@ -104,8 +104,8 @@ enum CrewReader {
         case "PermissionRequest": return request(tool, input, f, agent)
         case "Notification":
             switch s("notification_type") ?? "" {
-            case "permission_prompt", "ToolPermission": return .attention(s("message") ?? "It asks for permission")
-            case "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input": return .attention(s("message") ?? "It has a question")
+            case "permission_prompt", "ToolPermission": return .attention(s("message") ?? String(localized: "It asks for permission"))
+            case "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input": return .attention(s("message") ?? String(localized: "It has a question"))
             default: return nil
             }
         case "SubagentStart": return helper.map { .helperStarted($0) }
@@ -140,24 +140,24 @@ enum CrewReader {
         switch tool.lowercased() {
         case "bash", "shell", "execute", "run_shell_command", "run_command", "exec_command", "powershell":
             if let what = s("description", "toolSummary") { return line(what) }
-            return s("command", "CommandLine", "cmd").map { "Running \(line($0))" } ?? "Running a command"
-        case "read", "read_file", "readfile", "view": return file.map { "Reading \($0)" } ?? "Reading"
+            return s("command", "CommandLine", "cmd").map { String(localized: "Running \(line($0))") } ?? String(localized: "Running a command")
+        case "read", "read_file", "readfile", "view": return file.map { String(localized: "Reading \($0)") } ?? String(localized: "Reading")
         case "edit", "write", "multiedit", "notebookedit", "write_file", "edit_file", "replace", "create", "strreplace", "applypatch", "apply_patch", "patch":
-            if let file { return "Editing \(file)" }
-            if let patch = s("command", "patch", "patchText"), let name = patched(patch) { return "Editing \(name)" }
-            return "Editing files"
+            if let file { return String(localized: "Editing \(file)") }
+            if let patch = s("command", "patch", "patchText"), let name = patched(patch) { return String(localized: "Editing \(name)") }
+            return String(localized: "Editing files")
         case "grep", "glob", "search", "ls", "list", "codesearch", "semanticsearch", "grep_search", "search_file_content", "list_directory":
-            return s("pattern", "query").map { "Looking for \(line($0))" } ?? "Looking through the files"
-        case "webfetch", "web_fetch", "fetch": return s("url").flatMap { URL(string: $0)?.host }.map { "Reading \($0)" } ?? "Reading a web page"
-        case "websearch", "web_search", "search_web", "google_web_search": return s("query").map { "Searching the web for \(line($0))" } ?? "Searching the web"
-        case "agent", "task", "subagent", "invoke_subagent": return s("description").map { "Helper: \(line($0))" } ?? "Working with a helper"
-        case "askuserquestion", "ask_question", "question": return "Asking you something"
-        case "exitplanmode": return "Showing you its plan"
-        case "": return "Working"
+            return s("pattern", "query").map { String(localized: "Looking for \(line($0))") } ?? String(localized: "Looking through the files")
+        case "webfetch", "web_fetch", "fetch": return s("url").flatMap { URL(string: $0)?.host }.map { String(localized: "Reading \($0)") } ?? String(localized: "Reading a web page")
+        case "websearch", "web_search", "search_web", "google_web_search": return s("query").map { String(localized: "Searching the web for \(line($0))") } ?? String(localized: "Searching the web")
+        case "agent", "task", "subagent", "invoke_subagent": return s("description").map { String(localized: "Helper: \(line($0))") } ?? String(localized: "Working with a helper")
+        case "askuserquestion", "ask_question", "question": return String(localized: "Asking you something")
+        case "exitplanmode": return String(localized: "Showing you its plan")
+        case "": return String(localized: "Working")
         default:
             let parts = tool.components(separatedBy: "__")
-            if parts.count >= 3, parts[0] == "mcp" { return "Using \(parts[1].replacingOccurrences(of: "_", with: " "))" }
-            return "Using \(tool)"
+            if parts.count >= 3, parts[0] == "mcp" { return String(localized: "Using \(parts[1].replacingOccurrences(of: "_", with: " "))") }
+            return String(localized: "Using \(tool)")
         }
     }
 
@@ -199,7 +199,7 @@ enum CrewReader {
 
     private static func request(_ tool: String, _ input: Fields, _ f: Fields, _ agent: String) -> CrewSignal? {
         let known = CrewAgent.all.first { $0.id == agent }
-        guard known?.answers == true else { return .attention("It asks for permission") }
+        guard known?.answers == true else { return .attention(String(localized: "It asks for permission")) }
         switch tool {
         case "AskUserQuestion":
             let list = (input["questions"] as? [Fields] ?? []).compactMap { q -> CrewQuestion.Choice? in
@@ -207,10 +207,10 @@ enum CrewReader {
                 let labels = options.compactMap { o in (o["label"] as? String).map { CrewQuestion.Choice.Option(label: $0, detail: o["description"] as? String ?? "") } }
                 return labels.isEmpty ? nil : .init(question: text, options: labels, several: q["multiSelect"] as? Bool ?? false)
             }
-            guard !list.isEmpty, list.count == (input["questions"] as? [Fields])?.count else { return .attention("It has a question") }
-            return .asks(CrewQuestion(kind: .choices(list), wants: "ask you something", body: ""))
+            guard !list.isEmpty, list.count == (input["questions"] as? [Fields])?.count else { return .attention(String(localized: "It has a question")) }
+            return .asks(CrewQuestion(kind: .choices(list), wants: String(localized: "ask you something"), body: ""))
         case "ExitPlanMode":
-            return .attention("Its plan is ready for you to read")
+            return .attention(String(localized: "Its plan is ready for you to read"))
         default:
             return .asks(CrewQuestion(wants: wants(tool), body: body(tool, input), always: always(f)))
         }
@@ -218,14 +218,14 @@ enum CrewReader {
 
     private static func wants(_ tool: String) -> String {
         switch tool.lowercased() {
-        case "bash", "shell": return "run a command"
-        case "edit", "write", "multiedit", "apply_patch", "notebookedit": return "change a file"
-        case "read": return "read a file"
-        case "webfetch", "web_fetch", "websearch": return "use the web"
-        case "external_directory": return "work outside its folder"
+        case "bash", "shell": return String(localized: "run a command")
+        case "edit", "write", "multiedit", "apply_patch", "notebookedit": return String(localized: "change a file")
+        case "read": return String(localized: "read a file")
+        case "webfetch", "web_fetch", "websearch": return String(localized: "use the web")
+        case "external_directory": return String(localized: "work outside its folder")
         default:
             let parts = tool.components(separatedBy: "__")
-            return parts.count >= 3 && parts[0] == "mcp" ? "use \(parts[2]) of \(parts[1])" : tool.isEmpty ? "go on" : "use \(tool)"
+            return parts.count >= 3 && parts[0] == "mcp" ? String(localized: "use \(parts[2]) of \(parts[1])") : tool.isEmpty ? String(localized: "go on") : "use \(tool)"
         }
     }
 
@@ -330,7 +330,7 @@ struct CrewLimits: Equatable {
             let found = ["primary", "secondary"].compactMap { key -> Window? in
                 guard let w = limits[key] as? [String: Any], let used = w["used_percent"] as? Double,
                       let minutes = w["window_minutes"] as? Int, let resets = w["resets_at"] as? Double else { return nil }
-                let name = minutes >= 10080 ? "week" : minutes >= 1440 ? "\(minutes / 1440) days" : "\(max(1, minutes / 60)) hours"
+                let name = minutes >= 10080 ? String(localized: "week") : minutes >= 1440 ? String(localized: "\(minutes / 1440) days") : String(localized: "\(max(1, minutes / 60)) hours")
                 return Window(name: name, used: min(max(used, 0), 100), resets: Date(timeIntervalSince1970: resets))
             }
             if !found.isEmpty { return CrewLimits(windows: found) }

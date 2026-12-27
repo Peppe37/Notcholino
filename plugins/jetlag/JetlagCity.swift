@@ -35,7 +35,7 @@ struct JetlagCity: Codable, Equatable, Identifiable {
     /// "+8 h", "-4:30 h", or nothing where it is the same time as here
     func difference(at date: Date, from here: TimeZone = .current) -> String {
         let minutes = (timeZone.secondsFromGMT(for: date) - here.secondsFromGMT(for: date)) / 60
-        guard minutes != 0 else { return "same time" }
+        guard minutes != 0 else { return String(localized: "same time") }
         let m = abs(minutes)
         return (minutes > 0 ? "+" : "-") + "\(m / 60)" + (m % 60 == 0 ? "" : String(format: ":%02d", m % 60)) + " h"
     }

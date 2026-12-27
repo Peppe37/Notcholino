@@ -5,7 +5,7 @@
   "description": "Locks the keyboard and trackpad and blacks out the screen while you clean them.",
   "author": "Giuseppe",
   "icon": "sparkles",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.9.0",
   "details": "Choose from 5 to 60 seconds. The screen goes black, so dust and smudges show, and the keyboard, trackpad and mouse stop responding until the time is up. Press ⌘⇧C to finish early.",

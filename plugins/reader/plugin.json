@@ -5,7 +5,7 @@
   "description": "Copies text from anything on your screen, even when you can't select it.",
   "author": "Giuseppe",
   "icon": "text.viewfinder",
-  "version": "0.1.0-alpha",
+  "version": "0.1.1-alpha",
   "apiVersion": 1,
   "minAppVersion": "0.11.0",
   "details": "Click Reader and drag over the text: in an image, a paused video, a scanned PDF. The words are copied, ready to paste. macOS recognizes them on your Mac, and the picture is deleted straight away.",

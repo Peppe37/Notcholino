@@ -16,7 +16,7 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: TomatoPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "A Pomodoro timer that alternates work and breaks until you stop it." }
+    var pluginDescription: String { String(localized: "A Pomodoro timer that alternates work and breaks until you stop it.") }
 
     // MARK: Settings and state
 
@@ -80,15 +80,15 @@ final class TomatoPlugin: NSObject, NotcholinoPlugin {
 
     func menuItems() -> [[String: Any]] {
         var items: [[String: Any]] = [
-            ["stepper": "Work", "id": "work", "value": workMinutes, "unit": "min", "min": Self.workRange.lowerBound, "max": Self.workRange.upperBound],
-            ["stepper": "Break", "id": "break", "value": breakMinutes, "unit": "min", "min": Self.breakRange.lowerBound, "max": Self.breakRange.upperBound],
-            isActive ? ["id": "stop", "title": "Stop", "destructive": true] : ["id": "start", "title": "Start"],
-            ["id": "pause", "title": isPaused ? "Resume" : "Pause"],
-            ["id": "skip", "title": "Skip"],
-            ["id": "sound", "title": "Sound", "checked": soundOn]
+            ["stepper": String(localized: "Work"), "id": "work", "value": workMinutes, "unit": "min", "min": Self.workRange.lowerBound, "max": Self.workRange.upperBound],
+            ["stepper": String(localized: "Break"), "id": "break", "value": breakMinutes, "unit": "min", "min": Self.breakRange.lowerBound, "max": Self.breakRange.upperBound],
+            isActive ? ["id": "stop", "title": String(localized: "Stop"), "destructive": true] : ["id": "start", "title": String(localized: "Start")],
+            ["id": "pause", "title": isPaused ? String(localized: "Resume") : String(localized: "Pause")],
+            ["id": "skip", "title": String(localized: "Skip")],
+            ["id": "sound", "title": String(localized: "Sound"), "checked": soundOn]
         ]
         if !isActive { items.removeAll { ["pause", "skip"].contains($0["id"] as? String) } }
-        if isActive { items.insert(["header": "A new stretch starts by itself after each one"], at: 0) }
+        if isActive { items.insert(["header": String(localized: "A new stretch starts by itself after each one")], at: 0) }
         return items
     }
 

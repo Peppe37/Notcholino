@@ -90,7 +90,7 @@ final class CrewStore: ObservableObject {
             server = new
             problem = nil
         } catch {
-            problem = "Crew cannot listen to your agents: \(error.localizedDescription)"
+            problem = String(localized: "Crew cannot listen to your agents: \(error.localizedDescription)")
         }
         refreshConnected()
         // The user went to the agent's window. Codex shows its question there only once the notch stops waiting for an answer.
@@ -119,7 +119,7 @@ final class CrewStore: ObservableObject {
             if on { try wiring.connect(agent) } else { try wiring.disconnect(agent) }
             problem = nil
         } catch {
-            problem = (error as? CrewWiring.Problem)?.errorDescription ?? "~/\(agent.file) could not be changed: \(error.localizedDescription)"
+            problem = (error as? CrewWiring.Problem)?.errorDescription ?? String(localized: "~/\(agent.file) could not be changed: \(error.localizedDescription)")
         }
         refreshConnected()
     }
@@ -147,7 +147,7 @@ final class CrewStore: ObservableObject {
         if !defaults.bool(forKey: Key.answers) || (agent == "codex" && isInFront(where_)) {
             call.reply(Data())
             var asks = report
-            asks.signal = .attention("Wants to \(question.wants)")
+            asks.signal = .attention(String(localized: "Wants to \(question.wants)"))
             take(asks, place: where_)
             return
         }
@@ -178,7 +178,7 @@ final class CrewStore: ObservableObject {
         if s.folder == nil { s.folder = r.folder }
         if place.pid != nil || s.place.app == nil { s.place = place }
 
-        func begin() { s.state = .working; s.began = time; s.ended = nil; s.steps = []; s.helpers = []; s.doing = "Thinking" }
+        func begin() { s.state = .working; s.began = time; s.ended = nil; s.steps = []; s.helpers = []; s.doing = String(localized: "Thinking") }
         func end(_ state: CrewSession.State) { s.state = state; s.ended = time; s.helpers = [] }
         /// Something moved: whatever it was waiting for is settled, unless the notch still has its question
         func goesOn() {
@@ -187,7 +187,7 @@ final class CrewStore: ObservableObject {
         }
 
         switch r.signal {
-        case .started: if !isNew, s.isBusy { break }; s.state = .idle; s.doing = "Ready"
+        case .started: if !isNew, s.isBusy { break }; s.state = .idle; s.doing = String(localized: "Ready")
         case .prompt(let text): begin(); s.task = CrewReader.line(text)
         case .busy:
             // A helper that goes on after the agent has finished does not start it again
@@ -201,18 +201,18 @@ final class CrewStore: ObservableObject {
         case .title(let title): s.title = title
         case .helperStarted(let h): s.helpers.insert(h)
         case .helperStopped(let h): s.helpers.remove(h)
-        case .background: s.doing = "Waiting for its helpers"
+        case .background: s.doing = String(localized: "Waiting for its helpers")
         case .asks(let question):
             s.state = .waiting
-            s.doing = "Wants to \(question.wants)"
+            s.doing = String(localized: "Wants to \(question.wants)")
         case .attention(let what):
             // The same request twice: once as a question here, and once as a reminder of it
             if s.state == .waiting { break }
             s.state = .waiting
             s.doing = what
-        case .finished(let words): end(.done); s.doing = words.map { CrewReader.line($0) } ?? "Finished"
-        case .failed(let words): end(.failed); s.doing = words.map { CrewReader.line($0) } ?? "Stopped with an error"
-        case .interrupted: end(.idle); s.doing = "Stopped by you"
+        case .finished(let words): end(.done); s.doing = words.map { CrewReader.line($0) } ?? String(localized: "Finished")
+        case .failed(let words): end(.failed); s.doing = words.map { CrewReader.line($0) } ?? String(localized: "Stopped with an error")
+        case .interrupted: end(.idle); s.doing = String(localized: "Stopped by you")
         case .ended: break
         }
 
@@ -241,14 +241,14 @@ final class CrewStore: ObservableObject {
         case .asks(let q):
             let first: String
             if case .choices(let c) = q.kind { first = c[0].question } else { first = CrewReader.line(q.body) }
-            tell("\(s.name) wants to \(q.wants)", place + first, "hand.raised.fill", CrewColor.waitingHex, 8, "Ping")
+            tell(String(localized: "\(s.name) wants to \(q.wants)"), place + first, "hand.raised.fill", CrewColor.waitingHex, 8, "Ping")
         case .attention where before != .waiting:
-            tell("\(s.name) needs you", place + s.doing, "hand.raised.fill", CrewColor.waitingHex, 8, "Ping")
+            tell(String(localized: "\(s.name) needs you"), place + s.doing, "hand.raised.fill", CrewColor.waitingHex, 8, "Ping")
         case .finished, .failed:
             guard defaults.bool(forKey: Key.sayDone), before == .working || before == .waiting, let ended = s.ended,
                   ended.timeIntervalSince(s.began) >= Double(defaults.integer(forKey: Key.doneAfter)) else { return }
             if s.state == .failed { tell("\(s.name) stopped", place + s.doing, "exclamationmark.triangle.fill", CrewColor.failedHex, 6, "Basso") }
-            else { tell("\(s.name) has finished", place + s.doing, "checkmark.circle.fill", CrewColor.doneHex, 5, "Glass") }
+            else { tell(String(localized: "\(s.name) has finished"), place + s.doing, "checkmark.circle.fill", CrewColor.doneHex, 5, "Glass") }
         default: break
         }
     }
@@ -259,7 +259,7 @@ final class CrewStore: ObservableObject {
         guard let q = questions.first(where: { $0.id == id }) else { return }
         answer.removeValue(forKey: id)?(a)
         questions.removeAll { $0.id == id }
-        settle(q.session, a == .deny ? "You said no" : "Going on")
+        settle(q.session, a == .deny ? String(localized: "You said no") : String(localized: "Going on"))
         if questions.isEmpty { letNotchGo() }
         changed()
     }
@@ -269,7 +269,7 @@ final class CrewStore: ObservableObject {
         guard let q = questions.first(where: { $0.id == id }) else { return }
         answer.removeValue(forKey: id)?(nil)
         questions.removeAll { $0.id == id }
-        if let i = sessions.firstIndex(where: { $0.id == q.session }) { sessions[i].doing = "Asks in its own window" }
+        if let i = sessions.firstIndex(where: { $0.id == q.session }) { sessions[i].doing = String(localized: "Asks in its own window") }
         if questions.isEmpty { letNotchGo() }
         changed()
     }
@@ -285,7 +285,7 @@ final class CrewStore: ObservableObject {
         guard let q = questions.first(where: { $0.id == id }) else { return }
         answer[id] = nil
         questions.removeAll { $0.id == id }
-        settle(q.session, "Going on")
+        settle(q.session, String(localized: "Going on"))
         if questions.isEmpty { letNotchGo() }
         changed()
     }
@@ -309,7 +309,7 @@ final class CrewStore: ObservableObject {
         guard let s = sessions.first(where: { $0.id == id }) else { return }
         for q in questions where q.session == id && s.agent == "codex" { letGo(q.id) }
         s.place.show(exactTab: defaults.bool(forKey: Key.exactTab)) { [weak self] why in
-            self?.say(["title": "Could not open \(s.name)", "subtitle": why, "icon": "macwindow", "seconds": 4.0])
+            self?.say(["title": String(localized: "Could not open \(s.name)"), "subtitle": why, "icon": "macwindow", "seconds": 4.0])
         }
     }
 
@@ -371,7 +371,7 @@ final class CrewStore: ObservableObject {
         let busy = sessions.contains { $0.state == .working && now().timeIntervalSince($0.heard) < Self.keep }
         let wanted = busy && defaults.bool(forKey: Key.awake)
         if wanted, activity == nil {
-            activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .automaticTerminationDisabled], reason: "An AI agent is working")
+            activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .automaticTerminationDisabled], reason: String(localized: "An AI agent is working"))
         } else if !wanted, let a = activity {
             ProcessInfo.processInfo.endActivity(a)
             activity = nil

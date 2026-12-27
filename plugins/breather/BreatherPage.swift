@@ -14,8 +14,8 @@ struct BreatherPage: View {
             if breaks.isResting { resting } else { working }
             VStack(alignment: .leading, spacing: 8) {
                 Spacer(minLength: 0)
-                stepper("A break every", BreatherBreaks.length(breaks.clock.work), step: 300, value: breaks.clock.work, in: 600...10800) { breaks.set(work: $0) }
-                stepper("It lasts", BreatherBreaks.length(breaks.clock.rest), step: 20, value: breaks.clock.rest, in: 20...600) { breaks.set(rest: $0) }
+                stepper(String(localized: "A break every"), BreatherBreaks.length(breaks.clock.work), step: 300, value: breaks.clock.work, in: 600...10800) { breaks.set(work: $0) }
+                stepper(String(localized: "It lasts"), BreatherBreaks.length(breaks.clock.rest), step: 20, value: breaks.clock.rest, in: 20...600) { breaks.set(rest: $0) }
             }
             .frame(width: 248)
         }
@@ -28,8 +28,8 @@ struct BreatherPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Label("Breather", systemImage: "leaf").font(Level.font(16, .semibold))
                     Spacer(minLength: 0)
-                    Text(on ? (left < 60 ? "Soon" : "\(Int((left / 60).rounded(.up))) min") : "Off").font(Level.font(72)).kerning(-1.4)
-                    Text(on ? "To the next break. Time away from the Mac counts as one." : "A short break now and then rests your eyes").font(Level.font(16)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(on ? (left < 60 ? String(localized: "Soon") : String(localized: "\(Int((left / 60).rounded(.up))) min")) : String(localized: "Off")).font(Level.font(72)).kerning(-1.4)
+                    Text(on ? String(localized: "To the next break. Time away from the Mac counts as one.") : String(localized: "A short break now and then rests your eyes")).font(Level.font(16)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -37,7 +37,7 @@ struct BreatherPage: View {
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 8) {
                     Button("A break now") { breaks.breathe() }.buttonStyle(LevelButtonStyle(height: 30))
-                    Button(on ? "Stop" : "Start") { breaks.toggle() }.buttonStyle(LevelButtonStyle(on ? .plain : .accent, height: 30))
+                    Button(on ? String(localized: "Stop") : String(localized: "Start")) { breaks.toggle() }.buttonStyle(LevelButtonStyle(on ? .plain : .accent, height: 30))
                 }
                 .padding(14)
             }
@@ -55,7 +55,7 @@ struct BreatherPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(BreatherBreaks.clock(left)).font(Level.font(16, .semibold))
                     Spacer(minLength: 0)
-                    Text(inhaling ? "Breathe in" : "Breathe out").font(Level.font(56)).kerning(-1)
+                    Text(inhaling ? String(localized: "Breathe in") : String(localized: "Breathe out")).font(Level.font(56)).kerning(-1)
                     Text("Look at something far away").font(Level.font(16))
                 }
                 .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 16)
@@ -76,7 +76,7 @@ struct BreatherPage: View {
                 Button { set(min(max(value + by, range.lowerBound), range.upperBound)) } label: {
                     Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Level.ink).frame(width: 40, height: 40).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel(icon == "minus" ? "Less" : "More")
+                .buttonStyle(.plain).accessibilityLabel(icon == "minus" ? String(localized: "Less") : String(localized: "More"))
             }
         }
         .padding(.leading, 16).padding(.trailing, 8).frame(height: 68)

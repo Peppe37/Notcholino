@@ -94,17 +94,17 @@ final class NotchyMail: ObservableObject {
         if seen.count > 300 { seen = Set(fresh.map(\.id)) }
         UserDefaults.standard.set(Array(seen), forKey: "notchyMailSeen")
         let who = Self.name(of: first.sender)
-        let more = fresh.count > 1 ? " (+\(fresh.count - 1) more)" : ""
-        NotchyAssistant.shared.note("\(who): \(first.subject)\(more)", title: "Email from \(who)")
+        let more = fresh.count > 1 ? String(localized: " (+\(fresh.count - 1) more)") : ""
+        NotchyAssistant.shared.note("\(who): \(first.subject)\(more)", title: String(localized: "Email from \(who)"))
     }
 
     /// "Check now" in settings: shows what it can see, so the user knows the permission and the list work
     func test() {
-        testResult = "Looking…"
+        testResult = String(localized: "Looking…")
         let wanted = self.wanted
         if !mailIsRunning {
-            guard keepMailOpen else { testResult = "Mail is closed. Open it, or let Notchy open it in the background."; return }
-            testResult = "Opening Mail in the background…"
+            guard keepMailOpen else { testResult = String(localized: "Mail is closed. Open it, or let Notchy open it in the background."); return }
+            testResult = String(localized: "Opening Mail in the background…")
             openMailQuietly { [weak self] in self?.test() }
             return
         }
@@ -114,7 +114,7 @@ final class NotchyMail: ObservableObject {
                 let found = try Self.unread(since: Date().addingTimeInterval(-86_400))
                 let hits = found.filter { m in wanted.contains { m.sender.lowercased().contains($0) } }
                 let who = found.prefix(3).map { Self.name(of: $0.sender) }.joined(separator: ", ")
-                text = "Works: \(found.count) unread in the last day, \(hits.count) from your list." + (who.isEmpty ? "" : " Latest from: \(who).")
+                text = String(localized: "Works: \(found.count) unread in the last day, \(hits.count) from your list.") + (who.isEmpty ? "" : String(localized: " Latest from: \(who)."))
             } catch {
                 text = error.localizedDescription
             }
@@ -145,12 +145,12 @@ final class NotchyMail: ObservableObject {
             end tell
             """
         var error: NSDictionary?
-        guard let script = NSAppleScript(source: source) else { throw NotchyAIError(message: "Could not prepare the Mail check.") }
+        guard let script = NSAppleScript(source: source) else { throw NotchyAIError(message: String(localized: "Could not prepare the Mail check.")) }
         let result = script.executeAndReturnError(&error)
         if let error {
             let code = error[NSAppleScript.errorNumber] as? Int ?? 0
-            if code == -1743 { throw NotchyAIError(message: "Notcholino is not allowed to control Mail. Allow it in System Settings → Privacy & Security → Automation.") }
-            throw NotchyAIError(message: (error[NSAppleScript.errorMessage] as? String) ?? "Mail did not answer.")
+            if code == -1743 { throw NotchyAIError(message: String(localized: "Notcholino is not allowed to control Mail. Allow it in System Settings → Privacy & Security → Automation.")) }
+            throw NotchyAIError(message: (error[NSAppleScript.errorMessage] as? String) ?? String(localized: "Mail did not answer."))
         }
         var out: [(String, String, String)] = []
         guard result.numberOfItems > 0 else { return [] }

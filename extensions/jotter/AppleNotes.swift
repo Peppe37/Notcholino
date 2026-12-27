@@ -64,11 +64,11 @@ enum AppleNotes {
                 if process.terminationStatus == 0 {
                     result = .success(String(decoding: out, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
                 } else if message.contains("-1743") {
-                    result = .failure(Failure(errorDescription: "Allow Notes for Notcholino in System Settings → Privacy & Security → Automation."))
+                    result = .failure(Failure(errorDescription: String(localized: "Allow Notes for Notcholino in System Settings → Privacy & Security → Automation.")))
                 } else if message.contains("-1728") {
-                    result = .failure(Failure(errorDescription: "That note is no longer in Apple Notes."))
+                    result = .failure(Failure(errorDescription: String(localized: "That note is no longer in Apple Notes.")))
                 } else {
-                    result = .failure(Failure(errorDescription: "Apple Notes did not answer. Open Notes and try again."))
+                    result = .failure(Failure(errorDescription: String(localized: "Apple Notes did not answer. Open Notes and try again.")))
                 }
             } catch {
                 result = .failure(error)

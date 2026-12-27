@@ -46,7 +46,7 @@ struct CrewPlace: Equatable {
     /// Brings its window forward. `exactTab` asks Terminal and iTerm for the right tab, for which macOS wants the user's permission.
     func show(exactTab: Bool, failed: @escaping (String) -> Void) {
         guard let app, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) else {
-            failed("It is not clear which window it is in")
+            failed(String(localized: "It is not clear which window it is in"))
             return
         }
         let open = NSWorkspace.OpenConfiguration()
@@ -65,7 +65,7 @@ struct CrewPlace: Equatable {
             try? input.fileHandleForWriting.close()
             p.waitUntilExit()
             if p.terminationStatus != 0 {
-                DispatchQueue.main.async { failed("Allow it in System Settings, Privacy & Security, Automation, to go to the exact tab") }
+                DispatchQueue.main.async { failed(String(localized: "Allow it in System Settings, Privacy & Security, Automation, to go to the exact tab")) }
             }
         }
     }

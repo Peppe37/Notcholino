@@ -38,6 +38,14 @@ The Xcode project is generated from `project.yml` and is not committed: change t
 | `dmg/` | The window of the installer DMG. |
 | `scripts/` | Benchmark, signing setup and the plugin manifest generator. |
 
+## Translations
+
+The words in the code are English, and they are the keys of the other languages. `Notcholino/it.lproj/Localizable.strings` has the Italian of the app, the plugins, the extensions, the store and the themes in one file.
+
+- To add a language, copy the `it.lproj` folder to the code of your language, translate the right-hand side of each line and add the code to `CFBundleLocalizations` in `project.yml`.
+- A word on screen goes in a `Text("…")`, or in `String(localized: "…")` when the code needs a plain string.
+- `scripts/check_words.py` finds the texts with no Italian and the ones whose numbers and names don't match. It needs Xcode, and it also runs on every pull request.
+
 ## Sending a pull request
 
 1. Fork, then create a branch from `main`.

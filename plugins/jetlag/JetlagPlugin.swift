@@ -12,7 +12,7 @@ final class JetlagPlugin: NSObject, NotcholinoPlugin {
     var pluginName: String { "Jetlag" }
     var pluginVersion: String { Bundle(for: JetlagPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "The time in other cities, and a slider to find an hour that suits everybody." }
+    var pluginDescription: String { String(localized: "The time in other cities, and a slider to find an hour that suits everybody.") }
 
     let cities = JetlagCities()
 

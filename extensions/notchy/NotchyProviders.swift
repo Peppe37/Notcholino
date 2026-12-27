@@ -10,16 +10,16 @@ enum NotchyTask: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .text: return "Text"
-        case .vision: return "Images and screen"
-        case .speech: return "Voice to text"
+        case .text: return String(localized: "Text")
+        case .vision: return String(localized: "Images and screen")
+        case .speech: return String(localized: "Voice to text")
         }
     }
     var detail: String {
         switch self {
-        case .text: return "Summaries, outlines, answers, planning."
-        case .vision: return "Reading a screenshot or a part of the screen. Notchy sends text it has already read on the Mac when it can, which costs less."
-        case .speech: return "Turning your voice into text when you call Notchy with the shortcut. Notchy always answers in writing."
+        case .text: return String(localized: "Summaries, outlines, answers, planning.")
+        case .vision: return String(localized: "Reading a screenshot or a part of the screen. Notchy sends text it has already read on the Mac when it can, which costs less.")
+        case .speech: return String(localized: "Turning your voice into text when you call Notchy with the shortcut. Notchy always answers in writing.")
         }
     }
 }
@@ -57,13 +57,13 @@ struct NotchyProvider: Identifiable, Hashable {
                        needsKey: true, tasks: [.text, .vision, .speech], keyHint: "sk-…"),
         NotchyProvider(id: "ollama", name: "Ollama (on this Mac)", kind: .openAICompatible, defaultBaseURL: "http://localhost:11434/v1",
                        suggestions: [.text: ["llama3.2", "qwen2.5", "gemma3"], .vision: ["llama3.2-vision", "llava", "gemma3"]],
-                       needsKey: false, tasks: [.text, .vision], keyHint: "not needed"),
+                       needsKey: false, tasks: [.text, .vision], keyHint: String(localized: "not needed")),
         NotchyProvider(id: "vllm", name: "vLLM (your server)", kind: .openAICompatible, defaultBaseURL: "http://localhost:8000/v1",
-                       suggestions: [:], needsKey: false, tasks: [.text, .vision], keyHint: "if your server asks for one"),
+                       suggestions: [:], needsKey: false, tasks: [.text, .vision], keyHint: String(localized: "if your server asks for one")),
         NotchyProvider(id: "elevenlabs", name: "ElevenLabs", kind: .elevenLabs, defaultBaseURL: "https://api.elevenlabs.io",
                        suggestions: [.speech: ["scribe_v1"]], needsKey: true, tasks: [.speech], keyHint: "sk_…"),
         NotchyProvider(id: "system", name: "macOS (built in)", kind: .system, defaultBaseURL: "",
-                       suggestions: [:], needsKey: false, tasks: [.speech], keyHint: "not needed"),
+                       suggestions: [:], needsKey: false, tasks: [.speech], keyHint: String(localized: "not needed")),
     ]
 
     func models(for task: NotchyTask) -> [String] { suggestions[task] ?? [] }
@@ -151,12 +151,12 @@ enum NotchyClient {
     static func resolve(_ task: NotchyTask) async throws -> (provider: NotchyProvider, key: String, base: String, model: String) {
         let config = NotchySettings.shared
         guard let providerID = config.providerID(for: task), let provider = NotchyProvider.provider(providerID) else {
-            throw NotchyAIError(message: "Choose a provider for \(task.title.lowercased()) in Settings → Notchy.")
+            throw NotchyAIError(message: String(localized: "Choose a provider for \(task.title.lowercased()) in Settings → Notchy."))
         }
         var key = ""
         if provider.needsKey {
             guard let k = await NotchyKeychain.read(provider.id, interactive: true), !k.isEmpty else {
-                throw NotchyAIError(message: "No key saved for \(provider.name).")
+                throw NotchyAIError(message: String(localized: "No key saved for \(provider.name)."))
             }
             key = k
         } else if let k = await NotchyKeychain.read(provider.id, interactive: false) { key = k }
@@ -166,12 +166,12 @@ enum NotchyClient {
     static func complete(prompt: String, system: String? = nil, task: NotchyTask = .text, image: Data? = nil, json: Bool = false,
                          history: [NotchyTurn] = []) async throws -> String {
         let (provider, key, base, model) = try await resolve(task)
-        guard !model.isEmpty else { throw NotchyAIError(message: "Choose a model for \(provider.name) in Settings → Notchy.") }
+        guard !model.isEmpty else { throw NotchyAIError(message: String(localized: "Choose a model for \(provider.name) in Settings → Notchy.")) }
         switch provider.kind {
         case .anthropic:        return try await anthropic(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
         case .gemini:           return try await gemini(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
         case .openAICompatible: return try await openAI(base: base, key: key, model: model, prompt: prompt, system: system, image: image, json: json, history: history)
-        case .elevenLabs, .system: throw NotchyAIError(message: "\(provider.name) does not write text.")
+        case .elevenLabs, .system: throw NotchyAIError(message: String(localized: "\(provider.name) does not write text."))
         }
     }
 
@@ -179,17 +179,17 @@ enum NotchyClient {
         var request = request
         request.timeoutInterval = 60
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw NotchyAIError(message: "No answer.") }
+        guard let http = response as? HTTPURLResponse else { throw NotchyAIError(message: String(localized: "No answer.")) }
         let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
         guard (200..<300).contains(http.statusCode) else {
             let detail = ((json["error"] as? [String: Any])?["message"] as? String) ?? (json["error"] as? String) ?? "HTTP \(http.statusCode)"
             switch http.statusCode {
             case 429, 503, 529:
-                throw NotchyAIError(message: "The provider is busy right now (\(http.statusCode)). Try again in a moment, or pick another model.")
+                throw NotchyAIError(message: String(localized: "The provider is busy right now (\(http.statusCode)). Try again in a moment, or pick another model."))
             case 404:
-                throw NotchyAIError(message: "That model was not found. Pick another from the list. (\(detail))")
+                throw NotchyAIError(message: String(localized: "That model was not found. Pick another from the list. (\(detail))"))
             case 401, 403:
-                throw NotchyAIError(message: "The key was refused: \(detail)")
+                throw NotchyAIError(message: String(localized: "The key was refused: \(detail)"))
             default:
                 throw NotchyAIError(message: detail)
             }
@@ -277,7 +277,7 @@ enum NotchyClient {
         var key = ""
         if provider.needsKey {
             guard let k = await NotchyKeychain.read(provider.id, interactive: true), !k.isEmpty else {
-                throw NotchyAIError(message: "Save a key for \(provider.name) first.")
+                throw NotchyAIError(message: String(localized: "Save a key for \(provider.name) first."))
             }
             key = k
         }
@@ -305,7 +305,7 @@ enum NotchyClient {
             return try await URLSession.shared.data(for: req)
         }()
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw NotchyAIError(message: "Could not get the list of models (check the key and the address).")
+            throw NotchyAIError(message: String(localized: "Could not get the list of models (check the key and the address)."))
         }
         let any = try? JSONSerialization.jsonObject(with: data)
         var names: [String] = []

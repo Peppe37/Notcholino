@@ -79,17 +79,17 @@ struct InstalledPluginDetail: View {
             let unit = raw["unit"] as? String ?? ""
             Stepper(value: Binding(get: { value }, set: { perform("\(key)=\($0)") }),
                     in: min...max, step: Swift.max(1, raw["step"] as? Int ?? 1)) {
-                LabeledContent(label, value: unit.isEmpty ? "\(value)" : "\(value) \(unit)")
+                LabeledContent(translated(label), value: unit.isEmpty ? "\(value)" : "\(value) \(unit)")
             }
         } else if let title = raw["title"] as? String, let key = raw["id"] as? String {
             Button { perform(key) } label: {
-                Label(title, systemImage: raw["checked"] as? Bool == true ? "checkmark.circle.fill" : "circle")
+                Label(translated(title), systemImage: raw["checked"] as? Bool == true ? "checkmark.circle.fill" : "circle")
             }.buttonStyle(.borderless)
                 .accessibilityAddTraits(raw["checked"] as? Bool == true ? .isSelected : [])
         } else if let label = raw["info"] as? String, let value = raw["value"] as? String {
-            LabeledContent(label, value: value)
+            LabeledContent(translated(label), value: translated(value))
         } else if let header = raw["header"] as? String {
-            Text(header).font(.caption).foregroundStyle(.secondary)
+            Text(translated(header)).font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -118,7 +118,7 @@ struct ShortcutControls: View {
                 get: { actions.contains { $0.id == selected } ? selected : "open" },
                 set: { shortcuts.setAction($0, for: id) }
             )) {
-                ForEach(actions, id: \.id) { action in Text(action.title).tag(action.id) }
+                ForEach(actions, id: \.id) { action in Text(translated(action.title)).tag(action.id) }
             }
         }
         LabeledContent("Shortcut") {
@@ -128,7 +128,7 @@ struct ShortcutControls: View {
                 if recording {
                     Button("Cancel") { shortcuts.stopRecording() }
                 } else {
-                    Button(shortcuts.key(for: id) == nil ? "Record…" : "Change…") { shortcuts.record(id) }
+                    Button(shortcuts.key(for: id) == nil ? String(localized: "Record…") : String(localized: "Change…")) { shortcuts.record(id) }
                     if shortcuts.key(for: id) != nil {
                         Button { shortcuts.clear(id) } label: { Image(systemName: "xmark.circle") }
                             .help("Clear shortcut").accessibilityLabel("Clear shortcut")

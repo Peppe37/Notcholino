@@ -22,7 +22,7 @@ final class DustyPlugin: NSObject, NotcholinoPlugin {
         Bundle(for: DustyPlugin.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
     var pluginAuthor: String { "Giuseppe" }
-    var pluginDescription: String { "Locks the keyboard and trackpad and blacks out the screen while you clean them." }
+    var pluginDescription: String { String(localized: "Locks the keyboard and trackpad and blacks out the screen while you clean them.") }
 
     // MARK: State
 
@@ -51,11 +51,11 @@ final class DustyPlugin: NSObject, NotcholinoPlugin {
     var statusText: String {
         if let message { return message }
         guard let end = endDate else { return "" }
-        return "\(max(0, Int(end.timeIntervalSinceNow.rounded(.up)))) s left"
+        return String(localized: "\(max(0, Int(end.timeIntervalSinceNow.rounded(.up)))) s left")
     }
 
     func menuItems() -> [[String: Any]] {
-        var items: [[String: Any]] = [["header": "Lock keyboard, trackpad and screen for"]]
+        var items: [[String: Any]] = [["header": String(localized: "Lock keyboard, trackpad and screen for")]]
         for s in Self.seconds { items.append(["id": "\(s)", "title": "\(s) s"]) }
         return items
     }
@@ -72,12 +72,12 @@ final class DustyPlugin: NSObject, NotcholinoPlugin {
 
     private func start(seconds: Int) {
         guard AXIsProcessTrusted() else {
-            message = "Allow Notcholino in Accessibility first"
+            message = String(localized: "Allow Notcholino in Accessibility first")
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
             _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
             return
         }
-        guard installTap() else { message = "Could not lock the keyboard"; return }
+        guard installTap() else { message = String(localized: "Could not lock the keyboard"); return }
 
         endDate = Date().addingTimeInterval(TimeInterval(seconds))
         // Ignored input doesn't count as activity: keep the display from going to sleep in the middle of it
@@ -94,7 +94,7 @@ final class DustyPlugin: NSObject, NotcholinoPlugin {
         guard let end = endDate else { return }
         let left = end.timeIntervalSinceNow
         if left <= 0 { finish(); return }
-        let text = "\(Int(left.rounded(.up))) s      ⌘⇧C to cancel"
+        let text = String(localized: "\(Int(left.rounded(.up))) s      ⌘⇧C to cancel")
         countdowns.forEach { $0.stringValue = text }
     }
 

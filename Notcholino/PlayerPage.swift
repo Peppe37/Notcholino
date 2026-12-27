@@ -123,8 +123,8 @@ struct NowPlayingNotchView: View {
         .frame(height: NotchStyle.pageHeight)
         .pageMargins()
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Forward 15 seconds") { if canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
-        .accessibilityAction(named: "Back 15 seconds") { if canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
+        .accessibilityAction(named: String(localized: "Forward 15 seconds")) { if canSeek { music.seek(to: min(music.trackPosition + 15, music.trackDuration)) } }
+        .accessibilityAction(named: String(localized: "Back 15 seconds")) { if canSeek { music.seek(to: max(music.trackPosition - 15, 0)) } }
     }
 
     private var column: some View {
@@ -178,19 +178,19 @@ struct NowPlayingNotchView: View {
         }
         .buttonStyle(PressStyle())
         .padding(14)
-        .help(record ? "Fill the page with the song" : "Turntable")
-        .accessibilityLabel(record ? "Fill the page with the song" : "Turntable")
+        .help(record ? String(localized: "Fill the page with the song") : String(localized: "Turntable"))
+        .accessibilityLabel(record ? String(localized: "Fill the page with the song") : String(localized: "Turntable"))
     }
 
     @ViewBuilder private var words: some View {
         if !music.hasTrack, let blocked = permissions.blockedPlayer {
             // A player is open but Notcholino isn't allowed to read it yet
-            title("\(blocked.name) needs permission")
-            AuthorizeButton(title: blocked.state == .denied ? "Open Settings" : "Authorize") { permissions.requestAutomation(bundleID: blocked.bundleID) }
+            title(String(localized: "\(blocked.name) needs permission"))
+            AuthorizeButton(title: blocked.state == .denied ? String(localized: "Open Settings") : String(localized: "Authorize")) { permissions.requestAutomation(bundleID: blocked.bundleID) }
                 .padding(.top, 8)
         } else {
-            title(music.hasTrack ? music.trackName : "Nothing playing")
-            Text(music.hasTrack ? music.artistName : "Open Spotify or Music").font(Level.font(17)).lineLimit(1)
+            title(music.hasTrack ? music.trackName : String(localized: "Nothing playing"))
+            Text(music.hasTrack ? music.artistName : String(localized: "Open Spotify or Music")).font(Level.font(17)).lineLimit(1)
         }
     }
 
@@ -201,14 +201,14 @@ struct NowPlayingNotchView: View {
     private var bottom: some View {
         ZStack {
             HStack {
-                Text(music.trackDuration > 0 ? music.formatTime(position) : "Live")
+                Text(music.trackDuration > 0 ? music.formatTime(position) : String(localized: "Live"))
                 Spacer()
                 if music.trackDuration > 0 { Text(music.formatTime(music.trackDuration)) }
             }
             .font(Level.font(17))
             HStack(spacing: 4) {
                 accessory(leftAccessory)
-                control("backward.end.fill", "Previous", 18) { music.previousTrack() }
+                control("backward.end.fill", String(localized: "Previous"), 18) { music.previousTrack() }
                 Button { music.playPause() } label: {
                     Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 19, weight: .semibold))
@@ -219,8 +219,8 @@ struct NowPlayingNotchView: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(PressStyle())
-                .accessibilityLabel(music.isPlaying ? "Pause" : "Play")
-                control("forward.end.fill", "Next", 18) { music.nextTrack() }
+                .accessibilityLabel(music.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+                control("forward.end.fill", String(localized: "Next"), 18) { music.nextTrack() }
                 accessory(rightAccessory)
             }
         }
@@ -255,24 +255,24 @@ struct NowPlayingNotchView: View {
         } else {
             switch type {
             case "shuffle":
-                control("shuffle", music.isShuffleEnabled ? "Shuffle is on" : "Shuffle", 14, on: music.isShuffleEnabled) {
+                control("shuffle", music.isShuffleEnabled ? String(localized: "Shuffle is on") : String(localized: "Shuffle"), 14, on: music.isShuffleEnabled) {
                     music.toggleShuffle(); music.isShuffleEnabled.toggle()
                 }
             case "repeat":
-                control("repeat", music.isRepeatEnabled ? "Repeat is on" : "Repeat", 14, on: music.isRepeatEnabled) {
+                control("repeat", music.isRepeatEnabled ? String(localized: "Repeat is on") : String(localized: "Repeat"), 14, on: music.isRepeatEnabled) {
                     music.toggleRepeat(); music.isRepeatEnabled.toggle()
                 }
             case "like":
                 // Likes on Spotify go through the Web API: connect first
                 if music.activePlayer == "Spotify" && !spotify.isConnected {
-                    control("heart", "Connect Spotify to like songs", 14, on: false) { if !spotify.clientID.isEmpty { spotify.connect() } }
+                    control("heart", String(localized: "Connect Spotify to like songs"), 14, on: false) { if !spotify.clientID.isEmpty { spotify.connect() } }
                 } else {
-                    control(music.isLiked ? "heart.fill" : "heart", music.isLiked ? "Liked" : "Like", 14, on: music.isLiked) {
+                    control(music.isLiked ? "heart.fill" : "heart", music.isLiked ? String(localized: "Liked") : String(localized: "Like"), 14, on: music.isLiked) {
                         music.toggleLike(); music.isLiked.toggle()
                     }
                 }
             case "devices":
-                control("airplayaudio", "Devices", 14, on: false) { music.toggleAirPlay() }
+                control("airplayaudio", String(localized: "Devices"), 14, on: false) { music.toggleAirPlay() }
             default: EmptyView()
             }
         }

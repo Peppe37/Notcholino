@@ -1,5 +1,9 @@
 # Snap
 
+## [0.2.4-alpha] - 2026-12-27
+
+- In Italian, on a Mac in Italian. It needs Notcholino 1.13.0; before that it stays in English.
+
 ## [0.2.3-alpha] - 2026-12-25
 
 - Shorter texts in Settings.
