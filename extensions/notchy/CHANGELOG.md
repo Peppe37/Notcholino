@@ -1,5 +1,15 @@
 # Notchy
 
+## [0.5.0-beta] - 2026-12-27
+
+- A new Notchy: a soft little square with a notch in its head. It holds liquid, and fills up as you tick off your day.
+- **It works without an AI.** Write one line, in Italian or English, and see what it understood before you press Return: timers (“pasta 10 min”), reminders (“call Anna tomorrow at 9”), events (“meeting Friday 3-4pm”), notes, sums and percentages, units, currencies, the weather, the time anywhere, and apps, folders and sites to open.
+- Your timers, meetings and reminders are on its page. Tick them off, move them to tomorrow, join a meeting.
+- While a timer runs Notchy stays beside the notch, and its liquid goes down with the time.
+- “Write to Notchy” can have a keyboard shortcut, in Settings → Extensions: the notch opens with the field ready.
+- Fixed: it said “Nothing else today” with reminders still to do.
+- Exchange rates come from the European Central Bank through frankfurter.dev, which receives only the two currencies.
+
 ## [0.4.0-alpha] - 2026-12-26
 
 - A new Notchy: a furry little monster with two horns and two teeth. Its eyes follow the pointer, its fur stands up when you speak, and it takes the color of your theme.

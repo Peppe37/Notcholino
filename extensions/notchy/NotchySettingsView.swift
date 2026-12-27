@@ -36,7 +36,7 @@ struct NotchySettingsView: View {
             NotchyBuddy(mood: settings.enabled ? .calm : .sleepy, size: 64)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Notchy").font(.headline)
-                Text("Answers you, reads your files and plans your day.")
+                Text("Keeps your day, and does what you write.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -68,11 +68,22 @@ private struct GeneralTab: View {
             } footer: { Text("Answers appear in writing under the notch. Point at it to read them in full and go on asking.") }
 
             Section {
-                Text("Write to it on its page in the notch, or drop a file on the right half of the notch.")
+                LabeledContent("A timer", value: "pasta 10 min")
+                LabeledContent("A reminder", value: "call Anna tomorrow at 9")
+                LabeledContent("An event", value: "meeting Friday 3-4pm")
+                LabeledContent("A note", value: "note: idea for the logo")
+                LabeledContent("Sums and conversions", value: "18% of 240, 5 km in miles, 20 usd in eur")
+                LabeledContent("The rest of the world", value: "weather Rome, time in Tokyo")
+                LabeledContent("Apps, folders and sites", value: "open Safari, open Downloads, github.com")
+            } header: { Text("What you can write") } footer: {
+                Text("In Italian or English, no AI needed. Notchy shows what it understood before you press Return. Give “Write to Notchy” a shortcut in Settings → Extensions to write from any app.")
+            }
+
+            Section {
+                Text("Drop a file on the right half of the notch.")
                 Text("Right-click selected text, or a file in Finder → Services → Send to Notchy.")
                 Text("Hold your voice shortcut and speak (Voice & screen).")
-                Text("Open its page in the notch for Plan my day and Look at the screen.")
-            } header: { Text("Ways to use it") }
+            } header: { Text("With an AI") } footer: { Text("Choose one in the AI tab to ask questions, plan your day and look at the screen.") }
         }
         .formStyle(.grouped)
     }

@@ -1,182 +1,176 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// How Notchy feels. Its face and its arm tell it, so it reads without colours.
+/// How Notchy feels. Its eyes and its arms tell it, so it reads without colours.
 enum NotchyMood: String, CaseIterable {
     case calm, curious, happy, thinking, sleepy
 }
 
-/// Notchy: a small furry monster with two horns, two teeth and big eyes that follow the pointer. Its fur takes the colour of the
-/// theme. Drawn with shapes in a 200 × 200 square. It moves only when something happens (a blink, a new mood, your voice), and
-/// nothing runs while it is off the screen.
+/// Notchy: a small soft square with a notch in its head, two big eyes, and feet it hops on. It holds liquid, like everything in
+/// Notcholino: it is as full as your day is done. Drawn with shapes in a 200 × 200 square, in the colour of the theme. It moves only
+/// when something happens (a blink, a new mood, your voice, a thing ticked off), and nothing runs while it is off the screen.
 struct NotchyBuddy: View {
     var mood: NotchyMood = .calm
     var size: CGFloat = 60
+    /// How much liquid is in it, 0 to 1
+    var fill: Double = 1
     /// Where it looks: x and y from -1 to 1
     var gaze: CGPoint = .zero
-    /// How loud you are speaking, 0 to 1: its fur stands on end
+    /// How loud you are speaking, 0 to 1: it stretches and its liquid gets rough
     var voice: CGFloat = 0
     /// Blinks by itself while true
     var alive = true
-    /// Only the head, filling the square: for the few points beside the closed notch
+    /// Only the body, filling the square: for the few points beside the closed notch
     var small = false
     var accessories: Set<NotchyAccessory> = []
 
     @Environment(\.accessibilityReduceMotion) private var still
+    @ObservedObject private var themes = LevelThemes.shared
     @State private var blinking = false
     @State private var squash = CGSize(width: 1, height: 1)
-    @State private var waving = false
+    @State private var height: CGFloat = 0
+    @State private var slosh: CGFloat = 0
     @State private var blinkTask: Task<Void, Never>?
     @State private var moodTask: Task<Void, Never>?
 
-    private static let dark = Color(red: 0.11, green: 0.09, blue: 0)
-    private var fur: Color { Level.accent }
+    private static let dark = Color(red: 0.13, green: 0.08, blue: 0.07)
 
     var body: some View {
         ZStack {
-            if !small { legs; arm(.left).stroke(fur, style: Self.limb) }
-            horns
-            if !small, mood != .thinking { arm(rightArm).stroke(fur, style: Self.limb) }
-            FurShape(puff: voice).fill(fur)
-            face
-            if !small, mood == .thinking {
-                // In front of the body, a shade darker, or it would not be seen
-                arm(rightArm).stroke(fur, style: Self.limb)
-                arm(rightArm).stroke(.black.opacity(0.16), style: Self.limb)
+            if !small { feet; arms }
+            ZStack {
+                shell.fill(Level.accent)
+                shell.fill(.white.opacity(0.42))
+                LevelShape(level: 0.08 + 0.92 * min(max(fill, 0), 1), wave: 3 + slosh * 7 + voice * 7, length: 66)
+                    .fill(Level.accent)
+                    .frame(width: 136, height: 132).position(x: 100, y: 108)
+                    .clipShape(shell)
+                // Light from above, so it looks soft
+                Capsule().fill(.white.opacity(0.28)).frame(width: 24, height: 8).rotationEffect(.degrees(-24)).position(x: 53, y: 62)
             }
+            face
             ForEach(Array(accessories), id: \.self) { NotchyAccessoryView(accessory: $0).transition(.scale(scale: 0.4).combined(with: .opacity)) }
         }
         .frame(width: 200, height: 200)
-        .scaleEffect(squash, anchor: .bottom)
+        .scaleEffect(x: squash.width - voice * 0.03, y: squash.height + voice * 0.05, anchor: .bottom)
+        .offset(y: height)
         .animation(still ? nil : .spring(response: 0.34, dampingFraction: 0.62), value: mood)
-        .animation(still ? nil : .spring(response: 0.3, dampingFraction: 0.5), value: squash)
-        .animation(still ? nil : .easeInOut(duration: 0.17), value: waving)
+        .animation(still ? nil : .spring(response: 0.26, dampingFraction: 0.5), value: squash)
+        .animation(still ? nil : .easeOut(duration: 0.16), value: height)
+        .animation(still ? nil : .spring(response: 0.7, dampingFraction: 0.6), value: fill)
+        .animation(still ? nil : .easeOut(duration: 0.5), value: slosh)
         .animation(.easeOut(duration: 0.09), value: voice)
         .animation(.easeOut(duration: 0.12), value: gaze)
         .animation(.spring(response: 0.4, dampingFraction: 0.65), value: accessories)
-        .scaleEffect(size / (small ? 158 : 200))
-        .offset(y: small ? size * 0.03 : 0)
+        .scaleEffect(size / (small ? 142 : 200))
+        .offset(y: small ? -size * 0.05 : 0)
         .frame(width: size, height: size)
         .onChange(of: mood) { _, mood in react(to: mood) }
+        .onChange(of: fill) { before, now in if now > before { react(to: .happy) } }
         .onAppear { startBlinking() }
-        .onDisappear { blinkTask?.cancel(); blinkTask = nil; moodTask?.cancel(); waving = false; squash = CGSize(width: 1, height: 1) }
+        .onDisappear { blinkTask?.cancel(); blinkTask = nil; moodTask?.cancel(); squash = CGSize(width: 1, height: 1); height = 0; slosh = 0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Notchy")
         .accessibilityValue(Self.words[mood] ?? "")
     }
 
     private static let words: [NotchyMood: String] = [.curious: "listening", .thinking: "thinking", .happy: "happy", .sleepy: "sleepy"]
-    private static let limb = StrokeStyle(lineWidth: 13, lineCap: .round, lineJoin: .round)
 
     // MARK: Body
 
-    private var legs: some View {
-        Path { p in
-            for (x, foot) in [(78.0, 60.0), (122.0, 140.0)] {
-                p.move(to: CGPoint(x: x, y: 150)); p.addLine(to: CGPoint(x: x, y: 182)); p.addLine(to: CGPoint(x: foot, y: 182))
+    private var shell: ShellShape { ShellShape() }
+
+    private var feet: some View {
+        ForEach([72.0, 128.0], id: \.self) { x in
+            ZStack {
+                UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 10).fill(Level.accent)
+                UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 10).fill(.black.opacity(0.14))
             }
+            .frame(width: 30, height: 26).position(x: x, y: 178)
         }
-        .stroke(fur, style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
     }
 
-    private var horns: some View {
-        let shape = Path { p in
-            p.move(to: CGPoint(x: 64, y: 50)); p.addLine(to: CGPoint(x: 58, y: 20)); p.addLine(to: CGPoint(x: 86, y: 36)); p.closeSubpath()
-            p.move(to: CGPoint(x: 136, y: 50)); p.addLine(to: CGPoint(x: 142, y: 20)); p.addLine(to: CGPoint(x: 114, y: 36)); p.closeSubpath()
+    /// Two short arms: at its sides, or up when it is pleased, or one at its chin
+    private var arms: some View {
+        let up = mood == .happy, listening = mood == .curious
+        return ZStack {
+            arm(angle: up ? 140 : 24).position(x: 33, y: up ? 104 : 128)
+            arm(angle: up || listening ? -140 : -24).position(x: 167, y: up || listening ? 104 : 128)
         }
-        return ZStack { shape.fill(Level.ink); shape.stroke(Level.ink, style: StrokeStyle(lineWidth: 5, lineJoin: .round)) }
     }
-
-    private func arm(_ pose: ArmShape) -> ArmShape { pose }
-
-    private var rightArm: ArmShape {
-        switch mood {
-        case .calm, .sleepy: return .rest
-        case .curious:       return .ear
-        case .thinking:      return .chin
-        case .happy:         return waving ? .waveOut : .wave
-        }
+    private func arm(angle: Double) -> some View {
+        ZStack { Capsule().fill(Level.accent); Capsule().fill(.black.opacity(0.14)) }
+            .frame(width: 17, height: 34).rotationEffect(.degrees(angle))
     }
 
     // MARK: Face
 
     private var face: some View {
-        ZStack {
-            eye.position(x: 77, y: 86)
-            eye.position(x: 123, y: 86)
+        let look = mood == .thinking ? CGPoint(x: 0.6, y: -0.9) : gaze
+        return ZStack {
+            if !small {
+                ForEach([55.0, 145.0], id: \.self) { x in Ellipse().fill(Color(red: 1, green: 0.42, blue: 0.42).opacity(0.5)).frame(width: 20, height: 12).position(x: x, y: 125) }
+            }
+            eye.position(x: 74, y: 104)
+            eye.position(x: 126, y: 104)
             mouth
         }
+        .offset(x: look.x * 6, y: look.y * 5)
     }
 
     @ViewBuilder private var eye: some View {
         switch mood {
         case .happy, .sleepy:
-            LidShape(up: mood == .happy).stroke(Self.dark, style: StrokeStyle(lineWidth: 8, lineCap: .round)).frame(width: 28, height: 14)
+            LidShape(up: mood == .happy).stroke(Self.dark, style: StrokeStyle(lineWidth: small ? 11 : 7.5, lineCap: .round)).frame(width: 24, height: 12)
         default:
-            let pupil: CGFloat = mood == .curious ? 26 : 20
-            let look = mood == .thinking ? CGPoint(x: 0.7, y: -0.9) : gaze
+            let wide: CGFloat = mood == .curious ? 1.15 : small ? 1.2 : 1
             ZStack {
-                Circle().fill(.white)
-                // Keeps the eye apart from very light fur
-                Circle().strokeBorder(.black.opacity(0.1), lineWidth: 2)
-                ZStack {
-                    Circle().fill(Self.dark)
-                    Circle().fill(.white).frame(width: 7, height: 7).offset(x: -3, y: -4)
-                }
-                .frame(width: pupil, height: pupil)
-                .offset(x: look.x * 8, y: look.y * 8)
+                Capsule().fill(Self.dark).frame(width: 23, height: 31)
+                Circle().fill(.white).frame(width: 9.5, height: 9.5).offset(x: -3.5, y: -7)
+                Circle().fill(.white.opacity(0.75)).frame(width: 4.5, height: 4.5).offset(x: 4, y: 7)
             }
-            .frame(width: 40, height: 40)
-            .scaleEffect(x: 1, y: blinking ? 0.08 : 1)
+            .scaleEffect(x: wide, y: blinking ? 0.1 : wide)
             .animation(.easeOut(duration: 0.08), value: blinking)
         }
     }
 
     @ViewBuilder private var mouth: some View {
+        let line = StrokeStyle(lineWidth: small ? 7 : 4.5, lineCap: .round, lineJoin: .round)
         switch mood {
         case .calm:
-            Path { p in p.move(to: CGPoint(x: 86, y: 119)); p.addQuadCurve(to: CGPoint(x: 114, y: 119), control: CGPoint(x: 100, y: 131)) }
-                .stroke(Self.dark, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-            tooth(x: 107, y: 124)
+            Path { p in p.move(to: CGPoint(x: 92, y: 122)); p.addQuadCurve(to: CGPoint(x: 108, y: 122), control: CGPoint(x: 100, y: 132)) }.stroke(Self.dark, style: line)
         case .happy:
-            Path { p in p.move(to: CGPoint(x: 78, y: 113)); p.addQuadCurve(to: CGPoint(x: 122, y: 113), control: CGPoint(x: 100, y: 150)); p.closeSubpath() }
+            Path { p in p.move(to: CGPoint(x: 88, y: 118)); p.addQuadCurve(to: CGPoint(x: 112, y: 118), control: CGPoint(x: 100, y: 146)); p.closeSubpath() }
                 .fill(Self.dark)
-            tooth(x: 93, y: 113); tooth(x: 107, y: 113)
+            if !small { Ellipse().fill(Color(red: 1, green: 0.45, blue: 0.45)).frame(width: 10, height: 6).position(x: 100, y: 128) }
         case .curious:
-            Ellipse().fill(Self.dark).frame(width: 15 + voice * 6, height: 18 + voice * 10).position(x: 100, y: 126)
+            Ellipse().fill(Self.dark).frame(width: 9 + voice * 6, height: 10 + voice * 11).position(x: 100, y: 127)
         case .thinking:
-            Path { p in p.move(to: CGPoint(x: 90, y: 125)); p.addQuadCurve(to: CGPoint(x: 111, y: 124), control: CGPoint(x: 101, y: 117)) }
-                .stroke(Self.dark, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            Path { p in p.move(to: CGPoint(x: 95, y: 126)); p.addLine(to: CGPoint(x: 107, y: 124)) }.stroke(Self.dark, style: line)
         case .sleepy:
-            Path { p in p.move(to: CGPoint(x: 94, y: 122)); p.addLine(to: CGPoint(x: 106, y: 122)) }
-                .stroke(Self.dark, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            Path { p in p.move(to: CGPoint(x: 96, y: 125)); p.addLine(to: CGPoint(x: 104, y: 125)) }.stroke(Self.dark, style: line)
         }
-    }
-
-    private func tooth(x: CGFloat, y: CGFloat) -> some View {
-        Path { p in p.move(to: CGPoint(x: x - 5, y: y)); p.addLine(to: CGPoint(x: x + 5, y: y)); p.addLine(to: CGPoint(x: x, y: y + 9)); p.closeSubpath() }.fill(.white)
     }
 
     // MARK: Life
 
-    /// A small jump when the mood changes, and a wave when it is pleased
+    /// It settles into a new mood, and hops twice when it is pleased
     private func react(to mood: NotchyMood) {
         moodTask?.cancel()
-        guard !still else { return }
+        guard !still, !small else { return }
         moodTask = Task { @MainActor in
-            squash = CGSize(width: 1.08, height: 0.9)
-            try? await Task.sleep(nanoseconds: 110_000_000)
-            squash = CGSize(width: 0.97, height: 1.05)
-            try? await Task.sleep(nanoseconds: 150_000_000)
-            squash = CGSize(width: 1, height: 1)
-            guard mood == .happy else { waving = false; return }
-            for _ in 0..<3 {
-                waving = true
-                try? await Task.sleep(nanoseconds: 170_000_000)
-                waving = false
-                try? await Task.sleep(nanoseconds: 170_000_000)
-                if Task.isCancelled { waving = false; return }
+            slosh = 1
+            for hop in 0..<(mood == .happy ? 2 : 1) {
+                squash = CGSize(width: 1.07, height: 0.9)
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                squash = CGSize(width: 0.96, height: 1.05)
+                if mood == .happy { height = hop == 0 ? -16 : -9 }
+                try? await Task.sleep(nanoseconds: 160_000_000)
+                height = 0
+                try? await Task.sleep(nanoseconds: 130_000_000)
+                if Task.isCancelled { break }
             }
+            squash = CGSize(width: 1, height: 1); height = 0; slosh = 0
         }
     }
 
@@ -196,47 +190,20 @@ struct NotchyBuddy: View {
 
 // MARK: - Shapes
 
-/// A round body with 22 tufts. `puff` makes them longer.
-private struct FurShape: Shape {
-    var puff: CGFloat
-    var animatableData: CGFloat { get { puff } set { puff = newValue } }
-
+/// A soft square with a small notch at the top, like the one it lives in
+struct ShellShape: Shape {
     func path(in r: CGRect) -> Path {
-        var p = Path()
-        for i in 0..<44 {
-            let long = i % 2 == 1
-            let radius: CGFloat = long ? 72 + puff * 12 : 61
-            let a = CGFloat(i) / 44 * 2 * .pi
-            let point = CGPoint(x: 100 + radius * cos(a), y: 98 + radius * sin(a) * 0.95)
-            if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
+        let box = Path(roundedRect: CGRect(x: 32, y: 42, width: 136, height: 132), cornerRadius: 42, style: .continuous)
+        let notch = Path { p in
+            p.move(to: CGPoint(x: 74, y: 36)); p.addLine(to: CGPoint(x: 74, y: 42))
+            p.addQuadCurve(to: CGPoint(x: 81, y: 47), control: CGPoint(x: 80, y: 42))
+            p.addQuadCurve(to: CGPoint(x: 89, y: 53), control: CGPoint(x: 82, y: 53))
+            p.addLine(to: CGPoint(x: 111, y: 53))
+            p.addQuadCurve(to: CGPoint(x: 119, y: 47), control: CGPoint(x: 118, y: 53))
+            p.addQuadCurve(to: CGPoint(x: 126, y: 42), control: CGPoint(x: 120, y: 42))
+            p.addLine(to: CGPoint(x: 126, y: 36)); p.closeSubpath()
         }
-        p.closeSubpath()
-        return p.union(p.strokedPath(StrokeStyle(lineWidth: 7, lineJoin: .round)))
-    }
-}
-
-/// An arm from the shoulder to the hand, bent at the elbow
-private struct ArmShape: Shape {
-    var shoulder, elbow, hand: CGPoint
-    typealias Pair = AnimatablePair<CGFloat, CGFloat>
-    var animatableData: AnimatablePair<Pair, AnimatablePair<Pair, Pair>> {
-        get { .init(.init(shoulder.x, shoulder.y), .init(.init(elbow.x, elbow.y), .init(hand.x, hand.y))) }
-        set {
-            shoulder = CGPoint(x: newValue.first.first, y: newValue.first.second)
-            elbow = CGPoint(x: newValue.second.first.first, y: newValue.second.first.second)
-            hand = CGPoint(x: newValue.second.second.first, y: newValue.second.second.second)
-        }
-    }
-
-    static let left = ArmShape(shoulder: .init(x: 38, y: 108), elbow: .init(x: 18, y: 120), hand: .init(x: 20, y: 137))
-    static let rest = ArmShape(shoulder: .init(x: 162, y: 108), elbow: .init(x: 182, y: 120), hand: .init(x: 180, y: 137))
-    static let ear = ArmShape(shoulder: .init(x: 160, y: 104), elbow: .init(x: 200, y: 88), hand: .init(x: 181, y: 58))
-    static let chin = ArmShape(shoulder: .init(x: 160, y: 118), elbow: .init(x: 174, y: 152), hand: .init(x: 124, y: 141))
-    static let wave = ArmShape(shoulder: .init(x: 160, y: 96), elbow: .init(x: 186, y: 78), hand: .init(x: 184, y: 50))
-    static let waveOut = ArmShape(shoulder: .init(x: 160, y: 96), elbow: .init(x: 188, y: 88), hand: .init(x: 193, y: 60))
-
-    func path(in r: CGRect) -> Path {
-        Path { p in p.move(to: shoulder); p.addQuadCurve(to: hand, control: elbow) }
+        return box.subtracting(notch)
     }
 }
 
@@ -279,18 +246,18 @@ private struct NotchyAccessoryView: View {
         switch accessory {
         case .headphones:
             ZStack {
-                Path { p in p.addArc(center: CGPoint(x: 100, y: 92), radius: 73, startAngle: .degrees(196), endAngle: .degrees(344), clockwise: false) }
+                Path { p in p.addArc(center: CGPoint(x: 100, y: 106), radius: 74, startAngle: .degrees(196), endAngle: .degrees(344), clockwise: false) }
                     .stroke(Color(white: 0.2), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 ForEach([30.0, 170.0], id: \.self) { x in
-                    RoundedRectangle(cornerRadius: 9).fill(Color(white: 0.2)).frame(width: 20, height: 42).position(x: x, y: 88)
+                    RoundedRectangle(cornerRadius: 9).fill(Color(white: 0.2)).frame(width: 20, height: 42).position(x: x, y: 104)
                 }
             }
         case .tomato:
             ZStack {
-                Ellipse().fill(Color(red: 0.9, green: 0.26, blue: 0.2)).frame(width: 40, height: 34).position(x: 100, y: 20)
+                Ellipse().fill(Color(red: 0.9, green: 0.26, blue: 0.2)).frame(width: 40, height: 34).position(x: 100, y: 38)
                 ForEach([-32.0, 0, 32], id: \.self) { a in
                     Capsule().fill(Color(red: 0.33, green: 0.68, blue: 0.35)).frame(width: 6, height: 15).offset(y: -5).rotationEffect(.degrees(a), anchor: .bottom)
-                        .position(x: 100, y: 6)
+                        .position(x: 100, y: 24)
                 }
             }
         case .coffee:

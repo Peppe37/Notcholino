@@ -11,7 +11,7 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
     var extensionName: String { "Notchy" }
     var extensionVersion: String { Bundle(for: NotchyExtension.self).infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
     var extensionAuthor: String { "Giuseppe" }
-    var extensionDescription: String { "A furry little friend that answers you, reads your files and plans your day. Uses your own AI key." }
+    var extensionDescription: String { "A little square that keeps your day. Write what you need: a timer, a reminder, a sum. It fills up as you get things done." }
     var extensionSymbol: String { "face.smiling.inverse" }
     var isAssistant: Bool { true }
     var pageVisible: Bool { NotchySettings.shared.pageVisible }
@@ -53,6 +53,9 @@ final class NotchyExtension: NSObject, NotcholinoExtension {
         }
     }
 
+    func shortcutActions() -> [[String: String]] { [["id": "write", "title": "Write to Notchy"]] }
+    func performShortcut(_ id: String) { if id == "write" { NotchyStage.shared.write() } }
+
     func hostEvent(_ name: String, info: [String: Any]) {
         if name == "plugin" { NotchyPresence.shared.reactToPlugin() }
     }
@@ -63,7 +66,17 @@ struct NotchyWingView: View {
     @ObservedObject private var presence = NotchyPresence.shared
 
     var body: some View {
-        NotchyBuddy(mood: presence.mood, size: 20, alive: false, small: true)
-            .frame(width: 20, height: 20)
+        Group {
+            if let timer = presence.minding, !presence.peeking {
+                // Fifty steps from full to empty, and never more than one a second
+                TimelineView(.periodic(from: timer.start, by: max(timer.length / 50, 1))) { now in
+                    NotchyBuddy(mood: .calm, size: 20, fill: timer.left(now.date) / timer.length, alive: false, small: true)
+                }
+                .help(timer.name)
+            } else {
+                NotchyBuddy(mood: presence.mood, size: 20, fill: NotchyDay.shared.fullness, alive: false, small: true)
+            }
+        }
+        .frame(width: 20, height: 20)
     }
 }

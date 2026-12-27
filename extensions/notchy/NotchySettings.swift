@@ -22,7 +22,7 @@ final class NotchySettings: ObservableObject {
     static let shared = NotchySettings()
 
     /// Whether Notchy is running: true while the extension is installed and switched on in the app. Not saved: the app decides.
-    @Published var enabled = false { didSet { NotchyPresence.shared.settingsChanged(); NotchyMail.shared.settingsChanged(); NotchyVoice.shared.apply() } }
+    @Published var enabled = false { didSet { enabled ? NotchyDay.shared.start() : NotchyDay.shared.stop(); NotchyPresence.shared.settingsChanged(); NotchyMail.shared.settingsChanged(); NotchyVoice.shared.apply() } }
     @Published var pageVisible: Bool { didSet { UserDefaults.standard.set(pageVisible, forKey: "notchyPageVisible"); NotchyBridge.shared.host?.pagesChanged() } }
     /// The city used for the weather when a question does not name one
     /// Opens the notch on Notchy's page while you talk with the shortcut, and closes it after the answer
@@ -105,7 +105,10 @@ final class NotchyPresence: ObservableObject {
     static let shared = NotchyPresence()
 
     /// Shown beside the closed notch right now, and in what mood
-    @Published private(set) var peeking = false { didSet { if peeking != oldValue { NotchyBridge.shared.setWing(peeking) } } }
+    @Published private(set) var peeking = false { didSet { showWing() } }
+    /// The timer it is minding: until it ends, Notchy stays beside the notch and its liquid goes down with the time
+    @Published private(set) var minding: NotchyTimer? { didSet { showWing() } }
+    private var shown = false
     @Published private(set) var mood: NotchyMood = .calm
 
     private var timer: Timer?
@@ -115,6 +118,15 @@ final class NotchyPresence: ObservableObject {
     private var nextPeek = Date.distantFuture
     private var hideTask: Task<Void, Never>?
     private var observer: NSObjectProtocol?
+
+    private func showWing() {
+        let show = NotchySettings.shared.enabled && (peeking || minding != nil)
+        if show != shown { shown = show; NotchyBridge.shared.setWing(show) }
+    }
+    func timerChanged() {
+        let next = NotchySettings.shared.enabled ? NotchyDay.shared.nearest : nil
+        if next != minding { minding = next }
+    }
 
     func settingsChanged() {
         let s = NotchySettings.shared

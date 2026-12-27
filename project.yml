@@ -66,7 +66,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.giuseppe.Notcholino.extension.notchy
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSPrincipalClass: NotchyExtension
-        MARKETING_VERSION: "0.4.0-alpha"
+        MARKETING_VERSION: "0.5.0-beta"
         CURRENT_PROJECT_VERSION: "3"
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
