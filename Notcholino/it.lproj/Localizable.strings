@@ -1128,7 +1128,6 @@
 "done" = "fatto";
 "running" = "in corso";
 "%@ did not finish" = "%@ non è arrivato alla fine";
-"Error: " = "Errore: ";
 "Open Shortcuts" = "Apri Comandi Rapidi";
 "Open it in Shortcuts to see why" = "Aprilo in Comandi Rapidi per vedere perché";
 "Running %@" = "Eseguo %@";

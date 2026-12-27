@@ -77,7 +77,7 @@ final class ShortyShelf: ObservableObject {
                 self.done.insert(name)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.done.remove(name) }
             } else {
-                let why = result.problem.replacingOccurrences(of: String(localized: "Error: "), with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let why = result.problem.replacingOccurrences(of: "Error: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
                 self.say(["title": String(localized: "\(name) did not finish"), "subtitle": why.isEmpty ? String(localized: "Open it in Shortcuts to see why") : why, "icon": "exclamationmark.triangle.fill", "color": "#FF9F0A", "seconds": 6.0])
             }
         }
